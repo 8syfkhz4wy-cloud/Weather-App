@@ -126,6 +126,30 @@ test("Adventskalender: nur vom 1. bis 24. Dezember, Türen bis heute öffenbar",
   await ctx.close();
 });
 
+test("Adventskalender: an Heiligabend lassen sich alle 24 Türchen öffnen, auch auf dem iPhone SE", async () => {
+  const { ctx, page, errors } = await openApp({ device: devices["iPhone SE"], wait: false, clock: new Date("2026-12-24T09:00:00+01:00") });
+  await page.waitForSelector("#advent", { state: "visible" });
+  await page.waitForFunction(() => !document.querySelector(".intro")); // Startbildschirm weg
+  assert.equal(await page.locator(".advent-door.locked").count(), 0);
+  for (let d = 1; d <= 24; d++) {
+    await page.locator(`.advent-door[data-day="${d}"]`).evaluate((b) => b.scrollIntoView({ block: "center" }));
+    await page.click(`.advent-door[data-day="${d}"]`, { force: true });
+    const r = await page.evaluate(() => {
+      const g = document.querySelector("#advent-dialog");
+      const b = g.getBoundingClientRect();
+      return { open: g.open, title: document.querySelector("#advent-d-title").textContent, wide: g.scrollWidth - g.clientWidth, top: b.top, bottom: b.bottom, h: innerHeight };
+    });
+    assert.ok(r.open && r.title.length > 5, `Tür ${d} öffnet mit Inhalt`);
+    assert.ok(r.wide <= 1 && r.top >= 0 && r.bottom <= r.h + 1, `Tür ${d} passt aufs Display`);
+    await page.click("#advent-d-close");
+  }
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("advent-2026")).length), 24);
+  assert.match(await text(page, "#advent-sub"), /Heiligabend/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Adventskalender: erscheint um Mitternacht auch in der offenen App", async () => {
   const { ctx, page } = await openApp({ wait: false, clock: new Date("2026-11-30T23:59:00+01:00") });
   await page.waitForLoadState("load");
