@@ -148,7 +148,7 @@ test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {
   assert.ok((await page.evaluate(() => GtaGame.state().x)) > x0, "Wagen lenkt nach rechts");
   assert.match(await text(page, "#game-dist"), /^\d+ m$/);
   await page.click("#game-close");
-  assert.equal(await page.locator("#game-dialog").isVisible(), false);
+  await page.waitForFunction(() => !document.querySelector("#game-dialog").open);
   assert.equal(await page.evaluate(() => GtaGame.state().run), false);
   assert.deepEqual(errors, []);
   await ctx.close();
