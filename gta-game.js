@@ -31,7 +31,8 @@ const GtaGame = (() => {
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = typeof window !== "undefined" && window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const calm = () => !!(motion && motion.matches);
 
   function loadBest() {
     try {
@@ -470,12 +471,20 @@ const GtaGame = (() => {
     ctx.restore();
   }
 
+  // Anzeige oben: nur schreiben, was sich seit dem letzten Bild geändert hat
+  const shown = {};
+  function put(key, node, value, apply) {
+    if (shown[key] === value) return;
+    shown[key] = value;
+    apply(node, value);
+  }
+  const setText = (n, v) => (n.textContent = v);
   function hud() {
     const m = Math.floor(s.dist / 8);
-    ui.dist.textContent = `${m} m`;
-    ui.best.textContent = `Rekord ${Math.max(m, s.best)} m`;
-    ui.stars.textContent = "★".repeat(s.stars) + "☆".repeat(5 - s.stars);
-    ui.heat.style.width = `${Math.round(clamp(1 - s.gap / GAP_MAX, 0, 1) * 100)}%`;
+    put("dist", ui.dist, `${m} m`, setText);
+    put("best", ui.best, `Rekord ${Math.max(m, s.best)} m`, setText);
+    put("stars", ui.stars, "★".repeat(s.stars) + "☆".repeat(5 - s.stars), setText);
+    put("heat", ui.heat, `${Math.round(clamp(1 - s.gap / GAP_MAX, 0, 1) * 100)}%`, (n, v) => (n.style.width = v));
   }
 
   function frame(now) {
@@ -500,7 +509,13 @@ const GtaGame = (() => {
     canvas.focus({ preventScroll: true });
   }
 
+  function releaseKeys() {
+    keys.left = keys.right = false;
+    touchX = null;
+  }
+
   function pause() {
+    releaseKeys();
     if (s && s.run) {
       s.run = false;
       cancelAnimationFrame(raf);
@@ -519,6 +534,7 @@ const GtaGame = (() => {
       s.run = true;
       last = performance.now();
       raf = requestAnimationFrame(frame);
+      canvas.focus({ preventScroll: true }); // sonst landet der Fokus auf dem ausgeblendeten Knopf
       return;
     }
     ui.again.textContent = "Nochmal";
@@ -556,8 +572,7 @@ const GtaGame = (() => {
     if (s) s.run = false;
     cancelAnimationFrame(raf);
     raf = 0;
-    keys.left = keys.right = false;
-    touchX = null;
+    releaseKeys();
   }
 
   function init() {
@@ -626,6 +641,8 @@ const GtaGame = (() => {
     canvas.addEventListener("pointercancel", up);
 
     window.addEventListener("resize", () => dlg.open && fit());
+    // Fenster verlassen (z. B. Alt-Tab): losgelassene Tasten kommen nie an, darum anhalten
+    window.addEventListener("blur", () => dlg.open && pause());
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) pause();
     });

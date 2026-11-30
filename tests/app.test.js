@@ -126,6 +126,18 @@ test("Adventskalender: nur vom 1. bis 24. Dezember, Türen bis heute öffenbar",
   await ctx.close();
 });
 
+test("Adventskalender: erscheint um Mitternacht auch in der offenen App", async () => {
+  const { ctx, page } = await openApp({ wait: false, clock: new Date("2026-11-30T23:59:00+01:00") });
+  await page.waitForLoadState("load");
+  assert.equal(await page.locator("#advent").isVisible(), false);
+  await page.clock.setFixedTime(new Date("2026-12-01T00:01:00+01:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // zurück in die App
+  await page.waitForSelector("#advent", { state: "visible" });
+  assert.equal(await page.locator(".advent-door.today").getAttribute("data-day"), "1");
+  assert.equal(await page.locator(".advent-door.locked").count(), 23);
+  await ctx.close();
+});
+
 test("Adventskalender: ausserhalb der Adventszeit unsichtbar", async () => {
   for (const day of ["2026-11-30T12:00:00+01:00", "2026-12-25T12:00:00+01:00"]) {
     const { ctx, page } = await openApp({ wait: false, clock: new Date(day) });
@@ -141,18 +153,33 @@ test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {
   assert.equal(await page.locator("#game-dialog").isVisible(), true);
   assert.equal(await page.locator("#game-start").isVisible(), true);
   await page.click("#game-go");
+  // der Test fährt blind: die Polizei bleibt auf Abstand, damit er nicht zufällig erwischt wird
+  await page.evaluate(() => (window.__keep = setInterval(() => GtaGame.state().run && (GtaGame.state().gap = Math.max(GtaGame.state().gap, 40)), 30)));
   const x0 = await page.evaluate(() => GtaGame.state().x);
   await page.keyboard.down("ArrowRight");
   await page.waitForFunction(() => GtaGame.state().dist > 400);
   await page.keyboard.up("ArrowRight");
   assert.ok((await page.evaluate(() => GtaGame.state().x)) > x0, "Wagen lenkt nach rechts");
   assert.match(await text(page, "#game-dist"), /^\d+ m$/);
+  // Pause und weiter: danach lenken die Pfeiltasten wieder (Fokus zurück aufs Spielfeld)
+  await page.keyboard.press("KeyP");
+  assert.equal(await text(page, "#game-over-title"), "PAUSE");
+  await page.click("#game-again");
+  const x1 = await page.evaluate(() => GtaGame.state().x);
+  await page.keyboard.down("ArrowLeft");
+  await page.waitForFunction((x) => GtaGame.state().x < x - 10, x1);
+  await page.keyboard.up("ArrowLeft");
+  // Fenster verlassen mit gedrückter Taste: Spiel hält an, die Taste klemmt nicht
+  await page.keyboard.down("ArrowLeft");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  assert.equal(await page.evaluate(() => GtaGame.state().run), false);
+  await page.click("#game-again");
+  const x2 = await page.evaluate(() => GtaGame.state().x);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => GtaGame.state().x), x2, "Wagen fährt nicht mehr von allein nach links");
+  await page.keyboard.up("ArrowLeft");
   // mehr Polizei mit mehr Sternen: Abfangwagen ab 2, Strassensperren ab 4 (immer mit freier Spur)
-  await page.evaluate(() => {
-    const s = GtaGame.state();
-    s.dist = 8 * 1500;
-    window.__keep = setInterval(() => (s.gap = Math.max(s.gap, 40)), 30); // nicht erwischt werden
-  });
+  await page.evaluate(() => (GtaGame.state().dist = 8 * 1500));
   await page.waitForFunction(() => {
     const c = GtaGame.state().cops;
     return c.some((k) => k.kind === "ram") && c.some((k) => k.kind === "block");
