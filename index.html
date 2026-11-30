@@ -157,6 +157,11 @@
             <div class="gta-foot"><span id="gta-source" class="mono"></span><span class="gta-go">Zum Artikel ›</span></div>
           </div>
         </a>
+        <button class="gta-play" id="gta-play" type="button">
+          <span class="gta-play-ico" aria-hidden="true">🚓</span>
+          <span class="gta-play-txt"><b>NEON ESCAPE</b><small>Mini-Game: Häng die Polizei ab</small></span>
+          <span class="gta-play-go">Spielen ›</span>
+        </button>
         <div class="gta-cats" id="gta-cats" role="group" aria-label="GTA-6-Themen"></div>
         <ul class="gta-more" id="gta-more"></ul>
       </section>
@@ -389,10 +394,34 @@
     <ul id="saved-list" class="list"></ul>
   </dialog>
 
+  <dialog id="game-dialog" class="game" aria-label="Neon Escape – Mini-Game">
+    <div class="game-head">
+      <span class="game-stars mono" id="game-stars" aria-label="Fahndungsstufe">★☆☆☆☆</span>
+      <span class="game-dist mono" id="game-dist">0 m</span>
+      <button class="game-close" id="game-close" type="button" aria-label="Spiel schliessen">✕</button>
+    </div>
+    <div class="game-heatbar" aria-hidden="true"><span>POLIZEI</span><i><b id="game-heat"></b></i><em id="game-best" class="mono">Rekord 0 m</em></div>
+    <div class="game-stage">
+      <canvas id="game-canvas" tabindex="0" aria-label="Spielfeld: mit Pfeiltasten oder Finger lenken"></canvas>
+      <div class="game-screen" id="game-start">
+        <h2>NEON<br>ESCAPE</h2>
+        <p>Die Polizei ist dir auf den Fersen! Schlängle dich durch den Verkehr – jeder Unfall bremst dich, und die Polizei holt auf.</p>
+        <p class="game-keys">◀ ▶ Pfeiltasten / A D<br>oder mit dem Finger lenken · P = Pause</p>
+        <button type="button" id="game-go">Los geht's</button>
+      </div>
+      <div class="game-screen" id="game-over" hidden>
+        <h2 id="game-over-title">ERWISCHT!</h2>
+        <p id="game-over-text"></p>
+        <button type="button" id="game-again">Nochmal</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="weather-fx.js"></script>
   <script src="fcb-live.js"></script>
   <script src="dani-chat.js"></script>
   <script src="gta-art.js"></script>
+  <script src="gta-game.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

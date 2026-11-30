@@ -96,6 +96,25 @@ test("Diagramm, 7-Tage-Details und GTA-Themen reagieren auf Tippen", async () =>
   await ctx.close();
 });
 
+test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {
+  const { ctx, page, errors } = await openApp();
+  await page.click("#gta-play");
+  assert.equal(await page.locator("#game-dialog").isVisible(), true);
+  assert.equal(await page.locator("#game-start").isVisible(), true);
+  await page.click("#game-go");
+  const x0 = await page.evaluate(() => GtaGame.state().x);
+  await page.keyboard.down("ArrowRight");
+  await page.waitForFunction(() => GtaGame.state().dist > 400);
+  await page.keyboard.up("ArrowRight");
+  assert.ok((await page.evaluate(() => GtaGame.state().x)) > x0, "Wagen lenkt nach rechts");
+  assert.match(await text(page, "#game-dist"), /^\d+ m$/);
+  await page.click("#game-close");
+  assert.equal(await page.locator("#game-dialog").isVisible(), false);
+  assert.equal(await page.evaluate(() => GtaGame.state().run), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Warnungen: gleich wie das Push-Skript (scripts/warnungen.py)", async () => {
   const data = weather({ storm: true, hail: true, gust: 95, snow: 1 });
   const { ctx, page, errors } = await openApp({ net: { weather: { storm: true, hail: true, gust: 95, snow: 1 } } });

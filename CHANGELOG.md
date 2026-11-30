@@ -1,5 +1,9 @@
 # Versionen
 
+## v3.5.0
+
+- **Mini-Game «Neon Escape»** im GTA-6-Bereich: im Retro-Pixel-Look vor der Polizei flüchten und durch den Verkehr schlängeln – lenken mit Pfeiltasten oder dem Finger, jeder Unfall bremst und die Polizei holt auf, mit Fahndungssternen und Rekord
+
 ## v3.4.1
 
 - **Beim Öffnen immer aktuell:** Wetter, Luft und Pollen, Warnungen, Spielstand und Tabelle, News, GTA-Tipp und FCB-Daten laden beim Zurückkehren in die App sofort neu (bisher teils erst nach 5 bzw. 30 Minuten), auch wenn iOS die App aus dem Hintergrund holt
