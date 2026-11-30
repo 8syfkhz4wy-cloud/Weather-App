@@ -207,3 +207,22 @@ test("Kurve: Dani zur Lage aus Teletext und Spielberichten", () => {
   assert.match(live[0], /^🔴 LIVE: ES LAUFT! Mir füere 2:1/);
   assert.deepEqual(DaniChat.lage({}), []);
 });
+
+test("Adventskalender: 24 Türen, alle Themen, gemischte Anordnung, nur 1.–24. Dezember", () => {
+  const Advent = require("../advent.js");
+  assert.equal(Advent.DOORS.length, 24);
+  assert.deepEqual([...Advent.ORDER].sort((a, b) => a - b), Array.from({ length: 24 }, (_, i) => i + 1));
+  const topics = new Set(Advent.DOORS.map((d) => d.topic));
+  for (const k of ["krypto", "boerse", "gta", "workout", "mental", "health"]) assert.ok(topics.has(k), k);
+  for (const [i, d] of Advent.DOORS.entries()) {
+    assert.ok(Advent.TOPICS[d.topic], `Tür ${i + 1}: Thema`);
+    assert.ok(d.title && d.text.length && d.fact && d.challenge, `Tür ${i + 1}: Inhalt`);
+    assert.doesNotMatch(JSON.stringify(d), /ß/, `Tür ${i + 1}: Schweizer Schreibweise`);
+    if (d.topic === "krypto" || d.topic === "boerse") assert.match(d.note, /keine Anlageberatung/);
+  }
+  assert.equal(Advent.DOORS[23].topic, "special");
+  assert.equal(Advent.dayOf(new Date(2026, 11, 1)), 1);
+  assert.equal(Advent.dayOf(new Date(2027, 11, 24, 23, 59)), 24);
+  assert.equal(Advent.dayOf(new Date(2026, 11, 25)), 0);
+  assert.equal(Advent.dayOf(new Date(2026, 10, 30)), 0);
+});

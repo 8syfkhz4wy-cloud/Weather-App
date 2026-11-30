@@ -1,5 +1,10 @@
 # Versionen
 
+## v3.5.0
+
+- **Adventskalender für Timo:** vom 1. bis 24. Dezember ganz oben im Wetter-Bereich – jeden Tag ein Türchen mit einer Überraschung zu Krypto-Wissen, Börse & Trading, GTA 6, Workouts, mentaler Balance und Gesundheit, an Heiligabend ein Weihnachts-Special; verpasste Türchen lassen sich nachholen
+- **Mini-Game «Neon Escape»** im GTA-6-Bereich: im Retro-Pixel-Look vor der Polizei flüchten und durch den Verkehr schlängeln – lenken mit Pfeiltasten oder dem Finger, jeder Unfall bremst und die Polizei holt auf, mit Fahndungssternen und Rekord
+
 ## v3.4.1
 
 - **Beim Öffnen immer aktuell:** Wetter, Luft und Pollen, Warnungen, Spielstand und Tabelle, News, GTA-Tipp und FCB-Daten laden beim Zurückkehren in die App sofort neu (bisher teils erst nach 5 bzw. 30 Minuten), auch wenn iOS die App aus dem Hintergrund holt

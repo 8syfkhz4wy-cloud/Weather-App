@@ -573,6 +573,289 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
   .gta-art *, .gta-art::after, .gta-bar { animation: none !important; }
 }
 
+/* Adventskalender für Timo (advent.js): 1.–24. Dezember ganz oben */
+.advent {
+  position: relative;
+  margin-bottom: 12px;
+  padding: 14px 14px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    linear-gradient(160deg, #3a0b1c, #120a26 55%, #0b2418) padding-box,
+    linear-gradient(135deg, #ffd34d, #ff2a4a 40%, #1fbf7a 80%, #ffd34d) border-box;
+  box-shadow: 0 0 28px -8px #ff2a4a, 0 14px 40px rgba(255, 42, 74, 0.18);
+}
+/* Schneefall */
+.advent::before {
+  content: "";
+  position: absolute;
+  inset: -40px 0 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 70px 80px, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 130px 20px, rgba(255, 255, 255, 0.8) 50%, transparent 51%),
+    radial-gradient(1px 1px at 170px 110px, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 100px 140px, rgba(255, 255, 255, 0.7) 50%, transparent 51%);
+  background-size: 200px 160px;
+  opacity: 0.55;
+  animation: adventsnow 9s linear infinite;
+  pointer-events: none;
+}
+@keyframes adventsnow { to { background-position: 30px 160px; } }
+.advent > * { position: relative; }
+.advent-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.advent-tree { font-size: 32px; filter: drop-shadow(0 0 10px rgba(31, 191, 122, 0.7)); }
+.advent-title {
+  margin: 0;
+  font-family: var(--display, inherit);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 0 16px rgba(255, 42, 74, 0.7);
+}
+.advent-sub { margin: 2px 0 0; font-size: 13px; color: #f3d9a4; }
+.advent-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.advent-door {
+  --c: #ffd34d;
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  border: 1px solid rgba(255, 211, 77, 0.45);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #b3122f, #6e0a1e);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s;
+}
+.advent-door:nth-child(3n) { background: linear-gradient(145deg, #14804f, #0a4a2d); }
+.advent-door:nth-child(4n + 1) { background: linear-gradient(145deg, #2a3fa8, #141f5e); }
+.advent-door:active { transform: scale(0.94); }
+.advent-num { font-family: var(--mono); font-size: 17px; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.advent-door.big .advent-num { font-size: 19px; color: #ffd34d; }
+.advent-bow { position: absolute; top: -5px; right: -3px; font-size: 14px; }
+.advent-lock { font-size: 10px; opacity: 0.7; }
+.advent-door.locked { filter: saturate(0.35) brightness(0.7); }
+.advent-door.today {
+  border-color: #ffd34d;
+  box-shadow: 0 0 0 2px #ffd34d, 0 0 18px 2px rgba(255, 211, 77, 0.75);
+  animation: adventpulse 1.6s ease-in-out infinite;
+}
+@keyframes adventpulse { 50% { transform: scale(1.07); } }
+.advent-door.opened {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, #120a26);
+  box-shadow: inset 0 0 12px -4px var(--c);
+}
+.advent-door.opened .advent-num { font-size: 11px; opacity: 0.8; }
+.advent-ico { font-size: 18px; line-height: 1; }
+.advent-door.shake { animation: adventshake 0.4s; }
+@keyframes adventshake { 25% { transform: translateX(-4px) rotate(-3deg); } 75% { transform: translateX(4px) rotate(3deg); } }
+.advent-hint { margin: 10px 0 0; font-size: 14px; text-align: center; color: #ffd34d; }
+
+.advent-sheet {
+  --c: #ffd34d;
+  width: calc(100% - 24px);
+  max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1.5px solid var(--c);
+  border-radius: 20px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 16%, #140a28), #0b0716 60%);
+  box-shadow: 0 0 40px -8px var(--c);
+  color: #fff;
+  overflow-y: auto;
+}
+.advent-sheet[open] { animation: adventin 0.35s ease-out; }
+@keyframes adventin { from { opacity: 0; transform: scale(0.9) rotateX(20deg); } }
+.advent-sheet::backdrop { background: rgba(5, 2, 12, 0.75); }
+.advent-card { padding: 16px 18px 20px; }
+.advent-d-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.advent-d-topic {
+  padding: 4px 12px;
+  border: 1px solid var(--c);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--c);
+  text-transform: uppercase;
+}
+.advent-d-day { margin: 14px 0 4px; font-size: 12px; color: #f3d9a4; }
+.advent-d-title { margin: 0 0 10px; font-size: 24px; font-weight: 800; line-height: 1.2; text-shadow: 0 0 20px color-mix(in srgb, var(--c) 50%, transparent); }
+.advent-d-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: #e3d9f5; }
+.advent-list { margin: 0 0 12px; padding-left: 20px; font-size: 15px; line-height: 1.5; color: #e3d9f5; }
+.advent-list li::marker { color: var(--c); }
+.advent-box { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.advent-box b { font-size: 13px; color: var(--c); }
+.advent-box p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+.advent-box.challenge { border: 1px dashed var(--c); }
+.advent-play {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3ddcff, #b14dff);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+}
+.advent-play[hidden] { display: none; }
+.advent-d-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .advent::before, .advent-door.today, .advent-door.shake, .advent-sheet[open] { animation: none; }
+}
+
+/* Mini-Game «Neon Escape» (gta-game.js): Startknopf in der GTA-Karte und Spiel im Vollbild */
+.gta-play {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 28px);
+  margin: 0 14px 4px;
+  padding: 10px 12px;
+  border: 1px solid #3ddcff;
+  border-radius: 12px;
+  background: repeating-linear-gradient(0deg, rgba(61, 220, 255, 0.07) 0 2px, transparent 2px 4px), #120b26;
+  box-shadow: 0 0 18px -6px #3ddcff, inset 0 0 14px -8px #3ddcff;
+  font: inherit;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gta-play:active { transform: scale(0.98); }
+.gta-play-ico { font-size: 24px; animation: gtaplay 0.5s steps(1) infinite; }
+@keyframes gtaplay { 50% { filter: hue-rotate(180deg) drop-shadow(0 0 6px #3d8bff); } }
+.gta-play-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.gta-play-txt b { font-family: var(--mono); font-size: 14px; letter-spacing: 0.14em; color: #3ddcff; text-shadow: 0 0 8px #3ddcff; }
+.gta-play-txt small { font-size: 12px; color: #c9bfdc; }
+.gta-play-go {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3ddcff, #b14dff);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.game {
+  width: 100%;
+  max-width: 460px;
+  height: 100%;
+  max-height: 100dvh;
+  margin: auto;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  border: 0;
+  background: #0b0716;
+  color: #fff;
+  overflow: hidden;
+}
+.game[open] { display: flex; flex-direction: column; gap: 8px; }
+.game::backdrop { background: rgba(5, 2, 12, 0.9); }
+.game-head { display: flex; align-items: center; gap: 12px; }
+.game-stars { color: #ffd34d; font-size: 18px; letter-spacing: 2px; text-shadow: 0 0 8px #ffd34d; }
+.game-dist { flex: 1; text-align: right; font-size: 18px; font-weight: 800; color: #3ddcff; text-shadow: 0 0 8px #3ddcff; }
+.game-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  font: inherit;
+  font-size: 16px;
+  color: #fff;
+  cursor: pointer;
+}
+.game-heatbar { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #ff5470; }
+.game-heatbar i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.game-heatbar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3d8bff, #ff2a4a); box-shadow: 0 0 8px #ff2a4a; transition: width 0.15s; }
+.game-heatbar em { font-style: normal; color: var(--muted); letter-spacing: 0; }
+.game-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+.game-stage canvas {
+  display: block;
+  align-self: center;
+  border: 2px solid #ff3d8b;
+  border-radius: 6px;
+  box-shadow: 0 0 24px -6px #ff3d8b;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  outline: none;
+}
+/* Röhrenbildschirm: feine Zeilen über dem Spielfeld */
+.game-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+.game-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: rgba(11, 7, 22, 0.78);
+  text-align: center;
+}
+.game-screen[hidden] { display: none; }
+.game-screen h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: clamp(28px, 9vw, 40px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: #ff3d8b;
+  text-shadow: 3px 3px 0 #3ddcff, 0 0 22px #ff3d8b;
+}
+.game-screen p { max-width: 280px; margin: 0; font-size: 15px; line-height: 1.45; color: #e3d9f5; }
+.game-screen .game-keys { font-family: var(--mono); font-size: 12px; color: #3ddcff; }
+.game-screen button {
+  margin-top: 6px;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff3d8b, #b14dff);
+  box-shadow: 0 4px 22px -4px rgba(255, 61, 139, 0.8);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gta-play-ico { animation: none; }
+}
+
 /* Nowcast */
 .nowcast-text { margin: 0 0 10px; font-size: 15px; }
 .nowcast {
