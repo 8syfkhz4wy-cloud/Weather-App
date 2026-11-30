@@ -147,6 +147,19 @@ test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {
   await page.keyboard.up("ArrowRight");
   assert.ok((await page.evaluate(() => GtaGame.state().x)) > x0, "Wagen lenkt nach rechts");
   assert.match(await text(page, "#game-dist"), /^\d+ m$/);
+  // mehr Polizei mit mehr Sternen: Abfangwagen ab 2, Strassensperren ab 4 (immer mit freier Spur)
+  await page.evaluate(() => {
+    const s = GtaGame.state();
+    s.dist = 8 * 1500;
+    window.__keep = setInterval(() => (s.gap = Math.max(s.gap, 40)), 30); // nicht erwischt werden
+  });
+  await page.waitForFunction(() => {
+    const c = GtaGame.state().cops;
+    return c.some((k) => k.kind === "ram") && c.some((k) => k.kind === "block");
+  }, null, { timeout: 20000 });
+  const lanes = await page.evaluate(() => GtaGame.state().cops.filter((k) => k.kind === "block").length);
+  assert.ok(lanes >= 2 && lanes <= 3, `Sperre mit ${lanes} Wagen`);
+  await page.evaluate(() => clearInterval(window.__keep));
   await page.click("#game-close");
   await page.waitForFunction(() => !document.querySelector("#game-dialog").open);
   assert.equal(await page.evaluate(() => GtaGame.state().run), false);

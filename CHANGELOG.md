@@ -1,5 +1,9 @@
 # Versionen
 
+## v3.5.1
+
+- **Neon Escape schwieriger – mehr Polizei:** ab zwei Sternen rasen Abfangwagen von hinten heran und versuchen dich zu rammen, ab vier Sternen stehen Strassensperren auf der Fahrbahn (immer mit einer freien Lücke), und hinter dir wächst der Polizeikonvoi; die Polizei holt nach Unfällen schneller auf
+
 ## v3.5.0
 
 - **Adventskalender für Timo:** vom 1. bis 24. Dezember ganz oben im Wetter-Bereich – jeden Tag ein Türchen mit einer Überraschung zu Krypto-Wissen, Börse & Trading, GTA 6, Workouts, mentaler Balance und Gesundheit, an Heiligabend ein Weihnachts-Special; verpasste Türchen lassen sich nachholen

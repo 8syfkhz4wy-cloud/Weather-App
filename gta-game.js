@@ -3,8 +3,10 @@
 // Mini-Spiel im GTA-6-Bereich: «Neon Escape» – ein kleines Retro-Verfolgungsrennen von oben.
 // Der eigene Wagen fährt automatisch, man lenkt nur nach links und rechts (Pfeiltasten/A-D
 // oder mit dem Finger ziehen) und weicht dem Verkehr aus. Jeder Unfall bremst – dann holt
-// die Polizei auf. Erreicht sie das Heck, ist das Spiel vorbei. Alles in Pixelgrafik auf
-// einem kleinen Canvas (192 × 320), das per CSS scharf vergrössert wird.
+// die Polizei auf. Erreicht sie das Heck, ist das Spiel vorbei. Mit jedem Fahndungsstern wird
+// es enger: ab 2 Sternen rasen Abfangwagen von hinten heran und versuchen zu rammen, ab
+// 4 Sternen stehen Strassensperren auf der Fahrbahn, und hinten wächst der Polizeikonvoi.
+// Alles in Pixelgrafik auf einem kleinen Canvas (192 × 320), das per CSS scharf vergrössert wird.
 const GtaGame = (() => {
   const W = 192;
   const H = 320;
@@ -222,8 +224,11 @@ const GtaGame = (() => {
       x: LANES[2],
       v: 140,
       dist: 0,
-      gap: 70,
+      gap: 60,
       traffic: [],
+      cops: [], // Abfangwagen und Strassensperren
+      copSpawn: 4,
+      blockSpawn: 6,
       sparks: [],
       spawn: 0.6,
       inv: 0,
@@ -235,7 +240,7 @@ const GtaGame = (() => {
     };
   }
 
-  const vMax = () => Math.min(270, 140 + s.t * 5.5);
+  const vMax = () => Math.min(285, 140 + s.t * 6);
 
   function spawnCar() {
     const free = LANES.map((_, i) => i).filter((i) => !s.traffic.some((c) => c.lane === i && c.y < 40));
@@ -267,6 +272,32 @@ const GtaGame = (() => {
   const overlap = (a, b) =>
     Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 2 && a.y < b.y + b.h - 3 && b.y < a.y + a.h - 3;
 
+  // Abfangwagen: kommt von hinten, setzt sich neben dich und versucht zu rammen
+  function spawnInterceptor() {
+    const lane = pick([0, 1, 2, 3].filter((i) => Math.abs(LANES[i] - s.x) > 20));
+    s.cops.push({ kind: "ram", x: LANES[lane], y: H + 30, w: CAR_W, h: CAR_H, phase: "rise", timer: 0, hit: false, vx: 0 });
+  }
+
+  // Strassensperre: Polizeiwagen quer über die Fahrbahn, mindestens eine Spur bleibt frei
+  // (gibt false zurück, wenn gerade keine Spur frei von Verkehr ist – dann kurz später nochmal)
+  function spawnRoadblock() {
+    const open = [0, 1, 2, 3].filter((i) => !s.traffic.some((c) => c.lane === i && !c.hit && c.y < PY - 30));
+    if (!open.length) return false;
+    const free = pick(open);
+    const n = s.stars >= 5 ? 3 : 2;
+    const blocked = [0, 1, 2, 3].filter((i) => i !== free).sort(() => Math.random() - 0.5).slice(0, n);
+    s.traffic = s.traffic.filter((c) => !(c.y < 30 && blocked.includes(c.lane)));
+    for (const i of blocked) s.cops.push({ kind: "block", x: LANES[i], y: -34, w: CAR_W + 2, h: CAR_H, hit: false, vx: 0 });
+    s.spawn = Math.max(s.spawn, 0.8);
+    return true;
+  }
+
+  function fling(c, fromX, speed) {
+    c.hit = true;
+    c.vx = (c.x >= fromX ? 1 : -1) * speed;
+    burst(c.x, c.y + c.h, 6, ["#ffd34d", "#ffffff"]);
+  }
+
   function update(dt) {
     s.t += dt;
     const top = vMax();
@@ -288,6 +319,43 @@ const GtaGame = (() => {
     }
     const me = { x: s.x, y: PY, w: CAR_W, h: CAR_H };
     const cop = { x: s.copX, y: PY + 30 + s.gap, w: CAR_W, h: CAR_H };
+
+    // weitere Polizei je nach Fahndungsstufe
+    s.copSpawn -= dt;
+    const rams = s.cops.filter((c) => c.kind === "ram" && !c.hit).length;
+    if (s.stars >= 2 && s.copSpawn <= 0 && rams < s.stars - 1) {
+      spawnInterceptor();
+      s.copSpawn = rand(4, 7) - s.stars * 0.6;
+    }
+    s.blockSpawn -= dt;
+    if (s.stars >= 4 && s.blockSpawn <= 0) {
+      s.blockSpawn = spawnRoadblock() ? rand(6, 9) - (s.stars - 4) * 1.5 : 0.5;
+    }
+    for (const c of s.cops) {
+      if (c.hit) {
+        c.x += c.vx * dt;
+        c.vx *= 1 - 1.2 * dt;
+        c.y += s.v * 0.5 * dt; // schleudert und bleibt zurück
+      } else if (c.kind === "block") {
+        c.y += s.v * dt; // steht still
+      } else if (c.phase === "rise") {
+        c.y -= (55 + s.stars * 12) * dt;
+        c.x += clamp(s.x - c.x, -1, 1) * 20 * dt;
+        if (c.y <= PY + 4) c.phase = "ram";
+      } else if (c.phase === "ram") {
+        c.timer += dt;
+        c.y += clamp(PY - c.y, -1, 1) * 30 * dt;
+        c.x += clamp(s.x - c.x, -1, 1) * (45 + s.stars * 12) * dt;
+        if (c.timer > 3 + s.stars * 0.3) c.phase = "leave";
+      } else {
+        c.y += 70 * dt; // gibt auf und fällt zurück
+      }
+      if (!c.hit && s.inv <= 0 && overlap(me, c)) crash(c);
+    }
+    s.cops = s.cops.filter((c) => c.y < H + 60 && c.y > -60 && c.x > -20 && c.x < W + 20);
+
+    // Konvoi hinter dem ersten Streifenwagen (wird mit den Sternen länger)
+    const convoy = convoyCars();
     for (const c of s.traffic) {
       c.y += (s.v - c.sp) * dt;
       if (c.hit) {
@@ -296,18 +364,17 @@ const GtaGame = (() => {
         continue;
       }
       if (s.inv <= 0 && overlap(me, c)) crash(c);
-      else if (overlap(cop, c)) {
+      else {
         // die Polizei räumt den Verkehr einfach zur Seite
-        c.hit = true;
-        c.vx = (c.x >= s.copX ? 1 : -1) * 110;
-        burst(c.x, c.y + c.h, 6, ["#ffd34d", "#ffffff"]);
+        const p = [cop, ...convoy, ...s.cops.filter((k) => !k.hit)].find((k) => overlap(k, c));
+        if (p) fling(c, p.x, 110);
       }
     }
     s.traffic = s.traffic.filter((c) => c.y < H + 50 && c.y > -90 && c.x > -20 && c.x < W + 20);
 
     // Polizei: hält Abstand, holt bei jedem Unfall auf
     const copV = top * 0.95;
-    s.gap = clamp(s.gap + (s.v - copV) * 0.25 * dt, -1, GAP_MAX);
+    s.gap = clamp(s.gap + (s.v - copV) * 0.3 * dt, -1, GAP_MAX);
     s.copX += (s.x - s.copX) * Math.min(1, 2.2 * dt);
     if (s.gap <= 2) return busted();
 
@@ -319,6 +386,18 @@ const GtaGame = (() => {
       p.life -= dt;
     }
     s.sparks = s.sparks.filter((p) => p.life > 0);
+  }
+
+  // Streifenwagen hinter dem ersten: je Stern ab dem zweiten einer mehr (höchstens 3)
+  function convoyCars() {
+    const n = Math.min(3, s.stars - 1);
+    const y0 = PY + 30 + Math.max(0, s.gap);
+    const out = [];
+    for (let i = 1; i <= n; i++) {
+      const side = i % 2 ? -1 : 1;
+      out.push({ x: clamp(s.copX + side * 22 * Math.ceil(i / 2), ROAD_L + 8, ROAD_R - 8), y: y0 + 14 + i * 12, w: CAR_W, h: CAR_H });
+    }
+    return out;
   }
 
   function crash(c) {
@@ -364,8 +443,25 @@ const GtaGame = (() => {
     }
 
     const copY = PY + 30 + Math.max(0, s.gap);
+    for (const [i, c] of convoyCars().entries()) drawPolice(c.x, c.y, s.t + i * 0.07);
     sirenGlow(s.copX, copY, s.t);
     drawPolice(s.copX, copY, s.t);
+
+    // Strassensperren mit Absperrband, Abfangwagen mit Blaulicht
+    const blocks = s.cops.filter((c) => c.kind === "block" && !c.hit);
+    for (const c of blocks) for (let x = c.x - 14; x < c.x + 14; x += 4) px(x, c.y + 10, 2, 2, (x / 4) % 2 < 1 ? "#ffd34d" : "#0a0612");
+    for (const c of s.cops) {
+      if (c.hit) ctx.globalAlpha = 0.75;
+      else sirenGlow(c.x, c.y, s.t + 0.06);
+      drawPolice(c.x, c.y, s.t + 0.06);
+      ctx.globalAlpha = 1;
+    }
+    if (blocks.some((c) => c.y < 60) && Math.floor(s.t * 6) % 2) {
+      ctx.fillStyle = "#ff2a4a";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("! STRASSENSPERRE !", W / 2, 72);
+    }
 
     headlights(s.x, PY);
     if (!(s.inv > 0 && Math.floor(s.t * 14) % 2)) drawCar(s.x, PY, "#ff3d8b", { stripe: "#ffffff", roof: "#ff6fae" });
