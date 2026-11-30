@@ -489,7 +489,10 @@ const GtaGame = (() => {
 
     const play = q("gta-play");
     if (play) play.addEventListener("click", open);
-    q("game-close").addEventListener("click", () => dlg.close());
+    q("game-close").addEventListener("click", () => {
+      close(); // sofort anhalten, das "close"-Ereignis des Dialogs kommt erst etwas später
+      dlg.close();
+    });
     dlg.addEventListener("close", close);
     ui.go.addEventListener("click", start);
     ui.again.addEventListener("click", resumeOrRestart);
