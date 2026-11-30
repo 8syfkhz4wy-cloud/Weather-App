@@ -176,7 +176,8 @@ test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {
   await page.click("#game-again");
   const x2 = await page.evaluate(() => GtaGame.state().x);
   await page.waitForTimeout(300);
-  assert.equal(await page.evaluate(() => GtaGame.state().x), x2, "Wagen fährt nicht mehr von allein nach links");
+  // klemmende Taste wären ~45 px in 300 ms; ein Unfall schiebt den Wagen höchstens 6 px zur Seite
+  assert.ok((await page.evaluate(() => GtaGame.state().x)) > x2 - 20, "Wagen fährt nicht mehr von allein nach links");
   await page.keyboard.up("ArrowLeft");
   // mehr Polizei mit mehr Sternen: Abfangwagen ab 2, Strassensperren ab 4 (immer mit freier Spur)
   await page.evaluate(() => (GtaGame.state().dist = 8 * 1500));
@@ -489,6 +490,8 @@ test("Beim Zurückkehren in die App wird alles neu geladen (Wetter, Luft, News, 
   const seen = [];
   page.on("request", (r) => seen.push(r.url()));
   const wait = (re) => page.waitForRequest(re, { timeout: 5000 });
+  // erster Teletext-Abruf fertig (läuft er noch, wird beim Zurückkehren zu Recht nicht doppelt geladen)
+  await page.waitForFunction(() => !live.busy && live.data);
   // App war eine Weile im Hintergrund: alle Daten älter als die Sperrzeit
   await page.evaluate(() => { state.fetchedAt = Date.now() - 10 * 60000; feedsAt = 0; });
   const reqs = [/api\.open-meteo\.com\/v1\/forecast/, /air-quality-api/, /news\.json/, /gta6\.json/, /fcb\.json/, /api\.teletext\.ch/].map(wait);
