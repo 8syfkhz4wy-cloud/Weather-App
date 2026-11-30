@@ -418,16 +418,25 @@ const Advent = (() => {
     dlg.scrollTop = 0;
   }
 
-  function init() {
+  // Kalender auf den heutigen Tag bringen – auch wenn die App über Mitternacht offen bleibt
+  function refresh() {
     const card = $("#advent");
-    if (!card) return;
     const now = new Date();
-    today = dayOf(now);
+    const d = dayOf(now);
+    if (d === today && now.getFullYear() === year) return;
+    today = d;
+    year = now.getFullYear();
     card.hidden = !today;
     if (!today) return;
-    year = now.getFullYear();
     opened = loadOpened(year);
     renderGrid();
+  }
+
+  function init() {
+    if (!$("#advent")) return;
+    refresh();
+    setInterval(refresh, 60 * 1000);
+    document.addEventListener("visibilitychange", () => !document.hidden && refresh());
 
     const dlg = $("#advent-dialog");
     $("#advent-d-close").addEventListener("click", () => dlg.close());

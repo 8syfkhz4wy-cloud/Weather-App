@@ -2,8 +2,10 @@
 
 ## v3.5.0
 
-- **Adventskalender für Timo:** vom 1. bis 24. Dezember ganz oben im Wetter-Bereich – jeden Tag ein Türchen mit einer Überraschung zu Krypto-Wissen, Börse & Trading, GTA 6, Workouts, mentaler Balance und Gesundheit, an Heiligabend ein Weihnachts-Special; verpasste Türchen lassen sich nachholen
+- **Adventskalender für Timo:** vom 1. bis 24. Dezember ganz oben im Wetter-Bereich – jeden Tag ein Türchen mit einer Überraschung zu Krypto-Wissen, Börse & Trading, GTA 6, Workouts, mentaler Balance und Gesundheit, an Heiligabend ein Weihnachts-Special; verpasste Türchen lassen sich nachholen, das neue Türchen erscheint auch, wenn die App über Mitternacht offen bleibt
 - **Mini-Game «Neon Escape»** im GTA-6-Bereich: im Retro-Pixel-Look vor der Polizei flüchten und durch den Verkehr schlängeln – lenken mit Pfeiltasten oder dem Finger, jeder Unfall bremst und die Polizei holt auf, mit Fahndungssternen und Rekord
+- **Mehr Polizei, mehr Action:** ab zwei Sternen rammen dich Abfangwagen, ab vier Sternen warten Strassensperren (immer mit einer freien Lücke), und hinter dir wächst der Polizeikonvoi
+- Spiel hält bei Pause, beim Schliessen und beim Wechsel in ein anderes Fenster sofort an; nach «Weiter» reagieren die Pfeiltasten wieder, und keine Taste klemmt mehr
 
 ## v3.4.1
 

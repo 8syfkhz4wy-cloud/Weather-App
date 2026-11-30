@@ -38,6 +38,14 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   GameStar, GamePro, PC Games, Mein-MMO, IGN, GamesRadar+, PC Gamer, TheGamer, Game Rant und
   Google News. Der Tipp bleibt den ganzen Tag gleich und wiederholt sich am nächsten Tag
   nicht; Deals, Vorbestellungen und Livestreams werden aussortiert.
+- **Mini-Game «Neon Escape»** (`gta-game.js`): in der GTA-Karte startet ein Retro-Pixelspiel von
+  oben. Der Wagen fährt automatisch, gelenkt wird mit Pfeiltasten/A-D oder dem Finger. Unfälle
+  bremsen, die Polizei holt auf; ab zwei Fahndungssternen rammen Abfangwagen, ab vier warten
+  Strassensperren. Der Rekord bleibt im Browser gespeichert.
+- **Adventskalender für Timo** (`advent.js`): nur vom 1. bis 24. Dezember ganz oben im
+  Wetter-Bereich. 24 Türchen zu Krypto, Börse, GTA 6, Workout, mentaler Balance und Gesundheit;
+  künftige Türchen bleiben zu, geöffnete merkt sich der Browser pro Jahr. GTA-Türchen starten
+  Neon Escape mit einem Streckenziel.
 - **FCB:** FC-Basel-Bereich (Männer) mit News (direkte Feeds von SRF, Blick, watson,
   20 Minuten), Kader aus Wikipedia und Live-Ticker: Spielstand, Tore (auch des Gegners) und
   Platzverweise direkt aus dem SRF-Teletext (`fcb-live.js`), während eines Spiels alle
