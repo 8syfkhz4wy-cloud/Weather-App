@@ -23,7 +23,7 @@ test.after(async () => {
 const BASEL = { latitude: 47.55, longitude: 7.55 };
 
 // Neue App-Instanz. storage: Einträge, die vor dem Start im Speicher stehen (wie bei einem früheren Besuch)
-async function openApp({ device = devices["iPhone 13"], viewport, storage, net, serviceWorkers = "block", wait = true, timezoneId = "Europe/Zurich" } = {}) {
+async function openApp({ device = devices["iPhone 13"], viewport, storage, net, serviceWorkers = "block", wait = true, timezoneId = "Europe/Zurich", clock } = {}) {
   const ctx = await browser.newContext({ ...device, ...(viewport ? { viewport } : {}), geolocation: BASEL, permissions: ["geolocation"], serviceWorkers, locale: "de-CH", timezoneId });
   if (storage) {
     await ctx.addInitScript((entries) => {
@@ -40,6 +40,7 @@ async function openApp({ device = devices["iPhone 13"], viewport, storage, net, 
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   const ctl = await mockNetwork(page, net);
+  if (clock) await page.clock.setFixedTime(clock);
   await page.goto(srv.url);
   if (wait) await page.waitForFunction(() => document.querySelector("#temp").textContent !== "--°" && document.querySelectorAll("#daily li").length === 7);
   return { ctx, page, errors, ctl };
@@ -94,6 +95,44 @@ test("Diagramm, 7-Tage-Details und GTA-Themen reagieren auf Tippen", async () =>
   assert.match(await text(page, "#gta-title"), /keine Artikel/);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test("Adventskalender: nur vom 1. bis 24. Dezember, Türen bis heute öffenbar", async () => {
+  const { ctx, page } = await openApp({ wait: false, clock: new Date("2026-12-10T08:00:00+01:00") });
+  await page.waitForSelector("#advent", { state: "visible" });
+  // ganz oben im Wetter-Bereich, vor dem aktuellen Wetter
+  const [adv, hero] = await page.evaluate(() => ["#advent", ".hero"].map((s) => document.querySelector(s).getBoundingClientRect().top));
+  assert.ok(adv < hero);
+  assert.equal(await page.locator(".advent-door").count(), 24);
+  assert.equal(await page.locator(".advent-door.locked").count(), 14);
+  assert.equal(await page.locator(".advent-door.today").getAttribute("data-day"), "10");
+  assert.match(await text(page, "#advent-sub"), /Noch 14 Tage/);
+  // künftige Tür bleibt zu
+  await page.click('.advent-door[data-day="20"]');
+  assert.match(await text(page, "#advent-hint"), /Geduld, Timo! Türchen 20 geht in 10 Tagen auf/);
+  assert.equal(await page.locator("#advent-dialog").isVisible(), false);
+  // heutige Tür: Überraschung, danach als geöffnet markiert und gespeichert
+  await page.click('.advent-door[data-day="10"]', { force: true }); // pulsiert
+  assert.equal(await page.locator("#advent-dialog").isVisible(), true);
+  assert.match(await text(page, "#advent-d-day"), /Türchen 10 · 10\. Dezember/);
+  assert.ok((await text(page, "#advent-d-title")).length > 5);
+  await page.click("#advent-d-close");
+  assert.equal(await page.locator('.advent-door[data-day="10"]').getAttribute("class"), "advent-door opened");
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("advent-2026"))), [10]);
+  // verpasste Tür mit GTA-Mission startet das Mini-Game
+  await page.click('.advent-door[data-day="5"]');
+  await page.click("#advent-d-play");
+  assert.equal(await page.locator("#game-dialog").isVisible(), true);
+  await ctx.close();
+});
+
+test("Adventskalender: ausserhalb der Adventszeit unsichtbar", async () => {
+  for (const day of ["2026-11-30T12:00:00+01:00", "2026-12-25T12:00:00+01:00"]) {
+    const { ctx, page } = await openApp({ wait: false, clock: new Date(day) });
+    await page.waitForLoadState("load");
+    assert.equal(await page.locator("#advent").isVisible(), false, day);
+    await ctx.close();
+  }
 });
 
 test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {

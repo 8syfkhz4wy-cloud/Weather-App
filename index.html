@@ -68,6 +68,19 @@
   <main>
     <!-- ===== Wetter ===== -->
     <section class="view" id="view-wetter">
+      <!-- Adventskalender für Timo: nur vom 1. bis 24. Dezember sichtbar (advent.js) -->
+      <section class="advent" id="advent" hidden>
+        <div class="advent-head">
+          <span class="advent-tree" aria-hidden="true">🎄</span>
+          <div>
+            <h2 class="advent-title">Adventskalender für Timo</h2>
+            <p class="advent-sub" id="advent-sub"></p>
+          </div>
+        </div>
+        <div class="advent-grid" id="advent-grid" role="group" aria-label="Türchen"></div>
+        <p class="advent-hint" id="advent-hint" role="status" hidden></p>
+      </section>
+
       <div class="hero panel">
         <div class="hero-main">
           <div id="hero-icon" class="hero-icon">–</div>
@@ -394,6 +407,22 @@
     <ul id="saved-list" class="list"></ul>
   </dialog>
 
+  <dialog id="advent-dialog" class="advent-sheet" aria-labelledby="advent-d-title">
+    <div class="advent-card">
+      <div class="advent-d-bar">
+        <span id="advent-d-topic" class="advent-d-topic"></span>
+        <button class="game-close" id="advent-d-close" type="button" aria-label="Schliessen">✕</button>
+      </div>
+      <p id="advent-d-day" class="advent-d-day mono"></p>
+      <h2 id="advent-d-title" class="advent-d-title"></h2>
+      <div id="advent-d-body" class="advent-d-body"></div>
+      <div class="advent-box"><b>💡 Wusstest du?</b><p id="advent-d-fact"></p></div>
+      <div class="advent-box challenge"><b>🎯 Deine Challenge</b><p id="advent-d-challenge"></p></div>
+      <button type="button" id="advent-d-play" class="advent-play" hidden>🚓 Neon Escape starten</button>
+      <p id="advent-d-note" class="advent-d-note" hidden></p>
+    </div>
+  </dialog>
+
   <dialog id="game-dialog" class="game" aria-label="Neon Escape – Mini-Game">
     <div class="game-head">
       <span class="game-stars mono" id="game-stars" aria-label="Fahndungsstufe">★☆☆☆☆</span>
@@ -422,6 +451,7 @@
   <script src="dani-chat.js"></script>
   <script src="gta-art.js"></script>
   <script src="gta-game.js"></script>
+  <script src="advent.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
