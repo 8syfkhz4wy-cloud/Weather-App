@@ -168,11 +168,32 @@ test("Start-Sound: beim Öffnen ca. 2 Sekunden Synth, sonst beim ersten Antippen
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => OpenSound.plays()), 0);
   assert.equal(await page.evaluate(() => OpenSound.pending()), true);
+  assert.match(await page.locator("#btn-sound").getAttribute("class"), /\bwait\b/); // Knopf pulsiert
   await page.mouse.click(5, 300);
   await page.waitForFunction(() => OpenSound.plays() === 1);
   await page.mouse.click(5, 300); // nur einmal pro Öffnen
   await page.waitForTimeout(200);
   assert.equal(await page.evaluate(() => OpenSound.plays()), 1);
+  await ctx.close();
+
+  // Lautsprecher-Knopf: während er wartet, spielt Antippen den Sound (und schaltet nicht aus)
+  ctx = await browser.newContext({ serviceWorkers: "block" });
+  await ctx.addInitScript(soundProbe, true);
+  page = await ctx.newPage();
+  await mockNetwork(page);
+  await page.goto(srv.url);
+  await page.waitForFunction(() => !document.querySelector(".intro"));
+  await page.click("#btn-sound", { force: true }); // pulsiert
+  await page.waitForFunction(() => OpenSound.plays() === 1);
+  assert.equal(await page.evaluate(() => OpenSound.enabled()), true);
+  assert.doesNotMatch(await page.locator("#btn-sound").getAttribute("class"), /\bwait\b/);
+  // danach schaltet er aus und wieder ein (mit Hörprobe), gemerkt im Browser
+  await page.click("#btn-sound");
+  assert.equal(await page.locator("#btn-sound").getAttribute("aria-pressed"), "false");
+  assert.equal(await page.evaluate(() => localStorage.getItem("sound")), "off");
+  await page.click("#btn-sound");
+  await page.waitForFunction(() => OpenSound.plays() === 2);
+  assert.equal(await page.locator("#btn-sound").getAttribute("aria-pressed"), "true");
   await ctx.close();
 
   // ausgeschaltet: still

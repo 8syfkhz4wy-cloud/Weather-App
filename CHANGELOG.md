@@ -1,5 +1,10 @@
 # Versionen
 
+## v3.6.1
+
+- **Start-Sound zuverlässiger:** auf dem iPhone wird der Ton beim Antippen jetzt sofort freigeschaltet und abgespielt, und das bis 30 Sekunden nach dem Öffnen (bisher 8)
+- **Lautsprecher-Knopf 🔊 oben:** pulsiert, solange der Sound aufs Antippen wartet – Antippen spielt ihn sofort; sonst schaltet er den Start-Sound ein und aus
+
 ## v3.6.0
 
 - **Start-Sound:** beim Öffnen der App 2 Sekunden technoider Zukunfts-Sound – Bass-Kick, Synth-Sweep, Warp-Rauschen, Arpeggio mit Echo und ein schimmernder Schlussakkord, live im Browser erzeugt; blockiert das iPhone den Ton beim Start, kommt er beim ersten Antippen

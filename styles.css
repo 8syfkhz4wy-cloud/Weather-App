@@ -722,6 +722,15 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
   .advent::before, .advent-door.today, .advent-door.shake, .advent-sheet[open] { animation: none; }
 }
 
+/* Lautsprecher-Knopf für den Start-Sound (sound.js): pulsiert, solange der Sound aufs Antippen wartet */
+.sound-btn .sound-off { display: none; }
+.sound-btn.off .sound-on { display: none; }
+.sound-btn.off .sound-off { display: inline; }
+.sound-btn.off { opacity: 0.6; }
+.sound-btn.wait { border-color: #3ddcff; color: #3ddcff; box-shadow: 0 0 14px -2px #3ddcff; animation: soundwait 1s ease-in-out infinite; }
+@keyframes soundwait { 50% { transform: scale(1.12); box-shadow: 0 0 20px 1px #3ddcff; } }
+@media (prefers-reduced-motion: reduce) { .sound-btn.wait { animation: none; } }
+
 /* Mini-Game «Neon Escape» (gta-game.js): Startknopf in der GTA-Karte und Spiel im Vollbild */
 .gta-play {
   display: flex;
@@ -1885,6 +1894,14 @@ body:not([data-tab="fcb"]) .alerts-list .name { font-family: var(--display); fon
 .hud-btns { flex: none; display: flex; gap: 4px; }
 .hud-btns .icon-btn { width: 31px; height: 31px; border-radius: 9px; }
 .hud-btns .icon-btn svg { width: 17px; height: 17px; }
+/* Schmale Handys (iPhone SE): vier Knöpfe etwas kompakter, damit der Ortsname Platz behält */
+@media (max-width: 360px) {
+  .hud-row { gap: 4px; }
+  .hud-btns { gap: 2px; }
+  .hud-btns .icon-btn { width: 26px; height: 28px; border-radius: 8px; }
+  .hud-btns .icon-btn svg { width: 15px; height: 15px; }
+  .hud-stars { font-size: 11px; letter-spacing: 0; }
+}
 
 /* ---------- Reiterleiste wie im Pausenmenü ---------- */
 .topbar .tabbar {
