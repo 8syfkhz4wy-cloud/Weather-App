@@ -209,6 +209,35 @@ test("Start-Sound: beim Öffnen ca. 2 Sekunden Synth, sonst beim ersten Antippen
   await ctx.close();
 });
 
+test("Segen zum Sonntag im Psalm-Bereich: nur sonntags, jede Woche ein anderer", async () => {
+  // Sonntag, 6. Dezember 2026 (2. Advent): Aaronitischer Segen
+  let { ctx, page, errors } = await openApp({ wait: false, clock: new Date("2026-12-06T10:00:00+01:00") });
+  await page.waitForFunction(() => !document.querySelector(".intro"));
+  await page.click(".tabbar [data-tab=psalm]");
+  await page.waitForSelector("#segen", { state: "visible" });
+  assert.equal(await text(page, "#segen-ref"), "4. Mose 6,24–26");
+  assert.match(await text(page, "#segen-text"), /^Der HERR segne dich und behüte dich;/);
+  assert.match(await text(page, "#segen .tag"), /SEGEN ZUM SONNTAG/);
+  // Montag: kein Segen; eine Woche später ein anderer Segen
+  await page.click("#psalm-next");
+  assert.equal(await page.locator("#segen").isVisible(), false);
+  for (let i = 0; i < 6; i++) await page.click("#psalm-next");
+  await page.waitForSelector("#segen", { state: "visible" });
+  assert.equal(await text(page, "#segen-ref"), "2. Korinther 13,13");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  // Samstag: kein Segen, aber «Morgen» zeigt schon den Sonntagssegen
+  ({ ctx, page } = await openApp({ wait: false, clock: new Date("2026-12-05T10:00:00+01:00") }));
+  await page.waitForFunction(() => !document.querySelector(".intro"));
+  await page.click(".tabbar [data-tab=psalm]");
+  await page.waitForSelector("#psalm-text p");
+  assert.equal(await page.locator("#segen").isVisible(), false);
+  await page.click("#psalm-next");
+  await page.waitForSelector("#segen", { state: "visible" });
+  assert.equal(await text(page, "#segen-ref"), "4. Mose 6,24–26");
+  await ctx.close();
+});
+
 test("Adventskalender: an Heiligabend lassen sich alle 24 Türchen öffnen, auch auf dem iPhone SE", async () => {
   const { ctx, page, errors } = await openApp({ device: devices["iPhone SE"], wait: false, clock: new Date("2026-12-24T09:00:00+01:00") });
   await page.waitForSelector("#advent", { state: "visible" });

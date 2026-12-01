@@ -1,7 +1,8 @@
 # Versionen
 
-## v3.6.2
+## v3.7.0
 
+- **Segen zum Sonntag:** sonntags steht oben im Psalm-Bereich ein Segen aus der Lutherbibel 1912 – jede Woche ein anderer, vom Aaronitischen Segen bis zum Friedensgruss aus dem Philipperbrief; mit «Morgen ›» sieht man den Segen des kommenden Sonntags schon vorher
 - Start-Sound: wo der Browser vorher meldet, dass er Ton ohne Antippen blockiert (Firefox), wird der Ton erst beim Antippen vorbereitet – ohne Warnung in der Konsole
 - Automatische Tests auf GitHub: die Installation des Test-Browsers versucht es bei Netzproblemen bis zu dreimal, damit eine kurze Störung keine Veröffentlichung mehr blockiert
 

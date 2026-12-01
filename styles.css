@@ -731,6 +731,20 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
 @keyframes soundwait { 50% { transform: scale(1.12); box-shadow: 0 0 20px 1px #3ddcff; } }
 @media (prefers-reduced-motion: reduce) { .sound-btn.wait { animation: none; } }
 
+/* Segen zum Sonntag im Psalm-Bereich (app.js, renderSegen) */
+.segen {
+  border: 1px solid rgba(255, 211, 77, 0.55);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 211, 77, 0.16), transparent 60%), rgba(20, 10, 40, 0.85);
+  box-shadow: 0 0 26px -10px rgba(255, 211, 77, 0.8);
+  text-align: center;
+}
+.segen .panel-head { justify-content: center; gap: 8px; }
+.segen .tag { color: #ffd34d; }
+.segen-ico { font-size: 18px; }
+.segen-text { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-size: calc(var(--psalm-size, 18px) + 1px); font-style: italic; line-height: 1.55; }
+.segen-text p { margin: 0 0 6px; }
+.segen-ref { margin: 8px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #ffd34d; }
+
 /* Mini-Game «Neon Escape» (gta-game.js): Startknopf in der GTA-Karte und Spiel im Vollbild */
 .gta-play {
   display: flex;

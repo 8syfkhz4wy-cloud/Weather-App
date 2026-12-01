@@ -174,7 +174,42 @@ function renderPsalm() {
     })
   );
   $("#psalm-today").hidden = psalm.offset === 0;
+  renderSegen(date);
   document.documentElement.style.setProperty("--psalm-size", `${psalm.size}px`);
+}
+
+// ---------- Segen zum Sonntag ----------
+// Ist der angezeigte Psalm-Tag ein Sonntag, steht oben im Psalm-Bereich ein Segen – jede Woche
+// ein anderer aus der Lutherbibel 1912 (gemeinfrei, wortgetreu aus derselben Quelle wie die Psalmen).
+const SEGEN = [
+  { ref: "4. Mose 6,24–26", text: ["Der HERR segne dich und behüte dich;", "der HERR lasse sein Angesicht leuchten über dir und sei dir gnädig;", "der HERR hebe sein Angesicht über dich und gebe dir Frieden."] },
+  { ref: "2. Korinther 13,13", text: ["Die Gnade unsers HERRN Jesu Christi und die Liebe Gottes und die Gemeinschaft des heiligen Geistes sei mit euch allen! Amen."] },
+  { ref: "Philipper 4,7", text: ["Und der Friede Gottes, welcher höher ist denn alle Vernunft, bewahre eure Herzen und Sinne in Christo Jesu!"] },
+  { ref: "Römer 15,13", text: ["Der Gott aber der Hoffnung erfülle euch mit aller Freude und Frieden im Glauben, daß ihr völlige Hoffnung habet durch die Kraft des heiligen Geistes."] },
+  { ref: "Psalm 121,7–8", text: ["Der HERR behüte dich vor allem Übel, er behüte deine Seele;", "der HERR behüte deinen Ausgang und Eingang von nun an bis in Ewigkeit."] },
+  { ref: "Hebräer 13,20–21", text: ["Der Gott aber des Friedens, der von den Toten ausgeführt hat den großen Hirten der Schafe durch das Blut des ewigen Testaments, unsern HERRN Jesus,", "der mache euch fertig in allem guten Werk, zu tun seinen Willen, und schaffe in euch, was vor ihm gefällig ist, durch Jesum Christum; welchem sei Ehre von Ewigkeit zu Ewigkeit! Amen."] },
+  { ref: "1. Thessalonicher 5,23", text: ["Er aber, der Gott des Friedens, heilige euch durch und durch, und euer Geist ganz samt Seele und Leib müsse bewahrt werden unsträflich auf die Zukunft unsers HERRN Jesu Christi."] },
+  { ref: "Judas 24–25", text: ["Dem aber, der euch kann behüten ohne Fehl und stellen vor das Angesicht seiner Herrlichkeit unsträflich mit Freuden,", "dem Gott, der allein weise ist, unserm Heiland, sei Ehre und Majestät und Gewalt und Macht nun und zu aller Ewigkeit! Amen."] },
+  { ref: "2. Thessalonicher 3,16", text: ["Er aber, der HERR des Friedens, gebe euch Frieden allenthalben und auf allerlei Weise. Der HERR sei mit euch allen!"] },
+  { ref: "Psalm 29,11", text: ["Der HERR wird seinem Volk Kraft geben; der HERR wird sein Volk segnen mit Frieden."] },
+  { ref: "Epheser 3,20–21", text: ["Dem aber, der überschwenglich tun kann über alles, das wir bitten oder verstehen, nach der Kraft, die da in uns wirkt,", "dem sei Ehre in der Gemeinde, die in Christo Jesu ist, zu aller Zeit, von Ewigkeit zu Ewigkeit! Amen."] },
+  { ref: "Römer 15,5–6", text: ["Der Gott aber der Geduld und des Trostes gebe euch, daß ihr einerlei gesinnt seid untereinander nach Jesu Christo,", "auf daß ihr einmütig mit einem Munde lobet Gott und den Vater unseres HERRN Jesu Christi."] },
+];
+
+// Woche ab dem ersten Sonntag 2026 (4. Januar = Tag 3) -> Segen im Zyklus
+function segenFor(date) {
+  const week = Math.floor((dayNumber(date) - 3) / 7);
+  return SEGEN[((week % SEGEN.length) + SEGEN.length) % SEGEN.length];
+}
+
+function renderSegen(date) {
+  const card = $("#segen");
+  if (!card) return;
+  card.hidden = date.getDay() !== 0;
+  if (card.hidden) return;
+  const s = segenFor(date);
+  $("#segen-text").replaceChildren(...s.text.map((v) => el("p", null, v)));
+  $("#segen-ref").textContent = s.ref;
 }
 
 // Ein gut lesbarer Vers aus der heutigen Lesung für die Startseite

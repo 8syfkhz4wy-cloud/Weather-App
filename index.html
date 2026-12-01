@@ -227,6 +227,13 @@
 
     <!-- ===== Psalm ===== -->
     <section class="view" id="view-psalm" hidden>
+      <!-- Segen zum Sonntag (app.js, renderSegen): nur wenn der angezeigte Tag ein Sonntag ist -->
+      <div class="panel segen" id="segen" hidden>
+        <div class="panel-head"><span class="segen-ico" aria-hidden="true">🕊️</span><span class="tag">SEGEN ZUM SONNTAG</span></div>
+        <div id="segen-text" class="segen-text"></div>
+        <p class="segen-ref" id="segen-ref"></p>
+        <p class="source">Lutherbibel 1912 · gemeinfrei</p>
+      </div>
       <div class="panel psalm">
         <div class="panel-head">
           <span class="tag">PSALM DES TAGES</span>
