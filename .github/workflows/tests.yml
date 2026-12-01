@@ -23,8 +23,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Bis zu drei Versuche: der Ubuntu-Paketserver ist ab und zu kurz nicht erreichbar, und ein
+      # Abbruch hier würde auch die Veröffentlichung (pages.yml) blockieren
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: |
+          for i in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "Versuch $i fehlgeschlagen, neuer Versuch in 30 s"
+            sleep 30
+            sudo apt-get update || true
+          done
+          exit 1
       - name: Syntax aller Skripte
         run: |
           for f in *.js tests/*.js; do node --check "$f"; done

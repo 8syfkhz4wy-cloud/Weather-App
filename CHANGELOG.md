@@ -1,5 +1,10 @@
 # Versionen
 
+## v3.6.2
+
+- Start-Sound: wo der Browser vorher meldet, dass er Ton ohne Antippen blockiert (Firefox), wird der Ton erst beim Antippen vorbereitet – ohne Warnung in der Konsole
+- Automatische Tests auf GitHub: die Installation des Test-Browsers versucht es bei Netzproblemen bis zu dreimal, damit eine kurze Störung keine Veröffentlichung mehr blockiert
+
 ## v3.6.1
 
 - **Start-Sound zuverlässiger:** auf dem iPhone wird der Ton beim Antippen jetzt sofort freigeschaltet und abgespielt, und das bis 30 Sekunden nach dem Öffnen (bisher 8)

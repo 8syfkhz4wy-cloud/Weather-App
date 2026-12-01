@@ -194,12 +194,26 @@ const OpenSound = (() => {
     return true;
   }
 
+  // Sagt der Browser schon vorher, dass er Ton ohne Antippen blockiert (Chrome, Firefox)?
+  // Safari kennt die Abfrage nicht – dort wird es einfach versucht.
+  function surelyBlocked() {
+    try {
+      return !!navigator.getAutoplayPolicy && navigator.getAutoplayPolicy("audiocontext") === "disallowed";
+    } catch {
+      return false;
+    }
+  }
+
   // Beim Öffnen: sofort spielen, wenn der Browser darf – sonst beim ersten Antippen
   function open() {
     if (!enabled()) return;
+    openedAt = Date.now();
+    if (!ctx && surelyBlocked()) {
+      setPending(true); // Ton-Baustein erst beim Antippen erzeugen (keine Browser-Warnung)
+      return;
+    }
     const c = context();
     if (!c) return;
-    openedAt = Date.now();
     if (c.state === "running") {
       play();
       return;
