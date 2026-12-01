@@ -2,7 +2,7 @@
 
 // Adventskalender für Timo: vom 1. bis 24. Dezember (jedes Jahr) ganz oben im Wetter-Bereich.
 // 24 Türchen, jedes mit einer Überraschung zu Krypto-Wissen, Börse & Trading, GTA 6,
-// Workout, mentaler Balance oder Gesundheit – am 24. ein Weihnachts-Special mit allem.
+// Workout, mentaler Balance, Gesundheit oder Cybersecurity – am 24. ein Weihnachts-Special mit allem.
 // Türen ab dem eigenen Tag öffenbar (verpasste lassen sich nachholen), künftige bleiben zu.
 // Welche Türen schon offen sind, merkt sich der Browser pro Jahr.
 const Advent = (() => {
@@ -13,6 +13,7 @@ const Advent = (() => {
     workout: { label: "Workout", icon: "💪", color: "#3ddcff" },
     mental: { label: "Mentale Balance", icon: "🧘", color: "#b14dff" },
     health: { label: "Gesundheit", icon: "🍎", color: "#ff8a3d" },
+    cyber: { label: "Cybersecurity", icon: "🛡️", color: "#00e0b8" },
     special: { label: "Weihnachts-Special", icon: "🎁", color: "#ffd34d" },
   };
   const NO_ADVICE = "Nur Wissen, keine Anlageberatung – investiere nie Geld, dessen Verlust du dir nicht leisten kannst.";
@@ -93,14 +94,14 @@ const Advent = (() => {
       note: NO_ADVICE,
     },
     {
-      topic: "workout",
-      title: "Die Liegestütz-Leiter",
+      topic: "cyber",
+      title: "Passwörter: lang schlägt kompliziert",
       text: [
-        "Mach 1 Liegestütz, kurze Pause, dann 2, dann 3 … bis 10. Am Ende hast du 55 Liegestütze geschafft – ohne dass es sich so anfühlt.",
-        "Zu streng? Dann auf den Knien oder an der Tischkante. Saubere Technik schlägt Tempo: Körper gerade wie ein Brett, Ellbogen nah am Körper.",
+        "Ein Passwort wie «P@ssw0rt!» knackt ein Computer in Sekunden. Viel sicherer ist eine lange Passphrase aus vier, fünf zufälligen Wörtern – leicht zu merken, extrem schwer zu erraten.",
+        "Die wichtigste Regel: Jedes Konto bekommt sein eigenes Passwort. Merken musst du dir das nicht – ein Passwort-Manager (z. B. Bitwarden, 1Password oder der iCloud-Schlüsselbund) erledigt das für dich.",
       ],
-      fact: "Liegestütze trainieren Brust, Schultern, Trizeps und den Rumpf gleichzeitig.",
-      challenge: "Klettere heute die Leiter hoch – so weit du kommst.",
+      fact: "Nach einem Datenleck probieren Angreifer die erbeuteten Zugangsdaten automatisch bei hunderten anderen Diensten aus («Credential Stuffing»). Wer ein Passwort mehrfach nutzt, verliert so gleich mehrere Konten.",
+      challenge: "Prüfe auf haveibeenpwned.com, ob deine E-Mail-Adresse in einem bekannten Datenleck auftaucht – und ändere bei Treffern sofort das Passwort.",
     },
     {
       topic: "boerse",
@@ -124,18 +125,20 @@ const Advent = (() => {
       challenge: "Heute Abend: drei gute Dinge aufschreiben (Handy-Notiz zählt).",
     },
     {
-      topic: "gta",
-      title: "Fahrschule für Leonida",
-      text: ["Ein paar Tipps, die in fast jedem Open-World-Spiel helfen, wenn die Polizei hinter dir her ist:"],
-      list: [
-        "Vor der Kurve bremsen, nicht mittendrin",
-        "Schmale Gassen und Abkürzungen nutzen – grosse Strassen sind gut überwacht",
-        "Fahrzeug wechseln, wenn es brenzlig wird",
-        "Oft speichern – vor jeder grossen Mission",
+      topic: "cyber",
+      title: "Updates sofort installieren",
+      text: [
+        "Die meisten Angriffe nutzen Sicherheitslücken, die längst bekannt sind – und für die es schon ein Update gibt. Wer Updates aufschiebt, lässt die Tür offen.",
+        "Das gilt nicht nur fürs Handy: auch für Computer, Apps, Browser, Spielkonsole und den WLAN-Router zu Hause.",
       ],
-      fact: "Das allererste GTA von 1997 war ein 2D-Spiel von oben – ganz ähnlich wie Neon Escape hier in der App.",
-      challenge: "Schaffe 1'000 m in Neon Escape.",
-      game: 1000,
+      list: [
+        "Automatische Updates überall einschalten",
+        "Geräte ohne Updates mehr (alte Handys, Router) ersetzen",
+        "Im öffentlichen WLAN kein E-Banking und keine Logins – lieber mobile Daten",
+        "Apps nur aus dem offiziellen App Store laden",
+      ],
+      fact: "Die Erpressersoftware WannaCry legte 2017 weltweit hunderttausende Computer lahm – über eine Lücke, für die es schon zwei Monate vorher ein Update gab.",
+      challenge: "Schalte heute auf Handy und Computer automatische Updates ein und schau nach, ob dein Router aktuell ist.",
     },
     {
       topic: "health",
@@ -186,14 +189,19 @@ const Advent = (() => {
       note: NO_ADVICE,
     },
     {
-      topic: "mental",
-      title: "Digital Detox light",
+      topic: "cyber",
+      title: "Backups: dein Rettungsring",
       text: [
-        "Das Handy ist das Letzte, was wir abends sehen, und das Erste am Morgen. Dabei stören Licht und Benachrichtigungen das Abschalten.",
-        "Du musst nicht gleich ganz verzichten – kleine Regeln wirken schon: Handy nicht neben dem Bett laden, keine News im Bett.",
+        "Handy geklaut, Festplatte kaputt oder Erpressersoftware (Ransomware), die alle Dateien verschlüsselt – mit einem Backup ist das ärgerlich, ohne Backup sind Fotos und Dokumente für immer weg.",
+        "Profis halten sich an die 3-2-1-Regel:",
       ],
-      fact: "Wer abends nicht mehr scrollt, schläft oft schneller ein und fühlt sich morgens wacher.",
-      challenge: "Heute 30 Minuten vor dem Schlafen kein Bildschirm.",
+      list: [
+        "3 Kopien deiner wichtigen Daten",
+        "auf 2 verschiedenen Speichern (z. B. Computer und externe Festplatte)",
+        "1 Kopie ausser Haus oder in der Cloud",
+      ],
+      fact: "Ransomware verschlüsselt auch angeschlossene externe Festplatten. Darum die Festplatte nach dem Backup wieder abziehen.",
+      challenge: "Mach heute ein Backup deiner wichtigsten Fotos und Dateien – und teste, ob sich eine Datei daraus wiederherstellen lässt.",
     },
     {
       topic: "gta",
@@ -217,19 +225,20 @@ const Advent = (() => {
       challenge: "Heute nach dem Znacht 10 Minuten spazieren.",
     },
     {
-      topic: "krypto",
-      title: "Krypto-Betrug erkennen",
-      text: ["Wo viel Geld fliesst, sind Betrüger nicht weit. Bei diesen Warnzeichen sofort Finger weg:"],
-      list: [
-        "«Schick 1 Coin, bekomm 2 zurück» – immer Betrug",
-        "Garantierte hohe Renditen",
-        "Unbekannte «Support»-Leute, die dich zuerst anschreiben",
-        "Zeitdruck: «Nur noch heute!»",
-        "Links in Mails und DMs, die fast wie die echte Seite aussehen",
+      topic: "cyber",
+      title: "Phishing und Betrug erkennen",
+      text: [
+        "Phishing-Mails und -SMS sehen oft täuschend echt aus: angeblich von der Post, der Bank, Swisscom oder der Steuerverwaltung. Bei diesen Warnzeichen sofort Finger weg:",
       ],
-      fact: "Bei einem «Rug Pull» ziehen die Macher eines neuen Tokens plötzlich das ganze Geld ab und verschwinden.",
-      challenge: "Speichere deine Börsen und Wallets als Lesezeichen und logge dich nur noch darüber ein.",
-      note: NO_ADVICE,
+      list: [
+        "Druck und Drohung: «Ihr Konto wird heute gesperrt!»",
+        "Absender-Adresse, die nur fast stimmt (z. B. post-ch-paket.com)",
+        "Link führt woandershin – vor dem Antippen lange drücken und die Adresse prüfen",
+        "Frage nach Passwort, Code oder Kreditkarte – das fragt keine Bank per Mail oder SMS",
+        "Krypto-Klassiker: «Schick 1 Coin, bekomm 2 zurück» oder garantierte Renditen",
+      ],
+      fact: "In der Schweiz kannst du verdächtige Mails, SMS und Webseiten auf antiphishing.ch melden – die Seite gehört zum Bundesamt für Cybersicherheit (BACS).",
+      challenge: "Schau in deinen Spam-Ordner: Findest du ein Phishing-Mail? Zähl, wie viele Warnzeichen drinstecken.",
     },
     {
       topic: "workout",
@@ -286,6 +295,7 @@ const Advent = (() => {
         "💪 Workout: Lieber kurz und regelmässig als lang und selten.",
         "🧘 Mentale Balance: Atmen, Dankbarkeit, Handy weg.",
         "🍎 Gesundheit: Wasser, Schlaf, Tageslicht – die einfachen Dinge wirken.",
+        "🛡️ Cybersecurity: Lange Passwörter, Updates, Backups – und bei Druck im Mail immer misstrauisch.",
       ],
       fact: "Das schönste Geschenk lässt sich nicht kaufen: Zeit mit den Menschen, die dir wichtig sind.",
       challenge: "Heute Abend das Handy weglegen und Weihnachten geniessen. Frohe Festtage! 🎁",

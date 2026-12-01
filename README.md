@@ -43,7 +43,7 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   bremsen, die Polizei holt auf; ab zwei Fahndungssternen rammen Abfangwagen, ab vier warten
   Strassensperren. Der Rekord bleibt im Browser gespeichert.
 - **Adventskalender für Timo** (`advent.js`): nur vom 1. bis 24. Dezember ganz oben im
-  Wetter-Bereich. 24 Türchen zu Krypto, Börse, GTA 6, Workout, mentaler Balance und Gesundheit;
+  Wetter-Bereich. 24 Türchen zu Krypto, Börse, GTA 6, Workout, mentaler Balance, Gesundheit und Cybersecurity;
   künftige Türchen bleiben zu, geöffnete merkt sich der Browser pro Jahr. GTA-Türchen starten
   Neon Escape mit einem Streckenziel.
 - **FCB:** FC-Basel-Bereich (Männer) mit News (direkte Feeds von SRF, Blick, watson,

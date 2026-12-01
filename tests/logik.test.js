@@ -213,7 +213,9 @@ test("Adventskalender: 24 Türen, alle Themen, gemischte Anordnung, nur 1.–24.
   assert.equal(Advent.DOORS.length, 24);
   assert.deepEqual([...Advent.ORDER].sort((a, b) => a - b), Array.from({ length: 24 }, (_, i) => i + 1));
   const topics = new Set(Advent.DOORS.map((d) => d.topic));
-  for (const k of ["krypto", "boerse", "gta", "workout", "mental", "health"]) assert.ok(topics.has(k), k);
+  for (const k of ["krypto", "boerse", "gta", "workout", "mental", "health", "cyber"]) assert.ok(topics.has(k), k);
+  assert.equal(Advent.DOORS[0].title, "Was ist eigentlich eine Blockchain?"); // Türchen 1 ist schon offen: bleibt gleich
+  assert.ok(Advent.DOORS.filter((d) => d.topic === "cyber").length >= 3, "Cybersecurity hin und wieder");
   for (const [i, d] of Advent.DOORS.entries()) {
     assert.ok(Advent.TOPICS[d.topic], `Tür ${i + 1}: Thema`);
     assert.ok(d.title && d.text.length && d.fact && d.challenge, `Tür ${i + 1}: Inhalt`);
