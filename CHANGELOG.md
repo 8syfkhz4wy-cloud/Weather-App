@@ -1,5 +1,9 @@
 # Versionen
 
+## v3.5.1
+
+- **Cybersecurity im Adventskalender:** vier neue Türchen mit wichtigen Tipps – sichere Passwörter und Passwort-Manager, Updates und öffentliches WLAN, Backups gegen Erpressersoftware sowie Phishing und Betrug erkennen; dazu ein Cyber-Merksatz im Weihnachts-Special
+
 ## v3.5.0
 
 - **Adventskalender für Timo:** vom 1. bis 24. Dezember ganz oben im Wetter-Bereich – jeden Tag ein Türchen mit einer Überraschung zu Krypto-Wissen, Börse & Trading, GTA 6, Workouts, mentaler Balance und Gesundheit, an Heiligabend ein Weihnachts-Special; verpasste Türchen lassen sich nachholen, das neue Türchen erscheint auch, wenn die App über Mitternacht offen bleibt
