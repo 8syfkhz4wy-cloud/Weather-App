@@ -4,13 +4,15 @@
 // Web-Audio-API erzeugt (keine Audiodatei): Bass-Kick, aufsteigender Synth-Sweep mit Filter,
 // Rauschen wie ein Warp-Antrieb, ein Arpeggio mit Echo und zum Schluss ein schimmernder Akkord.
 //
-// Browser (vor allem auf dem iPhone) spielen Ton erst nach einer Berührung ab. Ist der Ton beim
-// Öffnen blockiert, kommt er beim ersten Antippen – aber nur in den ersten Sekunden, damit er
-// nicht viel später überraschend losgeht. Auch beim Zurückkehren in die App nach mindestens einer
-// Minute im Hintergrund. Ausschalten: localStorage "sound" = "off".
+// Browser (vor allem auf dem iPhone) spielen Ton erst nach einem echten Antippen ab (Scrollen
+// zählt nicht). Ist der Ton beim Öffnen blockiert, kommt er beim ersten Antippen in den ersten
+// 30 Sekunden; der Lautsprecher-Knopf oben pulsiert so lange. Auch beim Zurückkehren in die App
+// nach mindestens einer Minute im Hintergrund. Der Knopf schaltet den Sound ein und aus
+// (gespeichert als localStorage "sound" = "off"). Auf dem iPhone bleibt Web-Ton bei
+// eingeschaltetem Lautlos-Schalter stumm.
 const OpenSound = (() => {
   const LEN = 2; // Sekunden
-  const LATE = 8000; // so lange nach dem Öffnen darf ein blockierter Ton noch nachkommen (ms)
+  const LATE = 30000; // so lange nach dem Öffnen darf ein blockierter Ton noch nachkommen (ms)
   const AWAY = 60 * 1000; // so lange im Hintergrund, damit die Rückkehr als neues Öffnen zählt
   let ctx = null;
   let pending = false;
@@ -155,12 +157,39 @@ const OpenSound = (() => {
     }
   }
 
+  function setPending(on) {
+    pending = on;
+    const b = typeof document !== "undefined" && document.getElementById("btn-sound");
+    if (b) b.classList.toggle("wait", on);
+  }
+
   function play() {
-    pending = false;
+    setPending(false);
     if (!enabled()) return false;
     const c = context();
     if (!c || c.state !== "running") return false;
     render(c);
+    plays++;
+    return true;
+  }
+
+  // Innerhalb eines Antippens: Ton freischalten und sofort spielen. iOS verlangt, dass noch im
+  // selben Antippen etwas abgespielt wird – darum zuerst ein unhörbar kurzer stiller Ton.
+  function unlockAndPlay() {
+    const c = context();
+    if (!c) return false;
+    try {
+      const src = c.createBufferSource();
+      src.buffer = c.createBuffer(1, 1, c.sampleRate);
+      src.connect(c.destination);
+      src.start(0);
+    } catch {
+      /* egal */
+    }
+    c.resume().catch(() => {});
+    setPending(false);
+    if (!enabled()) return false;
+    render(c); // läuft los, sobald der Browser den Ton freigibt
     plays++;
     return true;
   }
@@ -175,29 +204,60 @@ const OpenSound = (() => {
       play();
       return;
     }
-    pending = true;
+    setPending(true);
     c.resume()
       .then(() => pending && c.state === "running" && play())
       .catch(() => {});
   }
 
-  function onGesture() {
+  function onGesture(e) {
     if (!pending) return;
+    if (e.target && e.target.closest && e.target.closest("#btn-sound")) return; // macht der Knopf selbst
     if (Date.now() - openedAt > LATE) {
-      pending = false; // zu spät: lieber still als überraschend
+      setPending(false); // zu spät: lieber still als überraschend
       return;
     }
-    const c = context();
-    if (!c) return;
-    c.resume()
-      .then(() => pending && play())
-      .catch(() => {});
+    unlockAndPlay();
+  }
+
+  // Lautsprecher-Knopf: wartet der Sound, spielt er ihn; sonst ein/aus (beim Einschalten Hörprobe)
+  function onButton() {
+    if (pending) {
+      unlockAndPlay();
+      return;
+    }
+    const on = !enabled();
+    try {
+      localStorage.setItem("sound", on ? "on" : "off");
+    } catch {
+      /* privat / gesperrt */
+    }
+    showButton();
+    if (on) unlockAndPlay();
+  }
+
+  function showButton() {
+    const b = document.getElementById("btn-sound");
+    if (!b) return;
+    const on = enabled();
+    b.classList.toggle("off", !on);
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", on ? "Start-Sound ausschalten" : "Start-Sound einschalten");
   }
 
   if (typeof document !== "undefined") {
-    for (const ev of ["pointerdown", "touchend", "keydown"]) {
+    // Nur diese Ereignisse geben auf dem iPhone Ton frei (pointerdown und Scrollen nicht)
+    for (const ev of ["touchend", "click", "keydown"]) {
       document.addEventListener(ev, onGesture, { capture: true, passive: true });
     }
+    const wire = () => {
+      const b = document.getElementById("btn-sound");
+      if (b) b.addEventListener("click", onButton);
+      showButton();
+      if (pending) setPending(true);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
+    else wire();
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         hiddenAt = Date.now();
@@ -209,7 +269,7 @@ const OpenSound = (() => {
     open();
   }
 
-  return { play, open, render, plays: () => plays, pending: () => pending };
+  return { play, open, render, enabled, plays: () => plays, pending: () => pending };
 })();
 
 if (typeof module !== "undefined") module.exports = OpenSound;

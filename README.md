@@ -44,8 +44,9 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   Strassensperren. Der Rekord bleibt im Browser gespeichert.
 - **Start-Sound** (`sound.js`): beim Öffnen 2 Sekunden technoider Sound, mit der Web-Audio-API
   erzeugt. Blockiert der Browser Ton ohne Berührung (iPhone), kommt er beim ersten Antippen in den
-  ersten 8 Sekunden; ebenso beim Zurückkehren nach mindestens einer Minute im Hintergrund.
-  Ausschalten: im Browser-Speicher `sound` auf `off` setzen.
+  ersten 30 Sekunden; der Lautsprecher-Knopf oben pulsiert so lange. Ebenso beim Zurückkehren nach
+  mindestens einer Minute im Hintergrund. Der Knopf schaltet den Sound ein und aus. Auf dem iPhone
+  bleibt der Ton bei eingeschaltetem Lautlos-Schalter stumm.
 - **Adventskalender für Timo** (`advent.js`): nur vom 1. bis 24. Dezember ganz oben im
   Wetter-Bereich. 24 Türchen zu Krypto, Börse, GTA 6, Workout, mentaler Balance, Gesundheit und Cybersecurity;
   künftige Türchen bleiben zu, geöffnete merkt sich der Browser pro Jahr. GTA-Türchen starten
