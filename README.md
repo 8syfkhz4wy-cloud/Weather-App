@@ -42,6 +42,10 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   oben. Der Wagen fährt automatisch, gelenkt wird mit Pfeiltasten/A-D oder dem Finger. Unfälle
   bremsen, die Polizei holt auf; ab zwei Fahndungssternen rammen Abfangwagen, ab vier warten
   Strassensperren. Der Rekord bleibt im Browser gespeichert.
+- **Start-Sound** (`sound.js`): beim Öffnen 2 Sekunden technoider Sound, mit der Web-Audio-API
+  erzeugt. Blockiert der Browser Ton ohne Berührung (iPhone), kommt er beim ersten Antippen in den
+  ersten 8 Sekunden; ebenso beim Zurückkehren nach mindestens einer Minute im Hintergrund.
+  Ausschalten: im Browser-Speicher `sound` auf `off` setzen.
 - **Adventskalender für Timo** (`advent.js`): nur vom 1. bis 24. Dezember ganz oben im
   Wetter-Bereich. 24 Türchen zu Krypto, Börse, GTA 6, Workout, mentaler Balance, Gesundheit und Cybersecurity;
   künftige Türchen bleiben zu, geöffnete merkt sich der Browser pro Jahr. GTA-Türchen starten

@@ -126,6 +126,67 @@ test("Adventskalender: nur vom 1. bis 24. Dezember, Türen bis heute öffenbar",
   await ctx.close();
 });
 
+// Zählt erzeugte Töne; blocked: Browser verweigert Ton bis zur ersten Berührung (wie auf dem iPhone)
+const soundProbe = (blocked) => {
+  window.__osc = 0;
+  const Real = window.AudioContext;
+  window.AudioContext = class extends Real {
+    constructor() {
+      super();
+      this.__ok = !window.__blocked;
+      this.__calls = 0;
+    }
+    get state() { return this.__ok ? "running" : "suspended"; }
+    resume() {
+      this.__calls++;
+      if (!this.__ok && this.__calls < 2) return new Promise(() => {}); // ohne Berührung: hängt
+      this.__ok = true;
+      return Promise.resolve();
+    }
+    createOscillator() { window.__osc++; return super.createOscillator(); }
+  };
+  window.__blocked = blocked;
+};
+
+test("Start-Sound: beim Öffnen ca. 2 Sekunden Synth, sonst beim ersten Antippen", async () => {
+  // Browser darf sofort: Ton beim Öffnen
+  let ctx = await browser.newContext({ serviceWorkers: "block" });
+  await ctx.addInitScript(soundProbe, false);
+  let page = await ctx.newPage();
+  await mockNetwork(page);
+  await page.goto(srv.url);
+  await page.waitForFunction(() => OpenSound.plays() === 1);
+  assert.ok((await page.evaluate(() => window.__osc)) >= 10, "mehrere Stimmen");
+  await ctx.close();
+
+  // iPhone-Fall: blockiert bis zum ersten Antippen
+  ctx = await browser.newContext({ serviceWorkers: "block" });
+  await ctx.addInitScript(soundProbe, true);
+  page = await ctx.newPage();
+  await mockNetwork(page);
+  await page.goto(srv.url);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => OpenSound.plays()), 0);
+  assert.equal(await page.evaluate(() => OpenSound.pending()), true);
+  await page.mouse.click(5, 300);
+  await page.waitForFunction(() => OpenSound.plays() === 1);
+  await page.mouse.click(5, 300); // nur einmal pro Öffnen
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => OpenSound.plays()), 1);
+  await ctx.close();
+
+  // ausgeschaltet: still
+  ctx = await browser.newContext({ serviceWorkers: "block" });
+  await ctx.addInitScript(() => localStorage.setItem("sound", "off"));
+  await ctx.addInitScript(soundProbe, false);
+  page = await ctx.newPage();
+  await mockNetwork(page);
+  await page.goto(srv.url);
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => OpenSound.plays()), 0);
+  await ctx.close();
+});
+
 test("Adventskalender: an Heiligabend lassen sich alle 24 Türchen öffnen, auch auf dem iPhone SE", async () => {
   const { ctx, page, errors } = await openApp({ device: devices["iPhone SE"], wait: false, clock: new Date("2026-12-24T09:00:00+01:00") });
   await page.waitForSelector("#advent", { state: "visible" });

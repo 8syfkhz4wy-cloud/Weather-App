@@ -1,5 +1,9 @@
 # Versionen
 
+## v3.6.0
+
+- **Start-Sound:** beim Öffnen der App 2 Sekunden technoider Zukunfts-Sound – Bass-Kick, Synth-Sweep, Warp-Rauschen, Arpeggio mit Echo und ein schimmernder Schlussakkord, live im Browser erzeugt; blockiert das iPhone den Ton beim Start, kommt er beim ersten Antippen
+
 ## v3.5.1
 
 - **Cybersecurity im Adventskalender:** vier neue Türchen mit wichtigen Tipps – sichere Passwörter und Passwort-Manager, Updates und öffentliches WLAN, Backups gegen Erpressersoftware sowie Phishing und Betrug erkennen; dazu ein Cyber-Merksatz im Weihnachts-Special
