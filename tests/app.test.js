@@ -129,6 +129,7 @@ test("Adventskalender: nur vom 1. bis 24. Dezember, Türen bis heute öffenbar",
 // Zählt erzeugte Töne; blocked: Browser verweigert Ton bis zur ersten Berührung (wie auf dem iPhone)
 const soundProbe = (blocked) => {
   window.__osc = 0;
+  navigator.getAutoplayPolicy = () => (blocked ? "disallowed" : "allowed");
   const Real = window.AudioContext;
   window.AudioContext = class extends Real {
     constructor() {
