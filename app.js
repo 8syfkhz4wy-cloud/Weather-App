@@ -425,7 +425,10 @@ function renderGta() {
   const accent = cat ? cat[3] : "#ff3d8b";
   $("#gta-card").style.setProperty("--gta-accent", accent);
   $("#gta-art").innerHTML = GtaArt.svg(accent, list ? gta.sel : "heute");
-  $("#gta-kicker").textContent = list ? `GTA 6 · ${cat[2].toUpperCase()}` : "GTA 6 · TIPP DES TAGES";
+  const xmas = GtaArt.xmas(); // 12. bis 25. Dezember: Weihnachts-Look
+  $("#gta-card").classList.toggle("xmas", xmas);
+  $(".gta-play-txt small").textContent = xmas ? "X-Mas-Edition: Häng die Polizei im Schnee ab" : "Mini-Game: Häng die Polizei ab";
+  $("#gta-kicker").textContent = list ? `GTA 6 · ${cat[2].toUpperCase()}` : xmas ? "GTA 6 · 🎄 X-MAS EDITION" : "GTA 6 · TIPP DES TAGES";
 
   const link = $("#gta-link");
   if (t) {

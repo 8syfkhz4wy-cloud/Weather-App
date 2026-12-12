@@ -234,6 +234,59 @@ const GtaArt = (() => {
       </g></g>`;
   }
 
+  // ---------- Weihnachten (12. bis 25. Dezember) ----------
+
+  // Weihnachts-Look jedes Jahr vom 12. bis und mit 25. Dezember
+  const xmas = (now = new Date()) => now.getMonth() === 11 && now.getDate() >= 12 && now.getDate() <= 25;
+  const XMAS_BULBS = ["#ff2a4a", "#2bd46b", "#ffd34d", "#3d8bff", "#ff8a3d"];
+
+  // Lichterkette, die in Bögen quer über den Himmel hängt
+  function garland() {
+    let wire = "";
+    let bulbs = "";
+    let k = 0;
+    for (let x = 0; x < 640; x += 80) {
+      const x2 = x + 80;
+      wire += `M${x} 4 Q${x + 40} 30 ${x2} 4 `;
+      for (let t = 0.12; t < 0.95; t += 0.19) {
+        const bx = x + 80 * t;
+        const by = (1 - t) * (1 - t) * 4 + 2 * (1 - t) * t * 30 + t * t * 4;
+        const col = XMAS_BULBS[k % XMAS_BULBS.length];
+        bulbs += `<circle cx="${f(bx)}" cy="${f(by + 3)}" r="5" fill="${col}" opacity="0.25"/>`;
+        bulbs += `<circle class="ga-bulb" cx="${f(bx)}" cy="${f(by + 3)}" r="2.3" fill="${col}" style="animation-delay:${k++ % 3 ? 0.65 : 0}s"/>`;
+      }
+    }
+    return `<g class="ga-xmas"><path d="${wire}" fill="none" stroke="#0f3b22" stroke-width="1.6"/>${bulbs}</g>`;
+  }
+
+  // Schneeflocken: fallen per CSS (".gta-art .ga-snow") immer eine Bildhöhe tief und beginnen oben neu
+  function snowfall() {
+    let s = "";
+    for (let i = 0; i < 70; i++) {
+      const x = f(rnd(i + 500) * 640);
+      const y = f(rnd(i + 900) * 300);
+      const r = f(0.7 + rnd(i + 1300) * 1.6);
+      const dur = f(5 + rnd(i + 1700) * 5);
+      s += `<circle class="ga-snow" cx="${x}" cy="${y}" r="${r}" style="animation-duration:${dur}s;animation-delay:-${f(rnd(i + 2100) * dur)}s"/>`;
+    }
+    return `<g fill="#fff" opacity="0.85">${s}</g>`;
+  }
+
+  // Schneedecke auf der Promenade
+  function drift() {
+    let d = "M0 241";
+    for (let x = 0; x <= 640; x += 20) d += ` Q${x + 10} ${f(234.5 + rnd(x) * 2.5)} ${x + 20} 241`;
+    return `<path d="${d} Z" fill="#f4f7ff" opacity="0.92"/><path d="M0 241 H640" stroke="#cfe6ff" stroke-width="1" opacity="0.8"/>`;
+  }
+
+  // Weihnachtsmütze auf dem Dach des Sportwagens
+  const santaHat = `<g class="ga-hat">
+        <path d="M414 222.5 Q424 197 451 199.5 Q443 206 446 221.5 Z" fill="#e3122f"/>
+        <path d="M418 214 Q428 203 444 203" fill="none" stroke="#ff6b80" stroke-width="1.2" opacity="0.7"/>
+        <path d="M412.5 223 Q430 218.5 448 221.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="452" cy="199.5" r="3.6" fill="#fff"/>
+      </g>`;
+
   // ---------- Strasse und Sportwagen ----------
 
   function road() {
@@ -263,7 +316,7 @@ const GtaArt = (() => {
       <circle cx="${cx}" cy="${cy}" r="2.6" fill="#eef1ff"/>`;
   }
 
-  function car(accent) {
+  function car(accent, hat = false) {
     const dark = shade(accent, -0.72);
     // Seitenansicht eines flachen Sportwagens, Front nach rechts
     const body = "M306 274 L300 262 L303 248 L352 240 C372 238 392 226 418 221 C432 219 444 220 452 224 L486 240 C512 244 536 248 552 254 L557 262 L553 270 L540 274 L521 274 L521 267 A21 21 0 0 0 479 267 L479 274 L373 274 L373 267 A21 21 0 0 0 331 267 L331 274 Z";
@@ -295,6 +348,7 @@ const GtaArt = (() => {
         <rect x="299.5" y="250" width="7" height="3.2" rx="1" fill="#ff3355"/>
         <circle cx="303" cy="270" r="2.2" fill="#1a1726" stroke="#8a8fa8" stroke-width="0.8"/>
         <path class="ga-flame" d="M301 270 L292 268.6 L295 270 L290 271.6 Z" fill="#7cdcff"/>
+        ${hat ? santaHat : ""}
       </g>
       ${wheel(352, 267, accent)}${wheel(500, 267, accent)}
       <path d="M556 257 L640 232 V296 L556 262 Z" fill="url(#gaBeam)"/>
@@ -315,6 +369,7 @@ const GtaArt = (() => {
   }
 
   function draw(accent, motif, now) {
+    const xm = xmas(now);
     const hour = now.getHours();
     const night = hour >= 20 || hour < 6;
     const sky = night
@@ -342,10 +397,11 @@ const GtaArt = (() => {
     <rect width="640" height="300" fill="url(#gaSky)"/>
     ${stars(night)}${night ? moon() : sun()}${plane(accent, night)}
     ${farCity(night)}${city(night, accent)}${billboard(motif, accent)}
-    ${sea(night)}${promenade()}
+    ${sea(night)}${promenade()}${xm ? drift() : ""}
     ${palm(34, 246, 150, 1.05, 10, 0)}${palm(82, 246, 96, 0.72, -6, 1.3)}${palm(616, 246, 138, 0.98, -12, 0.7)}
-    ${road()}${car(accent)}
-    <rect width="640" height="300" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="2"/>
+    ${road()}${car(accent, xm)}
+    ${xm ? garland() + snowfall() : ""}
+    <rect width="640" height="300" fill="none" stroke="${xm ? "#ffd34d" : accent}" stroke-opacity="0.35" stroke-width="2"/>
   </g></svg>`;
   }
 
@@ -450,7 +506,7 @@ const GtaArt = (() => {
     return `<svg class="wi moonphase" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${r}" fill="#24123f" stroke="#5b3d8a" stroke-width="1.2"/><path d="${lit}" fill="url(#wiMoonG)"/></svg>`;
   }
 
-  return { svg, backdrop, sprite, moonPhase, shade };
+  return { svg, backdrop, sprite, moonPhase, shade, xmas };
 })();
 
 if (typeof module !== "undefined") module.exports = GtaArt;
