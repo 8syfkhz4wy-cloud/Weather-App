@@ -204,6 +204,26 @@ class DaniKommentar(unittest.TestCase):
             self.assertFalse(any(k in answer for k in self.f.KAFKA))
 
 
+class FcbFeeds(unittest.TestCase):
+    """Meldungen aus Feeds: keine fremdsprachigen Google-Quellen, kein Strich am Anfang."""
+    def test_google_quellen_und_titel(self):
+        f = load("fcb")
+        rss = """<rss><channel>
+          <item><title>FC Basel interessiert sich für N’Djoli - 懂球帝</title><link>https://a.example</link>
+            <pubDate>Sat, 12 Dec 2026 10:00:00 GMT</pubDate><source url="x">懂球帝</source></item>
+          <item><title>FCB holt Verteidiger - Blick</title><link>https://b.example</link>
+            <pubDate>Sat, 12 Dec 2026 11:00:00 GMT</pubDate><source url="y">Blick</source></item>
+        </channel></rss>"""
+        with mock.patch.object(f, "fetch", return_value=rss.encode()):
+            items = f.feed_items("https://news.google.com/rss/test", None)
+        self.assertEqual([(i["title"], i["source"]) for i in items], [("FCB holt Verteidiger", "Blick")])
+        rss2 = """<rss><channel><item><title>– Last-Minute-Punkt dank Celar-Penalty</title><link>https://c.example</link>
+            <pubDate>Sat, 12 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>"""
+        with mock.patch.object(f, "fetch", return_value=rss2.encode()):
+            items = f.feed_items("https://watson.example/rss", "watson")
+        self.assertEqual(items[0]["title"], "Last-Minute-Punkt dank Celar-Penalty")
+
+
 class UpdateNachricht(unittest.TestCase):
     def test_titel_und_info_zeile(self):
         u = load("update_nachricht")

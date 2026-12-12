@@ -406,6 +406,16 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
     linear-gradient(135deg, #ff3d8b, #b14dff 45%, #3ddcff 80%, var(--gta-accent)) border-box;
   box-shadow: 0 0 28px -8px var(--gta-accent), 0 14px 44px rgba(255, 61, 139, 0.2);
 }
+/* Weihnachts-Look vom 12. bis 25. Dezember (app.js setzt .xmas) */
+.gta.xmas {
+  --gta-accent: #ff2a4a;
+  background:
+    linear-gradient(#0b0716, #0b0716) padding-box,
+    linear-gradient(135deg, #ff2a4a, #ffd34d 35%, #1fbf6a 65%, #ff2a4a) border-box;
+  box-shadow: 0 0 28px -8px #ff2a4a, 0 14px 44px rgba(31, 191, 106, 0.18);
+}
+.gta.xmas .gta-bar { background: linear-gradient(90deg, #c8102e, #1f8a4c, #d4a017, #1f8a4c, #c8102e) 0 0 / 200% 100%; }
+.gta.xmas .gta-logo { color: #c8102e; }
 .gta-main { display: block; color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .gta-bar {
   display: flex;
@@ -466,6 +476,9 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
 .gta-art .ga-plane { animation: gaplane 40s linear infinite; }
 @keyframes gaplane { from { transform: translateX(-130px); } to { transform: translateX(660px); } }
 .gta-art .ga-blink, .gta-art .ga-bulb { animation: gablink 1.3s steps(1) infinite; }
+/* Weihnachten (12.–25. Dezember): Schnee fällt eine Bildhöhe tief und beginnt oben neu */
+.gta-art .ga-snow { animation: gasnow 7s linear infinite; }
+@keyframes gasnow { from { transform: translateY(-300px); } to { transform: translateY(0); } }
 @keyframes gablink { 50% { opacity: 0.15; } }
 .gta-art .ga-flicker { animation: gaflicker 5s linear infinite; }
 @keyframes gaflicker { 0%, 40%, 44%, 47%, 100% { opacity: 1; } 42%, 45.5% { opacity: 0.3; } }
@@ -730,6 +743,20 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
 .sound-btn.wait { border-color: #3ddcff; color: #3ddcff; box-shadow: 0 0 14px -2px #3ddcff; animation: soundwait 1s ease-in-out infinite; }
 @keyframes soundwait { 50% { transform: scale(1.12); box-shadow: 0 0 20px 1px #3ddcff; } }
 @media (prefers-reduced-motion: reduce) { .sound-btn.wait { animation: none; } }
+
+/* Segen zum Sonntag im Psalm-Bereich (app.js, renderSegen) */
+.segen {
+  border: 1px solid rgba(255, 211, 77, 0.55);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 211, 77, 0.16), transparent 60%), rgba(20, 10, 40, 0.85);
+  box-shadow: 0 0 26px -10px rgba(255, 211, 77, 0.8);
+  text-align: center;
+}
+.segen .panel-head { justify-content: center; gap: 8px; }
+.segen .tag { color: #ffd34d; }
+.segen-ico { font-size: 18px; }
+.segen-text { margin: 6px 0 0; font-family: Georgia, "Times New Roman", serif; font-size: calc(var(--psalm-size, 18px) + 1px); font-style: italic; line-height: 1.55; }
+.segen-text p { margin: 0 0 6px; }
+.segen-ref { margin: 8px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #ffd34d; }
 
 /* Mini-Game «Neon Escape» (gta-game.js): Startknopf in der GTA-Karte und Spiel im Vollbild */
 .gta-play {

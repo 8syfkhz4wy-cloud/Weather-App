@@ -465,9 +465,18 @@ const GtaGame = (() => {
     }
 
     headlights(s.x, PY);
-    if (!(s.inv > 0 && Math.floor(s.t * 14) % 2)) drawCar(s.x, PY, "#ff3d8b", { stripe: "#ffffff", roof: "#ff6fae" });
+    if (!(s.inv > 0 && Math.floor(s.t * 14) % 2)) {
+      drawCar(s.x, PY, "#ff3d8b", { stripe: "#ffffff", roof: "#ff6fae" });
+      if (festive) {
+        // Weihnachtsmütze auf dem Dach (von oben gesehen)
+        px(s.x - 3, PY + 10, 6, 3, "#e3122f");
+        px(s.x - 4, PY + 13, 8, 2, "#ffffff");
+        px(s.x + 2, PY + 8, 2, 2, "#ffffff");
+      }
+    }
 
     for (const p of s.sparks) px(p.x, p.y, 2, 2, p.col);
+    if (festive) snow();
     ctx.restore();
   }
 
@@ -479,6 +488,17 @@ const GtaGame = (() => {
     apply(node, value);
   }
   const setText = (n, v) => (n.textContent = v);
+  // 12. bis 25. Dezember: Schnee und Weihnachtsmütze (wie das GTA-Bild in gta-art.js)
+  let festive = false;
+  function snow() {
+    for (let i = 0; i < 46; i++) {
+      const speed = 26 + (i % 5) * 9;
+      const x = (i * 53 + Math.sin(s.t * 1.3 + i) * 4 + W) % W;
+      const y = (i * 97 + s.t * speed + s.dist * 0.12) % H; // fällt schneller, je schneller man fährt
+      px(x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, "rgba(255,255,255,0.85)");
+    }
+  }
+
   function hud() {
     const m = Math.floor(s.dist / 8);
     put("dist", ui.dist, `${m} m`, setText);
@@ -557,6 +577,7 @@ const GtaGame = (() => {
   function open() {
     const dlg = document.getElementById("game-dialog");
     if (!dlg) return;
+    festive = typeof GtaArt !== "undefined" && GtaArt.xmas();
     if (!dlg.open) dlg.showModal();
     fit();
     s = newState();

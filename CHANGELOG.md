@@ -1,9 +1,13 @@
 # Versionen
 
-## v3.6.2
+## v3.7.0
 
+- **GTA 6 im Weihnachts-Look:** vom 12. bis 25. Dezember mit Lichterkette, Schneefall, Schnee auf der Promenade, Weihnachtsmütze auf dem Sportwagen und rot-grün-goldenem «X-MAS EDITION»-Balken; auch in Neon Escape schneit es
+- **Segen zum Sonntag:** sonntags steht oben im Psalm-Bereich ein Segen aus der Lutherbibel 1912 – jede Woche ein anderer, vom Aaronitischen Segen bis zum Friedensgruss aus dem Philipperbrief; mit «Morgen ›» sieht man den Segen des kommenden Sonntags schon vorher
 - Start-Sound: wo der Browser vorher meldet, dass er Ton ohne Antippen blockiert (Firefox), wird der Ton erst beim Antippen vorbereitet – ohne Warnung in der Konsole
 - Automatische Tests auf GitHub: die Installation des Test-Browsers versucht es bei Netzproblemen bis zu dreimal, damit eine kurze Störung keine Veröffentlichung mehr blockiert
+- Veröffentlichung: bei einer Störung von GitHub («artifact metadata failed») folgt nach einer Minute automatisch ein zweiter Versuch – News, GTA-Tipp und FCB-Daten bleiben so nicht mehr stundenlang auf altem Stand
+- FCB-Gerüchte: keine Meldungen von fremdsprachigen Portalen mehr über Google News, und kein Strich mehr am Anfang einer Schlagzeile
 
 ## v3.6.1
 

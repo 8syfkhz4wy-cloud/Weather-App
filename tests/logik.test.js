@@ -208,6 +208,19 @@ test("Kurve: Dani zur Lage aus Teletext und Spielberichten", () => {
   assert.deepEqual(DaniChat.lage({}), []);
 });
 
+test("GTA-Weihnachts-Look: jedes Jahr vom 12. bis und mit 25. Dezember", () => {
+  assert.equal(GtaArt.xmas(new Date(2026, 11, 11, 23, 59)), false);
+  assert.equal(GtaArt.xmas(new Date(2026, 11, 12, 0, 0)), true);
+  assert.equal(GtaArt.xmas(new Date(2026, 11, 25, 23, 59)), true);
+  assert.equal(GtaArt.xmas(new Date(2026, 11, 26, 0, 0)), false);
+  assert.equal(GtaArt.xmas(new Date(2027, 11, 18)), true);
+  const xm = GtaArt.svg("#ff3d8b", "heute", new Date(2026, 11, 20, 15));
+  assert.match(xm, /ga-hat/);
+  assert.equal((xm.match(/class="ga-snow"/g) || []).length, 70);
+  const normal = GtaArt.svg("#ff3d8b", "heute", new Date(2026, 6, 20, 15));
+  assert.doesNotMatch(normal, /ga-hat|ga-snow|ga-xmas/);
+});
+
 test("Adventskalender: 24 Türen, alle Themen, gemischte Anordnung, nur 1.–24. Dezember", () => {
   const Advent = require("../advent.js");
   assert.equal(Advent.DOORS.length, 24);
