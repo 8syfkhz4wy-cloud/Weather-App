@@ -167,8 +167,12 @@ def feed_items(url, source):
             src = (el.text or "").strip() if el is not None else ""
             if src and title.endswith(" - " + src):
                 title = title[: -len(src) - 3]
+            # Quellen ohne lateinische Buchstaben (z. B. chinesische Portale) passen nicht in die App
+            if src and not re.search(r"[A-Za-zÄÖÜäöü]", src):
+                continue
         if " – " in title and source == "SRF":
             title = title.split(" – ", 1)[1]
+        title = title.lstrip("–—-·• ").strip()  # z. B. watson: «– Last-Minute-Punkt …»
         if title and link:
             items.append({"title": title, "desc": desc[:220], "url": link, "source": src, "published": published})
     _feed_cache[url] = items

@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +65,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # GitHub meldet ab und zu «Fetching artifact metadata failed … re-run the deployment»:
+      # dann eine Minute warten und im selben Lauf noch einmal veröffentlichen
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Kurz warten vor zweitem Versuch
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       # Nur wenn sich die App selbst geändert hat (nicht bei README o. ä.)
