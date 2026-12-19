@@ -216,7 +216,12 @@ test("GTA-Weihnachts-Look: jedes Jahr vom 12. bis und mit 25. Dezember", () => {
   assert.equal(GtaArt.xmas(new Date(2027, 11, 18)), true);
   const xm = GtaArt.svg("#ff3d8b", "heute", new Date(2026, 11, 20, 15));
   assert.match(xm, /ga-hat/);
-  assert.equal((xm.match(/class="ga-snow"/g) || []).length, 70);
+  assert.match(xm, /ga-xmas/); // Lichterkette
+  // Schnee als eigene Ebene: zwei Schichten, jede Flocke doppelt (nahtloser Fall)
+  const snow = GtaArt.snowLayer(new Date(2026, 11, 20, 15));
+  assert.equal((snow.match(/class="ga-snowroll/g) || []).length, 2);
+  assert.equal((snow.match(/class="ga-snow"/g) || []).length, 140);
+  assert.equal(GtaArt.snowLayer(new Date(2026, 11, 26)), "");
   const normal = GtaArt.svg("#ff3d8b", "heute", new Date(2026, 6, 20, 15));
   assert.doesNotMatch(normal, /ga-hat|ga-snow|ga-xmas/);
 });

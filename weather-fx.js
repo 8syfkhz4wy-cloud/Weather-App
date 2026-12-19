@@ -164,6 +164,35 @@ const WeatherFx = (() => {
     ctx.globalAlpha = 1;
   }
 
+  // Eine Wolke einmal in ein eigenes Bild vorzeichnen (5 weiche Kugeln); danach wird pro Bild nur
+  // noch dieses fertige Bild verschoben, statt jedes Mal neue Farbverläufe zu berechnen.
+  function cloudSprite(c, inner, edge) {
+    const key = `${inner}|${edge}|${dpr}`;
+    if (c.sprite && c.spriteKey === key) return c.sprite;
+    const pad = 2;
+    const x0 = Math.min(...c.blobs.map(([bx, , r]) => bx - r)) - pad;
+    const y0 = Math.min(...c.blobs.map(([, by, r]) => by - r)) - pad;
+    const x1 = Math.max(...c.blobs.map(([bx, , r]) => bx + r)) + pad;
+    const y1 = Math.max(...c.blobs.map(([, by, r]) => by + r)) + pad;
+    const off = document.createElement("canvas");
+    off.width = Math.ceil((x1 - x0) * dpr);
+    off.height = Math.ceil((y1 - y0) * dpr);
+    const o = off.getContext("2d");
+    o.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -y0 * dpr);
+    for (const [bx, by, r] of c.blobs) {
+      const g = o.createRadialGradient(bx, by, 0, bx, by, r);
+      g.addColorStop(0, inner);
+      g.addColorStop(1, edge);
+      o.fillStyle = g;
+      o.beginPath();
+      o.arc(bx, by, r, 0, 6.283);
+      o.fill();
+    }
+    c.sprite = { img: off, x0, y0, w: x1 - x0, h: y1 - y0 };
+    c.spriteKey = key;
+    return c.sprite;
+  }
+
   function drawClouds(dt) {
     const dark = kind(cfg.code) !== "dry" || !cfg.isDay;
     const speed = 6 + cfg.wind * 0.6;
@@ -171,15 +200,8 @@ const WeatherFx = (() => {
     for (const c of clouds) {
       c.x += speed * c.s * dt;
       if (c.x - 200 * c.s > W) c.x = -200 * c.s;
-      for (const [bx, by, r] of c.blobs) {
-        const g = ctx.createRadialGradient(c.x + bx, c.y + by, 0, c.x + bx, c.y + by, r);
-        g.addColorStop(0, dark ? p.cloudDark : p.cloudLight);
-        g.addColorStop(1, p.cloudEdge);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(c.x + bx, c.y + by, r, 0, 6.283);
-        ctx.fill();
-      }
+      const sp = cloudSprite(c, dark ? p.cloudDark : p.cloudLight, p.cloudEdge);
+      ctx.drawImage(sp.img, c.x + sp.x0, c.y + sp.y0, sp.w, sp.h);
     }
   }
 

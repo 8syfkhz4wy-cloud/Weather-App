@@ -424,7 +424,7 @@ function renderGta() {
   const cat = GTA_CATS.find((c) => c[0] === (list ? gta.sel : t.category));
   const accent = cat ? cat[3] : "#ff3d8b";
   $("#gta-card").style.setProperty("--gta-accent", accent);
-  $("#gta-art").innerHTML = GtaArt.svg(accent, list ? gta.sel : "heute");
+  $("#gta-art").innerHTML = GtaArt.svg(accent, list ? gta.sel : "heute") + GtaArt.snowLayer();
   const xmas = GtaArt.xmas(); // 12. bis 25. Dezember: Weihnachts-Look
   $("#gta-card").classList.toggle("xmas", xmas);
   $(".gta-play-txt small").textContent = xmas ? "X-Mas-Edition: Häng die Polizei im Schnee ab" : "Mini-Game: Häng die Polizei ab";
@@ -495,6 +495,20 @@ async function loadGta() {
   if (gta.sel !== "heute" && !(cats[gta.sel] || []).length) gta.sel = "heute";
   renderGta();
   $("#gta-card").hidden = false;
+}
+
+// ---------- Akku sparen: Animationen nur, solange man sie sieht ----------
+// Karten mit Dauer-Animationen (GTA-Bild, News, Adventskalender, Wetter-Symbol) halten an, sobald sie
+// aus dem Bild scrollen, und laufen weiter, wenn sie zurückkommen (styles.css: .offscreen).
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.target.classList.toggle("offscreen", !e.isIntersecting)),
+    { rootMargin: "80px 0px" }
+  );
+  ["#gta-card", "#news-card", "#advent", ".hero"].forEach((sel) => {
+    const node = $(sel);
+    if (node) io.observe(node);
+  });
 }
 
 // ---------- Status ----------
@@ -1541,7 +1555,10 @@ const FCB_SECTIONS = ["news", "kader", "ticker", "kurve", "chat"];
 
 function setFcbSection(name) {
   if (!FCB_SECTIONS.includes(name)) name = "ticker";
-  $$("#fcb-seg button").forEach((b) => b.classList.toggle("on", b.dataset.s === name));
+  $$("#fcb-seg button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.s === name);
+    b.setAttribute("aria-selected", String(b.dataset.s === name)); // Screenreader: gewählter Bereich
+  });
   FCB_SECTIONS.forEach((s) => ($(`#fcb-${s}`).hidden = s !== name));
   if (name === "chat") openChat();
   store("fcbSection", name);

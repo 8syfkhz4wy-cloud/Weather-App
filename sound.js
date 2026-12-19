@@ -157,8 +157,12 @@ const OpenSound = (() => {
     }
   }
 
+  let lateTimer = 0;
   function setPending(on) {
     pending = on;
+    clearTimeout(lateTimer);
+    // Nach 30 Sekunden ohne Antippen: nicht mehr warten (kein später Überraschungston, Knopf hört auf zu pulsieren)
+    if (on) lateTimer = setTimeout(() => setPending(false), LATE);
     const b = typeof document !== "undefined" && document.getElementById("btn-sound");
     if (b) b.classList.toggle("wait", on);
   }

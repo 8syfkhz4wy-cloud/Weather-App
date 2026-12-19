@@ -1,5 +1,12 @@
 # Versionen
 
+## v3.7.1
+
+- **Schont den Akku:** Bilder und Animationen, die gerade nicht zu sehen sind (GTA-Karte, News, Adventskalender), halten an und laufen weiter, sobald man hinscrollt; Schnee, Palmen und pulsierende Punkte bewegt jetzt die Grafikkarte, statt dass der Browser alles neu zeichnet – oben im Wetter-Bereich braucht die App auf einem langsamen Handy rund ein Drittel weniger Rechenleistung
+- Wolken im Wetter-Hintergrund werden einmal vorgezeichnet statt in jedem Bild neu berechnet
+- Lautsprecher-Knopf hört nach 30 Sekunden auf zu pulsieren, wenn man den Start-Sound nicht abgerufen hat
+- FCB-Bereich: Screenreader sagen an, welcher Abschnitt (News, Kader, Ticker, Kurve, Chat) gewählt ist
+
 ## v3.7.0
 
 - **GTA 6 im Weihnachts-Look:** vom 12. bis 25. Dezember mit Lichterkette, Schneefall, Schnee auf der Promenade, Weihnachtsmütze auf dem Sportwagen und rot-grün-goldenem «X-MAS EDITION»-Balken; auch in Neon Escape schneit es
