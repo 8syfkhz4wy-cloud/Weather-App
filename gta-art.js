@@ -259,17 +259,22 @@ const GtaArt = (() => {
     return `<g class="ga-xmas"><path d="${wire}" fill="none" stroke="#0f3b22" stroke-width="1.6"/>${bulbs}</g>`;
   }
 
-  // Schneeflocken: fallen per CSS (".gta-art .ga-snow") immer eine Bildhöhe tief und beginnen oben neu
-  function snowfall() {
-    let s = "";
-    for (let i = 0; i < 70; i++) {
-      const x = f(rnd(i + 500) * 640);
-      const y = f(rnd(i + 900) * 300);
-      const r = f(0.7 + rnd(i + 1300) * 1.6);
-      const dur = f(5 + rnd(i + 1700) * 5);
-      s += `<circle class="ga-snow" cx="${x}" cy="${y}" r="${r}" style="animation-duration:${dur}s;animation-delay:-${f(rnd(i + 2100) * dur)}s"/>`;
-    }
-    return `<g fill="#fff" opacity="0.85">${s}</g>`;
+  // Schneefall als eigene Ebene über dem Bild (nicht im SVG): zwei Schichten Flocken, die per CSS
+  // als Ganzes nach unten gleiten. Das verschiebt die Grafikkarte, ohne das Bild neu zu zeichnen.
+  // Jede Schicht enthält ihre Flocken zweimal übereinander, damit der Fall nahtlos weiterläuft.
+  function snowLayer(now = new Date()) {
+    if (!xmas(now)) return "";
+    const roll = (cls, n, seed, rMin, rMax) => {
+      let c = "";
+      for (let i = 0; i < n; i++) {
+        const x = f(rnd(seed + i) * 640);
+        const y = rnd(seed + i + 400) * 300;
+        const r = f(rMin + rnd(seed + i + 800) * (rMax - rMin));
+        c += `<circle class="ga-snow" cx="${x}" cy="${f(y)}" r="${r}"/><circle class="ga-snow" cx="${x}" cy="${f(y + 300)}" r="${r}"/>`;
+      }
+      return `<div class="ga-snowroll ${cls}"><svg viewBox="0 0 640 600" preserveAspectRatio="none"><g fill="#fff">${c}</g></svg></div>`;
+    };
+    return `<div class="ga-snowfall" aria-hidden="true">${roll("far", 40, 500, 0.6, 1.2)}${roll("near", 30, 1500, 1.1, 2.2)}</div>`;
   }
 
   // Schneedecke auf der Promenade
@@ -400,7 +405,7 @@ const GtaArt = (() => {
     ${sea(night)}${promenade()}${xm ? drift() : ""}
     ${palm(34, 246, 150, 1.05, 10, 0)}${palm(82, 246, 96, 0.72, -6, 1.3)}${palm(616, 246, 138, 0.98, -12, 0.7)}
     ${road()}${car(accent, xm)}
-    ${xm ? garland() + snowfall() : ""}
+    ${xm ? garland() : ""}
     <rect width="640" height="300" fill="none" stroke="${xm ? "#ffd34d" : accent}" stroke-opacity="0.35" stroke-width="2"/>
   </g></svg>`;
   }
@@ -506,7 +511,7 @@ const GtaArt = (() => {
     return `<svg class="wi moonphase" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${r}" fill="#24123f" stroke="#5b3d8a" stroke-width="1.2"/><path d="${lit}" fill="url(#wiMoonG)"/></svg>`;
   }
 
-  return { svg, backdrop, sprite, moonPhase, shade, xmas };
+  return { svg, backdrop, sprite, moonPhase, shade, xmas, snowLayer };
 })();
 
 if (typeof module !== "undefined") module.exports = GtaArt;

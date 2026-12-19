@@ -88,7 +88,7 @@ test("Diagramm, 7-Tage-Details und GTA-Themen reagieren auf Tippen", async () =>
   await page.click('#gta-cats [data-k="tipps"]');
   assert.match(await text(page, "#gta-kicker"), /TIPPS/);
   assert.equal(await page.locator("#gta-card").evaluate((c) => c.style.getPropertyValue("--gta-accent")), "#ffd34d");
-  assert.match(await page.locator("#gta-art svg").innerHTML(), /stop-color="#ffd34d"/); // Lack in der Themenfarbe
+  assert.match(await page.locator("#gta-art > svg").innerHTML(), /stop-color="#ffd34d"/); // Lack in der Themenfarbe (Hauptbild, ohne Schnee-Ebenen)
   assert.equal(await page.locator("#gta-more a").first().evaluate((a) => a.style.getPropertyValue("--c")), "#ffd34d");
   assert.equal(await page.locator("#gta-more li").count(), 1);
   await page.click('#gta-cats [data-k="orte"]'); // Thema ohne Artikel
@@ -220,7 +220,7 @@ test("GTA 6 im Weihnachts-Look vom 12. bis 25. Dezember, danach wieder normal", 
     // Themen-Chip: Titel ohne Weihnachtszusatz, Bild bleibt weihnachtlich
     await page.click('#gta-cats [data-k="tipps"]');
     assert.match(await text(page, "#gta-kicker"), /TIPPS/);
-    assert.equal(await page.locator("#gta-art .ga-snow").count(), xmas ? 70 : 0);
+    assert.equal(await page.locator("#gta-art .ga-snowroll").count(), xmas ? 2 : 0);
     assert.deepEqual(errors, []);
     await ctx.close();
   }
