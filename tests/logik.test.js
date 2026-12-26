@@ -267,3 +267,67 @@ test("Adventskalender: 24 Türen, alle Themen, gemischte Anordnung, nur 1.–24.
   assert.equal(Advent.dayOf(new Date(2026, 11, 25)), 0);
   assert.equal(Advent.dayOf(new Date(2026, 10, 30)), 0);
 });
+
+const Chess = require("../chess-game.js");
+const chessPlay = (s, codes) => {
+  for (const c of codes.split(" ")) {
+    const m = Chess.moves(s).find((x) => Chess.code(x) === c);
+    assert.ok(m, `Zug ${c} ist erlaubt`);
+    Chess.make(s, m);
+  }
+  return s;
+};
+
+test("Schach: Zugerzeugung stimmt mit den bekannten Referenzzahlen (Perft) überein", () => {
+  const perft = (s, d) => {
+    const list = Chess.moves(s);
+    if (d === 1) return list.length;
+    return list.reduce((n, m) => {
+      const old = Chess.make(s, m);
+      n += perft(s, d - 1);
+      Chess.undo(s, m, old);
+      return n;
+    }, 0);
+  };
+  for (const [fen, depth, want] of [
+    [Chess.START, 3, 8902],
+    ["r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 3, 97862],
+    ["8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 4, 43238],
+    ["r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1", 3, 9467],
+  ]) {
+    const s = Chess.fromFen(fen);
+    const before = JSON.stringify(s);
+    assert.equal(perft(s, depth), want, fen);
+    assert.equal(JSON.stringify(s), before, "Zurücknehmen stellt alles wieder her");
+  }
+});
+
+test("Schach: Matt, Patt, Remis und deutsche Notation", () => {
+  assert.equal(Chess.result(chessPlay(Chess.fromFen(), "f2f3 e7e5 g2g4 d8h4")), "matt");
+  assert.equal(Chess.result(Chess.fromFen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")), "patt");
+  assert.equal(Chess.result(Chess.fromFen("7k/8/6K1/8/8/8/8/6N1 b - - 0 1")), "material");
+  assert.equal(Chess.result(Chess.fromFen("7k/8/6K1/8/8/8/8/6R1 b - - 100 90")), "50zuege");
+  assert.equal(Chess.result(Chess.fromFen(), 3), "wiederholung");
+  const say = (fen, code) => {
+    const s = Chess.fromFen(fen);
+    return Chess.notation(s, Chess.moves(s).find((m) => Chess.code(m) === code));
+  };
+  assert.equal(say("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1"), "0-0");
+  assert.equal(say("7k/P7/6K1/8/8/8/8/8 w - - 0 1", "a7a8q"), "a8D#");
+  assert.equal(say("4k3/8/8/8/8/8/8/R3KN1R w - - 0 1", "f1d2"), "Sd2");
+  assert.equal(say("4k3/8/8/8/N7/8/8/N3K3 w - - 0 1", "a1c2"), "Sc2");
+  assert.equal(say("4k3/8/8/N7/8/8/8/N3K3 w - - 0 1", "a1b3"), "S1b3");
+});
+
+test("Schach: jede Stufe findet ein Matt in einem Zug und spielt nur erlaubte Züge", () => {
+  for (const level of [0, 1, 2]) {
+    const s = Chess.fromFen("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1");
+    assert.equal(Chess.notation(s, Chess.think(s, level, new Map(), () => 0.5)), "Ta8#");
+    const g = Chess.fromFen();
+    for (let i = 0; i < 6; i++) {
+      const m = Chess.think(g, level);
+      assert.ok(Chess.moves(g).some((x) => Chess.code(x) === Chess.code(m)));
+      Chess.make(g, m);
+    }
+  }
+});

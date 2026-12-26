@@ -40,8 +40,12 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   nicht; Deals, Vorbestellungen und Livestreams werden aussortiert.
 - **Mini-Game «Neon Escape»** (`gta-game.js`): in der GTA-Karte startet ein Retro-Pixelspiel von
   oben. Der Wagen fährt automatisch, gelenkt wird mit Pfeiltasten/A-D oder dem Finger. Unfälle
-  bremsen, die Polizei holt auf; ab zwei Fahndungssternen rammen Abfangwagen, ab vier warten
+  bremsen, die Polizei holt auf; ab drei Fahndungssternen rammen Abfangwagen, bei fünf warten
   Strassensperren. Der Rekord bleibt im Browser gespeichert.
+- **Mini-Game «Neon Schach»** (`chess-game.js`): das zweite Spiel in der GTA-Karte. Vollständiges
+  Schach (Rochade, En passant, Umwandlung, alle Remis-Regeln) gegen den Computer in drei Stärken:
+  Streife, Detektiv, Spezialeinheit. Pink oder Blau wählbar, «Zug zurück», die angefangene Partie
+  bleibt im Browser gespeichert. Läuft ganz im Gerät, auch offline.
 - **Start-Sound** (`sound.js`): beim Öffnen 2 Sekunden technoider Sound, mit der Web-Audio-API
   erzeugt. Blockiert der Browser Ton ohne Berührung (iPhone), kommt er beim ersten Antippen in den
   ersten 30 Sekunden; der Lautsprecher-Knopf oben pulsiert so lange. Ebenso beim Zurückkehren nach

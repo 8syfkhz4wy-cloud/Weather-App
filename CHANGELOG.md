@@ -1,5 +1,12 @@
 # Versionen
 
+## v3.9.0
+
+- **Neon Schach:** das zweite Mini-Game in der GTA-Karte – vollständiges Schach im Vice-Look, Pink gegen Blau vor Sonnenuntergang und Skyline
+- **Drei Gegner:** Streife (leicht), Detektiv (mittel) und Spezialeinheit (schwer)
+- **Neon Escape deutlich einfacher:** langsamerer Start, weniger Tempo und Verkehr, mehr Vorsprung auf die Polizei, wendigerer Wagen und nachsichtigere Unfälle; Abfangwagen kommen erst ab drei Sternen, Strassensperren erst bei fünf
+- Züge im Schach lassen sich zurücknehmen, und eine angefangene Partie geht später weiter; funktioniert auch offline
+
 ## v3.8.0
 
 - **Silvester-Countdown:** vom 30. Dezember bis Mitternacht läuft ganz oben im Wetter-Bereich die Uhr bis zum neuen Jahr – mit dem Wetter um Mitternacht für deinen Ort

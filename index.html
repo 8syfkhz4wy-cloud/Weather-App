@@ -191,6 +191,11 @@
           <span class="gta-play-txt"><b>NEON ESCAPE</b><small>Mini-Game: Häng die Polizei ab</small></span>
           <span class="gta-play-go">Spielen ›</span>
         </button>
+        <button class="gta-play chess-play" id="chess-play" type="button">
+          <span class="gta-play-ico" aria-hidden="true">♛</span>
+          <span class="gta-play-txt"><b>NEON SCHACH</b><small>Mini-Game: Setz die Polizei matt</small></span>
+          <span class="gta-play-go">Spielen ›</span>
+        </button>
         <div class="gta-cats" id="gta-cats" role="group" aria-label="GTA-6-Themen"></div>
         <ul class="gta-more" id="gta-more"></ul>
       </section>
@@ -458,7 +463,7 @@
       <div class="game-screen" id="game-start">
         <h2>NEON<br>ESCAPE</h2>
         <p>Die Polizei ist dir auf den Fersen! Schlängle dich durch den Verkehr – jeder Unfall bremst dich, und die Polizei holt auf.</p>
-        <p>Ab ★★ rammen dich Abfangwagen, ab ★★★★ warten Strassensperren.</p>
+        <p>Ab ★★★ rammen dich Abfangwagen, bei ★★★★★ warten Strassensperren.</p>
         <p class="game-keys">◀ ▶ Pfeiltasten / A D<br>oder mit dem Finger lenken · P = Pause</p>
         <button type="button" id="game-go">Los geht's</button>
       </div>
@@ -470,12 +475,57 @@
     </div>
   </dialog>
 
+  <!-- Mini-Game «Neon Schach» (chess-game.js) -->
+  <dialog id="chess-dialog" class="game chess" aria-label="Neon Schach">
+    <div class="game-head">
+      <span class="game-stars" id="chess-stars" role="img"></span>
+      <span class="chess-status" id="chess-status" role="status"></span>
+      <button type="button" class="game-close" id="chess-close" aria-label="Schliessen">✕</button>
+    </div>
+    <div class="chess-scene" id="chess-scene"></div>
+    <div class="chess-loot" id="chess-loot-rival" aria-hidden="true"></div>
+    <div class="chess-board" id="chess-board" role="group" aria-label="Schachbrett"></div>
+    <div class="chess-loot" id="chess-loot-me" aria-hidden="true"></div>
+    <div class="chess-foot">
+      <span class="chess-log mono" id="chess-log"></span>
+      <button type="button" id="chess-back">Zug zurück</button>
+      <button type="button" id="chess-new">Neu</button>
+    </div>
+    <div class="game-screen chess-screen" id="chess-start">
+      <h2>NEON<br>SCHACH</h2>
+      <p>Setz den König der Gegenseite matt. Figur antippen, dann das Zielfeld.</p>
+      <div class="chess-pick" id="chess-levels" role="group" aria-label="Gegner">
+        <button type="button" data-level="0"><i aria-hidden="true">★</i>Streife</button>
+        <button type="button" data-level="1"><i aria-hidden="true">★★★</i>Detektiv</button>
+        <button type="button" data-level="2"><i aria-hidden="true">★★★★★</i>Spezialeinheit</button>
+      </div>
+      <p class="game-keys" id="chess-level-info"></p>
+      <div class="chess-pick" id="chess-sides" role="group" aria-label="Deine Farbe">
+        <button type="button" data-side="1">Pink (beginnt)</button>
+        <button type="button" data-side="-1">Blau</button>
+      </div>
+      <button type="button" class="chess-main" id="chess-resume" hidden>Weiterspielen</button>
+      <button type="button" class="chess-main" id="chess-go">Neue Partie</button>
+    </div>
+    <div class="game-screen chess-screen" id="chess-end" hidden>
+      <h2 id="chess-end-title"></h2>
+      <p id="chess-end-text"></p>
+      <p class="game-keys" id="chess-end-stats"></p>
+      <button type="button" class="chess-main" id="chess-again">Nochmal</button>
+    </div>
+    <div class="game-screen chess-screen" id="chess-promo" hidden>
+      <p>Dein Bauer ist durch! Was soll er werden?</p>
+      <div class="chess-promo" id="chess-promo-pick"></div>
+    </div>
+  </dialog>
+
   <script src="sound.js"></script>
   <script src="weather-fx.js"></script>
   <script src="fcb-live.js"></script>
   <script src="dani-chat.js"></script>
   <script src="gta-art.js"></script>
   <script src="gta-game.js"></script>
+  <script src="chess-game.js"></script>
   <script src="advent.js"></script>
   <script src="silvester.js"></script>
   <script src="app.js"></script>

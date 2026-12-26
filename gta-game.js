@@ -4,8 +4,8 @@
 // Der eigene Wagen fährt automatisch, man lenkt nur nach links und rechts (Pfeiltasten/A-D
 // oder mit dem Finger ziehen) und weicht dem Verkehr aus. Jeder Unfall bremst – dann holt
 // die Polizei auf. Erreicht sie das Heck, ist das Spiel vorbei. Mit jedem Fahndungsstern wird
-// es enger: ab 2 Sternen rasen Abfangwagen von hinten heran und versuchen zu rammen, ab
-// 4 Sternen stehen Strassensperren auf der Fahrbahn, und hinten wächst der Polizeikonvoi.
+// es enger: ab 3 Sternen rasen Abfangwagen von hinten heran und versuchen zu rammen, ab
+// 5 Sternen stehen Strassensperren auf der Fahrbahn, und hinten wächst der Polizeikonvoi.
 // Alles in Pixelgrafik auf einem kleinen Canvas (192 × 320), das per CSS scharf vergrössert wird.
 const GtaGame = (() => {
   const W = 192;
@@ -223,9 +223,9 @@ const GtaGame = (() => {
       over: false,
       t: 0,
       x: LANES[2],
-      v: 140,
+      v: 115,
       dist: 0,
-      gap: 60,
+      gap: GAP_MAX,
       traffic: [],
       cops: [], // Abfangwagen und Strassensperren
       copSpawn: 4,
@@ -241,7 +241,7 @@ const GtaGame = (() => {
     };
   }
 
-  const vMax = () => Math.min(285, 140 + s.t * 6);
+  const vMax = () => Math.min(215, 115 + s.t * 2);
 
   function spawnCar() {
     const free = LANES.map((_, i) => i).filter((i) => !s.traffic.some((c) => c.lane === i && c.y < 40));
@@ -271,7 +271,7 @@ const GtaGame = (() => {
   }
 
   const overlap = (a, b) =>
-    Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 2 && a.y < b.y + b.h - 3 && b.y < a.y + a.h - 3;
+    Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 4 && a.y < b.y + b.h - 5 && b.y < a.y + a.h - 5;
 
   // Abfangwagen: kommt von hinten, setzt sich neben dich und versucht zu rammen
   function spawnInterceptor() {
@@ -279,14 +279,13 @@ const GtaGame = (() => {
     s.cops.push({ kind: "ram", x: LANES[lane], y: H + 30, w: CAR_W, h: CAR_H, phase: "rise", timer: 0, hit: false, vx: 0 });
   }
 
-  // Strassensperre: Polizeiwagen quer über die Fahrbahn, mindestens eine Spur bleibt frei
+  // Strassensperre: Polizeiwagen quer über die Fahrbahn, zwei Spuren bleiben frei
   // (gibt false zurück, wenn gerade keine Spur frei von Verkehr ist – dann kurz später nochmal)
   function spawnRoadblock() {
     const open = [0, 1, 2, 3].filter((i) => !s.traffic.some((c) => c.lane === i && !c.hit && c.y < PY - 30));
     if (!open.length) return false;
     const free = pick(open);
-    const n = s.stars >= 5 ? 3 : 2;
-    const blocked = [0, 1, 2, 3].filter((i) => i !== free).sort(() => Math.random() - 0.5).slice(0, n);
+    const blocked = [0, 1, 2, 3].filter((i) => i !== free).sort(() => Math.random() - 0.5).slice(0, 2);
     s.traffic = s.traffic.filter((c) => !(c.y < 30 && blocked.includes(c.lane)));
     for (const i of blocked) s.cops.push({ kind: "block", x: LANES[i], y: -34, w: CAR_W + 2, h: CAR_H, hit: false, vx: 0 });
     s.spawn = Math.max(s.spawn, 0.8);
@@ -302,7 +301,7 @@ const GtaGame = (() => {
   function update(dt) {
     s.t += dt;
     const top = vMax();
-    s.v = Math.min(top, s.v + top * 0.45 * dt); // nach einem Unfall wieder beschleunigen
+    s.v = Math.min(top, s.v + top * 0.7 * dt); // nach einem Unfall wieder beschleunigen
     s.dist += s.v * dt;
     s.scroll = (s.scroll + s.v * dt) % 640;
     s.stars = clamp(1 + Math.floor(s.dist / 8 / 450), 1, 5);
@@ -310,13 +309,13 @@ const GtaGame = (() => {
     // Lenken: Tasten oder Finger
     let dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (touchX !== null && Math.abs(touchX - s.x) > 2) dir = Math.sign(touchX - s.x);
-    s.x = clamp(s.x + dir * 150 * dt, ROAD_L + 8, ROAD_R - 8);
+    s.x = clamp(s.x + dir * 175 * dt, ROAD_L + 8, ROAD_R - 8);
 
     // Verkehr
     s.spawn -= dt;
     if (s.spawn <= 0) {
       spawnCar();
-      s.spawn = rand(0.45, 0.9) * (1.3 - s.stars * 0.12);
+      s.spawn = rand(0.7, 1.2) * (1.25 - s.stars * 0.08);
     }
     const me = { x: s.x, y: PY, w: CAR_W, h: CAR_H };
     const cop = { x: s.copX, y: PY + 30 + s.gap, w: CAR_W, h: CAR_H };
@@ -324,13 +323,13 @@ const GtaGame = (() => {
     // weitere Polizei je nach Fahndungsstufe
     s.copSpawn -= dt;
     const rams = s.cops.filter((c) => c.kind === "ram" && !c.hit).length;
-    if (s.stars >= 2 && s.copSpawn <= 0 && rams < s.stars - 1) {
+    if (s.stars >= 3 && s.copSpawn <= 0 && rams < s.stars - 2) {
       spawnInterceptor();
-      s.copSpawn = rand(4, 7) - s.stars * 0.6;
+      s.copSpawn = rand(7, 11) - s.stars * 0.6;
     }
     s.blockSpawn -= dt;
-    if (s.stars >= 4 && s.blockSpawn <= 0) {
-      s.blockSpawn = spawnRoadblock() ? rand(6, 9) - (s.stars - 4) * 1.5 : 0.5;
+    if (s.stars >= 5 && s.blockSpawn <= 0) {
+      s.blockSpawn = spawnRoadblock() ? rand(8, 12) : 0.5;
     }
     for (const c of s.cops) {
       if (c.hit) {
@@ -346,8 +345,8 @@ const GtaGame = (() => {
       } else if (c.phase === "ram") {
         c.timer += dt;
         c.y += clamp(PY - c.y, -1, 1) * 30 * dt;
-        c.x += clamp(s.x - c.x, -1, 1) * (45 + s.stars * 12) * dt;
-        if (c.timer > 3 + s.stars * 0.3) c.phase = "leave";
+        c.x += clamp(s.x - c.x, -1, 1) * (25 + s.stars * 6) * dt;
+        if (c.timer > 2 + s.stars * 0.2) c.phase = "leave";
       } else {
         c.y += 70 * dt; // gibt auf und fällt zurück
       }
@@ -403,7 +402,7 @@ const GtaGame = (() => {
 
   function crash(c) {
     s.v *= 0.4;
-    s.inv = 0.7;
+    s.inv = 1;
     s.shake = 0.3;
     c.hit = true;
     c.vx = (c.x >= s.x ? 1 : -1) * 90;

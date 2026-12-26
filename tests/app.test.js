@@ -386,18 +386,75 @@ test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {
   // klemmende Taste wären ~45 px in 300 ms; ein Unfall schiebt den Wagen höchstens 6 px zur Seite
   assert.ok((await page.evaluate(() => GtaGame.state().x)) > x2 - 20, "Wagen fährt nicht mehr von allein nach links");
   await page.keyboard.up("ArrowLeft");
-  // mehr Polizei mit mehr Sternen: Abfangwagen ab 2, Strassensperren ab 4 (immer mit freier Spur)
-  await page.evaluate(() => (GtaGame.state().dist = 8 * 1500));
+  // mehr Polizei mit mehr Sternen: Abfangwagen ab 3, Strassensperren ab 5 (immer mit zwei freien Spuren)
+  await page.evaluate(() => (GtaGame.state().dist = 8 * 1850));
   await page.waitForFunction(() => {
     const c = GtaGame.state().cops;
     return c.some((k) => k.kind === "ram") && c.some((k) => k.kind === "block");
   }, null, { timeout: 20000 });
   const lanes = await page.evaluate(() => GtaGame.state().cops.filter((k) => k.kind === "block").length);
-  assert.ok(lanes >= 2 && lanes <= 3, `Sperre mit ${lanes} Wagen`);
+  assert.ok(lanes === 2, `Sperre mit ${lanes} Wagen`);
   await page.evaluate(() => clearInterval(window.__keep));
   await page.click("#game-close");
   await page.waitForFunction(() => !document.querySelector("#game-dialog").open);
   assert.equal(await page.evaluate(() => GtaGame.state().run), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+const chessTurn = (page) => page.waitForFunction(() => ChessGame.state().s.turn === ChessGame.state().me);
+const chessMove = async (page, from, to) => {
+  await chessTurn(page);
+  await page.click(`#chess-board [data-sq=${from}]`);
+  await page.click(`#chess-board [data-sq=${to}]`);
+};
+
+test("Schach: ziehen, Gegner antwortet, zurücknehmen, Partie bleibt nach Neustart", async () => {
+  const { ctx, page, errors } = await openApp();
+  await page.click("#chess-play");
+  assert.equal(await page.locator("#chess-resume").isVisible(), false);
+  await page.click("#chess-go");
+  await chessMove(page, "e2", "e5"); // nicht erlaubt: nichts passiert
+  assert.equal(await page.evaluate(() => ChessGame.state().moves.length), 0);
+  await chessMove(page, "e2", "e4");
+  await chessTurn(page);
+  assert.equal(await page.evaluate(() => ChessGame.state().moves.length), 2);
+  await page.click("#chess-back");
+  assert.equal(await page.evaluate(() => ChessGame.state().moves.length), 0);
+  await chessMove(page, "d2", "d4");
+  // sofort schliessen: der Computer zieht erst nach dem Weiterspielen
+  await page.click("#chess-close");
+  await page.reload();
+  await page.click("#chess-play");
+  await page.click("#chess-resume");
+  await page.waitForFunction(() => ChessGame.state().moves.length === 2);
+  assert.match(await text(page, "#chess-log"), /^1\. d4/);
+  // Neue Partie mit Blau: Pink beginnt, das Brett ist gedreht
+  await page.click("#chess-new");
+  await page.click("[data-side='-1']");
+  await page.click("#chess-go");
+  await page.waitForFunction(() => ChessGame.state().moves.length === 1);
+  assert.equal(await page.locator("#chess-board .csq").first().getAttribute("data-sq"), "h1");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Schach: Bauer umwandeln und mattsetzen, Sieg wird gezählt", async () => {
+  const { ctx, page, errors } = await openApp();
+  await page.click("#chess-play");
+  await page.click("#chess-go");
+  await page.evaluate(() => {
+    const g = ChessGame.state();
+    g.s = ChessEngine.fromFen("7k/P7/6K1/8/8/8/8/8 w - - 0 1");
+    g.legal = ChessEngine.moves(g.s);
+  });
+  await chessMove(page, "a7", "a8");
+  assert.equal(await page.locator("#chess-promo-pick button").count(), 4);
+  await page.click("#chess-promo-pick [aria-label=Dame]");
+  assert.equal(await text(page, "#chess-end-title"), "MISSION ERFÜLLT");
+  assert.match(await text(page, "#chess-end-stats"), /^Siege 1 /);
+  await page.click("#chess-again");
+  assert.equal(await page.locator("#chess-resume").isVisible(), false);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
