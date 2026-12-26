@@ -5,8 +5,18 @@
 - **Silvester-Countdown:** vom 30. Dezember bis Mitternacht läuft ganz oben im Wetter-Bereich die Uhr bis zum neuen Jahr – mit dem Wetter um Mitternacht für deinen Ort
 - **Feuerwerk um Mitternacht:** Punkt 0 Uhr (oder beim ersten Öffnen am 1. Januar) steigt ein grosses Feuerwerk mit Neujahrsgruss über der ganzen App; mit «Feuerwerk zünden» jederzeit auch von Hand
 - **GTA 6 im Silvester-Look:** bis 1. Januar Raketen über der Neon-Skyline und Partyhut auf dem Sportwagen
-- **Neon Escape im Silvester-Look:** Feuerwerk am Strassenrand und goldener Partyhut
+- **Ortswechsel repariert:** neue Orte zeigen wieder alle Wetterdaten
+- Neon Escape im Silvester-Look: Feuerwerk am Strassenrand und goldener Partyhut
 - Weihnachts- und Silvester-Look wechseln jetzt auch, wenn die App über Mitternacht offen bleibt
+
+Behoben:
+
+- Ortswechsel: ein neuer Ort (oder ein neuer Standort unterwegs) zeigte «Keine Verbindung», und 7-Tage-Vorhersage, Statistiken und Kacheln verschwanden bis zum Neustart der App
+- Kleine GPS-Schwankungen laden den Ort nicht mehr als neuen Ort; die Werte bleiben beim Aktualisieren stehen
+- Radar: die verschobene Karte springt beim automatischen Aktualisieren nicht mehr zurück
+- Offline mit Daten von gestern: «Heute» steht beim richtigen Tag
+- Luftqualität ohne Messwert wird nicht mehr als «0 – Gut» angezeigt; «Vollmond in 1 Tag» statt «1 Tagen»
+- Ortssuche: Treffer und gespeicherte Orte lassen sich auch mit Tastatur und Screenreader wählen
 
 ## v3.7.1
 

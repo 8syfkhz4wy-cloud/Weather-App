@@ -1023,9 +1023,14 @@ function renderDaily(w) {
   const min = Math.min(...d.temperature_2m_min);
   const max = Math.max(...d.temperature_2m_max);
   const span = Math.max(max - min, 1);
+  // Heutiges Datum am gezeigten Ort: ältere gespeicherte Daten (offline) beginnen nicht mit "Heute"
+  const now = new Date();
+  const today = w.utc_offset_seconds == null
+    ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+    : new Date(now.getTime() + w.utc_offset_seconds * 1000).toISOString().slice(0, 10);
   $("#daily").replaceChildren(
     ...d.time.map((date, i) => {
-      const name = i === 0 ? "Heute" : WEEKDAYS[parseLocal(date).getDay()];
+      const name = date === today ? "Heute" : WEEKDAYS[parseLocal(date).getDay()];
       const info = wmo(d.weather_code[i]);
       const p = d.precipitation_probability_max[i];
       const lo = d.temperature_2m_min[i];
@@ -1188,7 +1193,7 @@ function renderTiles(w, air) {
   const moonT = tile("MOND");
   const moonImg = typeof GtaArt !== "undefined" ? GtaArt.moonPhase(moon.phase) : moon.icon;
   moonT.append(html("div", "tile-big", `${moonImg} <small>${round(moon.illum * 100)} %</small>`));
-  moonT.append(el("div", "tile-sub", `${moon.name}${moon.toFull > 0.5 ? ` · Vollmond in ${round(moon.toFull)} Tagen` : ""}`));
+  moonT.append(el("div", "tile-sub", `${moon.name}${moon.toFull > 0.5 ? ` · Vollmond in ${round(moon.toFull)} ${round(moon.toFull) === 1 ? "Tag" : "Tagen"}` : ""}`));
   put("sonne", moonT);
 
   // Sonne
@@ -1199,9 +1204,10 @@ function renderTiles(w, air) {
   put("sonne", sun);
 
   // Luftqualität & Pollen
+  const aqiNow = air && air.current ? air.current.european_aqi : null;
   if (air && air.current) {
     const a = air.current;
-    const aqi = a.european_aqi ?? 0;
+    const aqi = aqiNow ?? 0;
     const levels = [[20, "Gut", 1], [40, "Ziemlich gut", 1], [60, "Mäßig", 2], [80, "Schlecht", 3], [100, "Sehr schlecht", 4], [Infinity, "Extrem schlecht", 4]];
     const [, aqiText, aqiLvl] = levels.find(([l]) => aqi < l);
     const aq = tile("LUFTQUALITÄT", "wide");
@@ -1209,7 +1215,7 @@ function renderTiles(w, air) {
     aq.append(html("div", "meter", `<i style="left:${clamp(aqi / 120, 0, 1) * 100}%"></i>`));
     aq.append(html("div", "kv", `<span>Feinstaub PM2.5</span><b>${round(a.pm2_5 ?? 0)} µg/m³</b><span>Feinstaub PM10</span><b>${round(a.pm10 ?? 0)} µg/m³</b><span>Ozon O₃</span><b>${round(a.ozone ?? 0)} µg/m³</b><span>Stickstoffdioxid NO₂</span><b>${round(a.nitrogen_dioxide ?? 0)} µg/m³</b>`));
     aq.lastChild.style.marginTop = "12px";
-    put("luft", aq);
+    if (aqiNow != null) put("luft", aq); // ohne Messwert keine Kachel statt "0 Gut"
 
     const pollen = Object.entries(POLLEN).filter(([k]) => a[k] !== null && a[k] !== undefined);
     if (pollen.length) {
@@ -1244,7 +1250,7 @@ function renderTiles(w, air) {
   sum("wind", `${round(cur.wind_speed_10m)} km/h · ${round(cur.pressure_msl)} hPa`);
   sum("feuchte", `${cur.relative_humidity_2m} %${visM != null ? ` · ${round(visM / 1000)} km` : ""}`);
   sum("sonne", `UV ${uvNow.toFixed(1)} · ↓ ${fmtTime(d.sunset[0])}`);
-  sum("luft", air && air.current ? `AQI ${round(air.current.european_aqi ?? 0)}` : "");
+  sum("luft", aqiNow != null ? `AQI ${round(aqiNow)}` : "");
 }
 
 function renderUpdated(t, live) {
@@ -1295,12 +1301,16 @@ function clearWeatherView() {
   $("#gstats").hidden = true;
   $("#updated").textContent = "Lade …";
   if (typeof Silvester !== "undefined") Silvester.setWeather("");
+  setWanted([]);
+  $("#wanted-label").textContent = "Noch keine Wetterdaten";
   $("#warn-banner").hidden = true;
   $("#warn-badge").hidden = true;
   $("#warn-list").replaceChildren();
   $("#nowcast-text").textContent = "";
   $("#nowcast-sum").textContent = "";
-  ["#nowcast", "#chart", "#hourly", "#daily", "#tiles"].forEach((id) => $(id).replaceChildren());
+  // Nur die Inhalte leeren: #tiles selbst enthält die aufklappbaren Gruppen, die renderAll() wieder füllt
+  ["#nowcast", "#chart", "#hourly", "#daily", "#gstats-list", "#grp-wind", "#grp-feuchte", "#grp-sonne", "#grp-luft"].forEach((id) => $(id).replaceChildren());
+  $$(".wxg-v").forEach((n) => (n.textContent = ""));
 }
 
 const placeKey = (place) => `wx:${place.lat},${place.lon}`;
@@ -1326,18 +1336,10 @@ async function showPlace(place) {
   }
 
   $("#btn-refresh").classList.add("spin");
+  let loaded = null;
   try {
     // Luftqualität kurz nicht erreichbar: die zuletzt geladenen Werte des Orts behalten
-    const [w, air] = await Promise.all([fetchWeather(place), fetchAir(place).catch(() => (cached && cached.air) || null)]);
-    if (seq !== loadSeq) return; // inzwischen anderer Ort gewählt
-    const t = Date.now();
-    pruneWeatherCache(5, cacheKey);
-    store(cacheKey, { t, w, air });
-    state.fetchedAt = t;
-    Object.assign(state, { w, air });
-    renderAll();
-    renderUpdated(t, true);
-    hideStatus();
+    loaded = await Promise.all([fetchWeather(place), fetchAir(place).catch(() => (cached && cached.air) || null)]);
   } catch {
     if (seq !== loadSeq) return;
     intro.ready();
@@ -1352,6 +1354,17 @@ async function showPlace(place) {
       $("#btn-refresh").classList.remove("spin");
     }
   }
+  if (!loaded || seq !== loadSeq) return; // kein Netz oder inzwischen anderer Ort gewählt
+  // Ausserhalb von try: ein Fehler beim Zeichnen darf nicht als "Keine Verbindung" erscheinen
+  const [w, air] = loaded;
+  const t = Date.now();
+  pruneWeatherCache(5, cacheKey);
+  store(cacheKey, { t, w, air });
+  state.fetchedAt = t;
+  Object.assign(state, { w, air });
+  renderAll();
+  renderUpdated(t, true);
+  hideStatus();
 }
 
 async function reverseGeocode(lat, lon) {
@@ -1391,8 +1404,10 @@ function locate(silent = false) {
         if (!silent) hideStatus();
         return;
       }
-      const name = moved ? await reverseGeocode(lat, lon) : cur.name;
-      showPlace({ name, region: "Aktueller Standort", lat, lon, gps: true });
+      // Nur GPS-Zittern (unter etwa 500 m): beim bisherigen Punkt bleiben, damit die geladenen Daten stehen bleiben
+      const at = moved ? { lat, lon } : { lat: cur.lat, lon: cur.lon };
+      const name = moved || cur.name === "Mein Standort" ? await reverseGeocode(at.lat, at.lon) : cur.name;
+      showPlace({ name, region: "Aktueller Standort", ...at, gps: true });
     },
     (err) => {
       $("#btn-locate").classList.remove("busy");
@@ -1553,9 +1568,14 @@ async function buildRadar() {
     // Standort als Spielerpfeil (GTA-Look)
     const arrow = '<div class="me-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L20.5 21 L12 16.5 L3.5 21 Z"/></svg></div>';
     radar.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: arrow, iconSize: [24, 24] }) }).addTo(radar.map);
+    let shownAt = placeKey(p);
     radar.center = (place) => {
-      radar.map.setView([place.lat, place.lon], radar.map.getZoom());
-      radar.marker.setLatLng([place.lat, place.lon]);
+      // Nur bei einem neuen Ort zentrieren – sonst springt die verschobene Karte bei jeder Aktualisierung zurück
+      if (placeKey(place) !== shownAt) {
+        shownAt = placeKey(place);
+        radar.map.setView([place.lat, place.lon], radar.map.getZoom());
+        radar.marker.setLatLng([place.lat, place.lon]);
+      }
       if (document.body.dataset.tab === "radar") loadRadarFrames(place).catch(() => {});
     };
     $("#radar-slider").addEventListener("input", () => {
@@ -2054,6 +2074,14 @@ function placeRow(place, onRemove) {
     });
     li.append(btn);
   }
+  // Auch mit Tastatur und Screenreader wählbar
+  grow.tabIndex = 0;
+  grow.setAttribute("role", "button");
+  grow.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    li.click();
+  });
   li.addEventListener("click", () => {
     if (!place.gps) savePlace(place);
     store("followGps", false); // bewusst gewählter Ort bleibt, bis der Standort-Knopf getippt wird

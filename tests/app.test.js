@@ -442,6 +442,73 @@ test("Ortssuche: Enter sucht bzw. wählt den ersten Treffer, Dialog bleibt bis d
   await ctx.close();
 });
 
+test("Ortswechsel: neuer Ort zeigt alle Werte, auch nach einem Ausfall und mehrmals hintereinander", async () => {
+  const { ctx, page, ctl, errors } = await openApp();
+  const go = async (name, lat) => {
+    ctl.geocode = [{ name, country: "Test", latitude: lat, longitude: 8 }];
+    await page.click("#btn-search");
+    await page.fill("#search-input", name);
+    await page.waitForSelector("#search-results li:not(.empty)");
+    await page.locator("#search-results li .grow").first().press("Enter"); // auch ohne Maus wählbar
+    await page.waitForFunction((n) => document.querySelector("#place").textContent === n, name);
+  };
+  const complete = async () => {
+    await page.waitForFunction(() => /LIVE/.test(document.querySelector("#updated").textContent));
+    assert.match(await text(page, "#temp"), /^-?\d+°$/);
+    assert.equal(await text(page, "#condition"), "Bewölkt");
+    assert.equal(await page.locator("#tiles .wxg").count(), 6);
+    assert.equal(await page.locator("#daily li").count(), 7);
+    assert.equal(await page.locator("#tiles .tiles > .panel").count(), 9);
+    assert.ok((await page.locator("#gstats-list .gstat").count()) >= 9);
+    assert.equal(await page.locator("#status").isVisible(), false);
+  };
+  await go("Bern", 46.9);
+  await complete();
+  ctl.failForecast = true;
+  await go("Chur", 46.8);
+  await page.waitForFunction(() => document.querySelector("#condition").textContent === "Keine Verbindung");
+  assert.equal(await page.locator("#tiles .tiles > .panel").count(), 0); // keine Werte von Bern
+  ctl.failForecast = false;
+  await go("Genf", 46.2);
+  await complete();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Standort: kleine GPS-Schwankung behält den Ort, die Werte bleiben beim Aktualisieren stehen", async () => {
+  const { ctx, page, ctl, errors } = await openApp();
+  await page.evaluate(() => {
+    window.__blank = false;
+    new MutationObserver(() => {
+      if (document.querySelector("#temp").textContent === "--°") window.__blank = true;
+    }).observe(document.querySelector("#temp"), { childList: true, characterData: true, subtree: true });
+  });
+  await ctx.setGeolocation({ latitude: 47.552, longitude: 7.551 });
+  await page.clock.setFixedTime(new Date(Date.now() + 3 * 60000)); // Daten sind älter als eine Minute
+  const calls = ctl.forecastCalls;
+  await page.click("#btn-refresh");
+  await page.waitForTimeout(1500);
+  assert.ok(ctl.forecastCalls > calls);
+  assert.equal(await page.evaluate(() => window.__blank), false);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("place")).lat), 47.55);
+  assert.equal(await page.locator("#daily li").count(), 7);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Offline mit Daten von gestern: «Heute» steht beim richtigen Tag", async () => {
+  const { ctx, page, ctl, errors } = await openApp();
+  assert.equal(await text(page, "#daily li .n"), "Heute");
+  ctl.failForecast = true;
+  await page.clock.setFixedTime(new Date(Date.now() + 86400e3));
+  await page.reload();
+  await page.waitForFunction(() => /OFFLINE/.test(document.querySelector("#updated").textContent));
+  assert.notEqual(await page.locator("#daily .n").nth(0).textContent(), "Heute");
+  assert.equal(await page.locator("#daily .n").nth(1).textContent(), "Heute");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Ortswechsel ohne Netz zeigt nicht die Daten des vorigen Orts", async () => {
   const { ctx, page, ctl } = await openApp({ net: { geocode: [{ name: "Oslo", country: "Norwegen", latitude: 59.91, longitude: 10.75 }] } });
   ctl.failForecast = true;
