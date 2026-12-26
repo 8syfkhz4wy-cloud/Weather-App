@@ -424,11 +424,17 @@ function renderGta() {
   const cat = GTA_CATS.find((c) => c[0] === (list ? gta.sel : t.category));
   const accent = cat ? cat[3] : "#ff3d8b";
   $("#gta-card").style.setProperty("--gta-accent", accent);
-  $("#gta-art").innerHTML = GtaArt.svg(accent, list ? gta.sel : "heute") + GtaArt.snowLayer();
+  $("#gta-art").innerHTML = GtaArt.svg(accent, list ? gta.sel : "heute") + GtaArt.snowLayer() + GtaArt.fireworksLayer();
   const xmas = GtaArt.xmas(); // 12. bis 25. Dezember: Weihnachts-Look
   $("#gta-card").classList.toggle("xmas", xmas);
-  $(".gta-play-txt small").textContent = xmas ? "X-Mas-Edition: Häng die Polizei im Schnee ab" : "Mini-Game: Häng die Polizei ab";
-  $("#gta-kicker").textContent = list ? `GTA 6 · ${cat[2].toUpperCase()}` : xmas ? "GTA 6 · 🎄 X-MAS EDITION" : "GTA 6 · TIPP DES TAGES";
+  const silvester = GtaArt.silvester(); // 30. Dezember bis 1. Januar: Feuerwerk
+  $("#gta-card").classList.toggle("silvester-look", silvester);
+  $(".gta-play-txt small").textContent = xmas
+    ? "X-Mas-Edition: Häng die Polizei im Schnee ab"
+    : silvester ? "Silvester-Edition: Flucht unter Feuerwerk" : "Mini-Game: Häng die Polizei ab";
+  $("#gta-kicker").textContent = list
+    ? `GTA 6 · ${cat[2].toUpperCase()}`
+    : xmas ? "GTA 6 · 🎄 X-MAS EDITION" : silvester ? "GTA 6 · 🎆 SILVESTER" : "GTA 6 · TIPP DES TAGES";
 
   const link = $("#gta-link");
   if (t) {
@@ -505,7 +511,7 @@ if ("IntersectionObserver" in window) {
     (entries) => entries.forEach((e) => e.target.classList.toggle("offscreen", !e.isIntersecting)),
     { rootMargin: "80px 0px" }
   );
-  ["#gta-card", "#news-card", "#advent", ".hero"].forEach((sel) => {
+  ["#gta-card", "#news-card", "#advent", "#silvester", ".hero"].forEach((sel) => {
     const node = $(sel);
     if (node) io.observe(node);
   });
@@ -1247,6 +1253,17 @@ function renderUpdated(t, live) {
   $("#updated").innerHTML = `${live ? '<span class="live">● LIVE</span>' : "○ OFFLINE"} · ${time}${gps}`;
 }
 
+// Silvester-Karte: Wetter um Mitternacht aus der Stundenvorhersage (nur wenn sie schon so weit reicht)
+function renderSilvester(w) {
+  if (typeof Silvester === "undefined") return;
+  const { phase, year } = Silvester.phaseOf();
+  const i = phase === "count" ? w.hourly.time.indexOf(`${year}-01-01T00:00`) : -1;
+  const temp = i < 0 ? null : w.hourly.temperature_2m[i];
+  if (temp == null) return Silvester.setWeather("");
+  const { text } = wmo(w.hourly.weather_code[i], false);
+  Silvester.setWeather(`${round(temp)}°, ${text}`);
+}
+
 function renderAll() {
   const { place, w, air } = state;
   $("#place").textContent = place.name;
@@ -1259,6 +1276,7 @@ function renderAll() {
   renderHourly(w);
   renderDaily(w);
   renderTiles(w, air);
+  renderSilvester(w);
   radar.center?.(place);
   intro.ready();
 }
@@ -1276,6 +1294,7 @@ function clearWeatherView() {
   $("#hud-temp").textContent = "--°";
   $("#gstats").hidden = true;
   $("#updated").textContent = "Lade …";
+  if (typeof Silvester !== "undefined") Silvester.setWeather("");
   $("#warn-banner").hidden = true;
   $("#warn-badge").hidden = true;
   $("#warn-list").replaceChildren();
@@ -2296,6 +2315,7 @@ function checkNewDay() {
   psalm.offset = 0;
   renderPsalm();
   renderVerse();
+  if (gta.data) renderGta(); // Weihnachts- und Silvester-Look beginnen und enden um Mitternacht
 }
 
 // Solange die App offen ist, alle 15 Minuten neue Daten laden

@@ -51,6 +51,10 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   Wetter-Bereich. 24 Türchen zu Krypto, Börse, GTA 6, Workout, mentaler Balance, Gesundheit und Cybersecurity;
   künftige Türchen bleiben zu, geöffnete merkt sich der Browser pro Jahr. GTA-Türchen starten
   Neon Escape mit einem Streckenziel.
+- **Silvester-Special** (`silvester.js`): vom 30. Dezember bis 1. Januar ganz oben im
+  Wetter-Bereich. Countdown bis Mitternacht mit dem Wetter um Mitternacht, dann einmal pro Jahr ein
+  Feuerwerk mit Neujahrsgruss über der ganzen App (bei «Bewegung reduzieren» nur der Gruss in der Karte).
+  Dazu Feuerwerk und Partyhut im GTA-Bild und in Neon Escape.
 - **FCB:** FC-Basel-Bereich (Männer) mit News (direkte Feeds von SRF, Blick, watson,
   20 Minuten), Kader aus Wikipedia und Live-Ticker: Spielstand, Tore (auch des Gegners) und
   Platzverweise direkt aus dem SRF-Teletext (`fcb-live.js`), während eines Spiels alle

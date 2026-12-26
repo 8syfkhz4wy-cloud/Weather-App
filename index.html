@@ -84,6 +84,19 @@
         <p class="advent-hint" id="advent-hint" role="status" hidden></p>
       </section>
 
+      <!-- Silvester-Special: nur vom 30. Dezember bis 1. Januar sichtbar (silvester.js) -->
+      <section class="silvester" id="silvester" aria-labelledby="silvester-title" hidden>
+        <h2 class="silvester-title" id="silvester-title"></h2>
+        <div class="silvester-clock mono" id="silvester-clock" role="timer">
+          <span><b id="silvester-h">00</b><small>Std</small></span><i aria-hidden="true">:</i>
+          <span><b id="silvester-m">00</b><small>Min</small></span><i aria-hidden="true">:</i>
+          <span><b id="silvester-s">00</b><small>Sek</small></span>
+        </div>
+        <p class="silvester-sub" id="silvester-sub"></p>
+        <p class="silvester-wx" id="silvester-wx" hidden></p>
+        <button class="silvester-fire" id="silvester-fire" type="button">🎆 Feuerwerk zünden</button>
+      </section>
+
       <div class="hero panel">
         <div class="hero-main">
           <div id="hero-icon" class="hero-icon">–</div>
@@ -464,6 +477,7 @@
   <script src="gta-art.js"></script>
   <script src="gta-game.js"></script>
   <script src="advent.js"></script>
+  <script src="silvester.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -472,11 +472,17 @@ const GtaGame = (() => {
         px(s.x - 3, PY + 10, 6, 3, "#e3122f");
         px(s.x - 4, PY + 13, 8, 2, "#ffffff");
         px(s.x + 2, PY + 8, 2, 2, "#ffffff");
+      } else if (silvester) {
+        // Goldener Partyhut
+        px(s.x - 3, PY + 10, 6, 6, "#ffd34d");
+        px(s.x - 3, PY + 12, 6, 1, "#ff3d8b");
+        px(s.x - 1, PY + 12, 2, 2, "#3ddcff");
       }
     }
 
     for (const p of s.sparks) px(p.x, p.y, 2, 2, p.col);
     if (festive) snow();
+    else if (silvester) fireworks();
     ctx.restore();
   }
 
@@ -490,6 +496,26 @@ const GtaGame = (() => {
   const setText = (n, v) => (n.textContent = v);
   // 12. bis 25. Dezember: Schnee und Weihnachtsmütze (wie das GTA-Bild in gta-art.js)
   let festive = false;
+  // 30. Dezember bis 1. Januar: Feuerwerk und Partyhut
+  let silvester = false;
+  // Raketen platzen nur neben der Fahrbahn, damit der Verkehr gut zu sehen bleibt
+  function fireworks() {
+    for (let i = 0; i < 6; i++) {
+      const time = s.t * 0.8 + i * 0.37;
+      const age = time % 1;
+      const round = Math.floor(time);
+      const cx = i % 2 ? 14 : W - 14;
+      const cy = 30 + ((i * 47 + round * 61) % 220);
+      const col = TRAFFIC_COLORS[(i + round) % TRAFFIC_COLORS.length];
+      ctx.globalAlpha = 1 - age * age;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const r = 3 + age * (k % 2 ? 9 : 15);
+        px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3, 3, k % 3 ? col : "#ffffff");
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
   function snow() {
     for (let i = 0; i < 46; i++) {
       const speed = 26 + (i % 5) * 9;
@@ -578,6 +604,7 @@ const GtaGame = (() => {
     const dlg = document.getElementById("game-dialog");
     if (!dlg) return;
     festive = typeof GtaArt !== "undefined" && GtaArt.xmas();
+    silvester = typeof GtaArt !== "undefined" && GtaArt.silvester();
     if (!dlg.open) dlg.showModal();
     fit();
     s = newState();

@@ -292,6 +292,40 @@ const GtaArt = (() => {
         <circle cx="452" cy="199.5" r="3.6" fill="#fff"/>
       </g>`;
 
+  // ---------- Silvester (30. Dezember bis 1. Januar) ----------
+
+  // Silvester-Look jedes Jahr vom 30. Dezember bis und mit 1. Januar
+  const silvester = (now = new Date()) =>
+    (now.getMonth() === 11 && now.getDate() >= 30) || (now.getMonth() === 0 && now.getDate() === 1);
+  // [x, y, Radius, Farbe, Verzögerung] der Raketen am Himmel (im Bild 640 × 300)
+  const BURSTS = [
+    [66, 78, 40, "#ffd34d", 0], [282, 62, 50, "#3ddcff", 0.9], [388, 92, 36, "#ff3d8b", 1.7],
+    [412, 46, 34, "#7dff8a", 0.45], [578, 84, 42, "#ffb347", 1.3], [336, 116, 26, "#d9a3ff", 2.2],
+  ];
+
+  // Feuerwerk als eigene Ebene über dem Bild (wie der Schnee): jede Rakete ist ein kleines Bild, das nur
+  // wächst und verblasst. Das übernimmt die Grafikkarte, ohne die Illustration neu zu zeichnen.
+  function fireworksLayer(now = new Date()) {
+    if (!silvester(now)) return "";
+    const out = BURSTS.map(([x, y, r, col, delay]) => {
+      const n = 14;
+      const arms = Array.from({ length: n }, (_, k) => `M${at(50, 50, 16, (k * 360) / n).join(" ")} L${at(50, 50, k % 2 ? 36 : 44, (k * 360) / n).join(" ")}`).join(" ");
+      const tips = Array.from({ length: n }, (_, k) => {
+        const [tx, ty] = at(50, 50, k % 2 ? 40 : 48, (k * 360) / n);
+        return `<circle cx="${tx}" cy="${ty}" r="2"/>`;
+      }).join("");
+      return `<svg class="ga-burst" viewBox="0 0 100 100" style="left:${f(((x - r) / 640) * 100)}%;top:${f(((y - r) / 300) * 100)}%;width:${f((r / 320) * 100)}%;animation-delay:${delay}s"><path d="${arms}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" fill="none"/><g fill="#fff">${tips}</g></svg>`;
+    }).join("");
+    return `<div class="ga-fireworks" aria-hidden="true">${out}</div>`;
+  }
+
+  // Partyhut auf dem Dach des Sportwagens
+  const partyHat = `<g class="ga-partyhat">
+        <path d="M416 223.5 L432 192 L446 222 Q431 226 416 223.5 Z" fill="#ffd34d"/>
+        <path d="M421 214 L441 211.5 M425.5 205 L437.5 203.5" stroke="#ff3d8b" stroke-width="3"/>
+        <circle cx="432" cy="191" r="4" fill="#3ddcff"/>
+      </g>`;
+
   // ---------- Strasse und Sportwagen ----------
 
   function road() {
@@ -321,7 +355,7 @@ const GtaArt = (() => {
       <circle cx="${cx}" cy="${cy}" r="2.6" fill="#eef1ff"/>`;
   }
 
-  function car(accent, hat = false) {
+  function car(accent, hat = "") {
     const dark = shade(accent, -0.72);
     // Seitenansicht eines flachen Sportwagens, Front nach rechts
     const body = "M306 274 L300 262 L303 248 L352 240 C372 238 392 226 418 221 C432 219 444 220 452 224 L486 240 C512 244 536 248 552 254 L557 262 L553 270 L540 274 L521 274 L521 267 A21 21 0 0 0 479 267 L479 274 L373 274 L373 267 A21 21 0 0 0 331 267 L331 274 Z";
@@ -353,7 +387,7 @@ const GtaArt = (() => {
         <rect x="299.5" y="250" width="7" height="3.2" rx="1" fill="#ff3355"/>
         <circle cx="303" cy="270" r="2.2" fill="#1a1726" stroke="#8a8fa8" stroke-width="0.8"/>
         <path class="ga-flame" d="M301 270 L292 268.6 L295 270 L290 271.6 Z" fill="#7cdcff"/>
-        ${hat ? santaHat : ""}
+        ${hat}
       </g>
       ${wheel(352, 267, accent)}${wheel(500, 267, accent)}
       <path d="M556 257 L640 232 V296 L556 262 Z" fill="url(#gaBeam)"/>
@@ -375,6 +409,7 @@ const GtaArt = (() => {
 
   function draw(accent, motif, now) {
     const xm = xmas(now);
+    const sv = silvester(now);
     const hour = now.getHours();
     const night = hour >= 20 || hour < 6;
     const sky = night
@@ -404,9 +439,9 @@ const GtaArt = (() => {
     ${farCity(night)}${city(night, accent)}${billboard(motif, accent)}
     ${sea(night)}${promenade()}${xm ? drift() : ""}
     ${palm(34, 246, 150, 1.05, 10, 0)}${palm(82, 246, 96, 0.72, -6, 1.3)}${palm(616, 246, 138, 0.98, -12, 0.7)}
-    ${road()}${car(accent, xm)}
+    ${road()}${car(accent, xm ? santaHat : sv ? partyHat : "")}
     ${xm ? garland() : ""}
-    <rect width="640" height="300" fill="none" stroke="${xm ? "#ffd34d" : accent}" stroke-opacity="0.35" stroke-width="2"/>
+    <rect width="640" height="300" fill="none" stroke="${xm || sv ? "#ffd34d" : accent}" stroke-opacity="0.35" stroke-width="2"/>
   </g></svg>`;
   }
 
@@ -511,7 +546,7 @@ const GtaArt = (() => {
     return `<svg class="wi moonphase" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${r}" fill="#24123f" stroke="#5b3d8a" stroke-width="1.2"/><path d="${lit}" fill="url(#wiMoonG)"/></svg>`;
   }
 
-  return { svg, backdrop, sprite, moonPhase, shade, xmas, snowLayer };
+  return { svg, backdrop, sprite, moonPhase, shade, xmas, snowLayer, silvester, fireworksLayer };
 })();
 
 if (typeof module !== "undefined") module.exports = GtaArt;

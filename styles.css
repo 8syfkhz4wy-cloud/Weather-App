@@ -418,6 +418,14 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
 }
 .gta.xmas .gta-bar { background: linear-gradient(90deg, #c8102e, #1f8a4c, #d4a017, #1f8a4c, #c8102e) 0 0 / 200% 100%; }
 .gta.xmas .gta-logo { color: #c8102e; }
+/* Silvester-Look vom 30. Dezember bis 1. Januar (app.js setzt .silvester-look) */
+.gta.silvester-look {
+  background:
+    linear-gradient(#0b0716, #0b0716) padding-box,
+    linear-gradient(135deg, #ffd34d, #ff3d8b 35%, #3ddcff 70%, #ffd34d) border-box;
+  box-shadow: 0 0 28px -8px #ffd34d, 0 14px 44px rgba(255, 211, 77, 0.18);
+}
+.gta.silvester-look .gta-bar { background: linear-gradient(90deg, #9a6a00, #c2186b, #5a2ab8, #c2186b, #9a6a00) 0 0 / 200% 100%; }
 .gta-main { display: block; color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .gta-bar {
   display: flex;
@@ -486,6 +494,10 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
 .ga-snowroll.far { opacity: 0.6; }
 .ga-snowroll svg { display: block; width: 100%; height: 100%; }
 @keyframes gasnowroll { to { transform: translateY(50%); } }
+/* Silvester: Raketen als eigene Ebene, wachsen und verblassen auf der Grafikkarte */
+.ga-fireworks { position: absolute; left: 0; right: 0; top: 50%; aspect-ratio: 640 / 300; transform: translateY(-50%); pointer-events: none; }
+.ga-burst { position: absolute; aspect-ratio: 1; will-change: transform, opacity; animation: gaburst 2.8s ease-out infinite backwards; }
+@keyframes gaburst { 0% { transform: scale(0.05); opacity: 0; } 8% { opacity: 1; } 45% { transform: scale(1); opacity: 0.95; } 75%, 100% { transform: scale(1.08) translateY(6%); opacity: 0; } }
 @keyframes gablink { 50% { opacity: 0.15; } }
 .gta-art .ga-flicker { animation: gaflicker 5s linear infinite; }
 @keyframes gaflicker { 0%, 40%, 44%, 47%, 100% { opacity: 1; } 42%, 45.5% { opacity: 0.3; } }
@@ -743,6 +755,69 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
 @media (prefers-reduced-motion: reduce) {
   .advent::before, .advent-door.today, .advent-door.shake, .advent-sheet[open] { animation: none; }
 }
+
+/* Silvester-Special (silvester.js): 30. Dezember bis 1. Januar ganz oben */
+.silvester {
+  margin-bottom: 12px;
+  padding: 16px 14px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  text-align: center;
+  background:
+    radial-gradient(90% 80% at 50% 0%, rgba(255, 211, 77, 0.2), transparent 70%) padding-box,
+    linear-gradient(170deg, #2a0b45, #0b0716 75%) padding-box,
+    linear-gradient(135deg, #ffd34d, #ff3d8b 40%, #3ddcff 80%, #ffd34d) border-box;
+  box-shadow: 0 0 28px -8px #ffd34d;
+}
+.silvester-title { margin: 0; font-family: var(--display); font-size: 26px; font-style: italic; font-weight: 800; line-height: 1.15; color: #ffd34d; text-shadow: 0 0 18px rgba(255, 211, 77, 0.5); }
+.silvester-clock { display: flex; justify-content: center; align-items: flex-start; gap: 6px; margin: 10px 0 8px; }
+.silvester-clock[hidden] { display: none; }
+.silvester-clock span { width: 78px; }
+.silvester-clock b { display: block; font-size: 46px; font-weight: 800; line-height: 1.1; color: #fff; text-shadow: 0 0 16px #ff3d8b; }
+.silvester-clock i { font-size: 38px; font-style: normal; font-weight: 800; line-height: 1.2; color: #ff3d8b; }
+.silvester-clock small { font-size: 12px; color: #d2c6e6; }
+.silvester.final #silvester-s { color: #ffd34d; animation: silvesterbeat 1s ease-out infinite; }
+@keyframes silvesterbeat { from { transform: scale(1.35); } 60% { transform: none; } }
+.silvester-sub { margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: #f3e6ff; }
+.silvester-wx { margin: 4px 0 0; font-size: 14px; color: #9ff3ff; }
+.silvester-fire {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 20px;
+  border: 1.5px solid #ffd34d;
+  border-radius: 12px;
+  background: rgba(255, 211, 77, 0.14);
+  color: #ffe9a8;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.silvester-fire[hidden] { display: none; }
+.silvester-fire:active { transform: scale(0.97); }
+/* Feuerwerk über der ganzen App; lässt Berührungen durch */
+.fireworks { position: fixed; inset: 0; z-index: 600; pointer-events: none; }
+/* Um Mitternacht: App dahinter abgedunkelt */
+.fireworks.big::before { content: ""; position: absolute; inset: 0; background: rgba(6, 2, 18, 0.82); animation: fireworksdim 9s ease both; }
+@keyframes fireworksdim { 0%, 100% { opacity: 0; } 6%, 85% { opacity: 1; } }
+.fireworks canvas { position: relative; display: block; width: 100%; height: 100%; }
+.fireworks-text {
+  position: absolute;
+  inset: 34% 0 auto;
+  margin: 0;
+  padding: 18px 16px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 30px;
+  font-style: italic;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 0 14px #06020f, 0 2px 6px #06020f;
+  animation: fireworkstext 9s ease-out both;
+}
+.fireworks-text b { display: block; font-size: 84px; line-height: 1; color: #ffd34d; text-shadow: 0 0 26px #ff3d8b, 0 2px 8px #06020f; }
+@keyframes fireworkstext { 0% { opacity: 0; transform: scale(0.6); } 6%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .silvester.final #silvester-s { animation: none; } }
 
 /* Akku sparen: Animationen von Karten ausserhalb des Bildschirms anhalten (app.js setzt .offscreen) */
 .offscreen, .offscreen::before, .offscreen::after,

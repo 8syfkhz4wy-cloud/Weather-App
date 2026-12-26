@@ -226,6 +226,27 @@ test("GTA-Weihnachts-Look: jedes Jahr vom 12. bis und mit 25. Dezember", () => {
   assert.doesNotMatch(normal, /ga-hat|ga-snow|ga-xmas/);
 });
 
+test("Silvester: Countdown vom 30. Dezember bis Mitternacht, Neujahr am 1. Januar", () => {
+  const S = require("../silvester.js");
+  assert.equal(S.phaseOf(new Date(2026, 11, 29, 23, 59)).phase, "");
+  assert.deepEqual(S.phaseOf(new Date(2026, 11, 30)), { phase: "count", year: 2027 });
+  assert.deepEqual(S.phaseOf(new Date(2026, 11, 31, 23, 59, 59)), { phase: "count", year: 2027 });
+  assert.deepEqual(S.phaseOf(new Date(2027, 0, 1)), { phase: "new", year: 2027 });
+  assert.equal(S.phaseOf(new Date(2027, 0, 2)).phase, "");
+  assert.deepEqual(S.phaseOf(new Date(2027, 11, 31)), { phase: "count", year: 2028 }); // jedes Jahr
+  assert.deepEqual(S.remaining(new Date(2026, 11, 30), 2027), { total: 172800, h: 48, m: 0, s: 0 });
+  assert.deepEqual(S.remaining(new Date(2026, 11, 31, 22, 58, 57), 2027), { total: 3663, h: 1, m: 1, s: 3 });
+  assert.equal(S.remaining(new Date(2026, 11, 31, 23, 59, 59, 400), 2027).total, 1);
+  assert.equal(S.remaining(new Date(2027, 0, 1), 2027).total, 0);
+  // GTA-Bild: gleiche Tage, nie zusammen mit Weihnachten
+  for (const [d, on] of [[new Date(2026, 11, 29), false], [new Date(2026, 11, 30), true], [new Date(2027, 0, 1, 23, 59), true], [new Date(2027, 0, 2), false], [new Date(2026, 11, 20), false]]) {
+    assert.equal(GtaArt.silvester(d), on, String(d));
+    assert.equal(/ga-burst/.test(GtaArt.fireworksLayer(d)), on);
+    assert.equal(/ga-partyhat/.test(GtaArt.svg("#ff3d8b", "heute", d)), on);
+    if (on) assert.doesNotMatch(GtaArt.svg("#ff3d8b", "heute", d), /ga-hat|ga-xmas/);
+  }
+});
+
 test("Adventskalender: 24 Türen, alle Themen, gemischte Anordnung, nur 1.–24. Dezember", () => {
   const Advent = require("../advent.js");
   assert.equal(Advent.DOORS.length, 24);

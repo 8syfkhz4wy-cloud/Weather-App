@@ -1,5 +1,13 @@
 # Versionen
 
+## v3.8.0
+
+- **Silvester-Countdown:** vom 30. Dezember bis Mitternacht läuft ganz oben im Wetter-Bereich die Uhr bis zum neuen Jahr – mit dem Wetter um Mitternacht für deinen Ort
+- **Feuerwerk um Mitternacht:** Punkt 0 Uhr (oder beim ersten Öffnen am 1. Januar) steigt ein grosses Feuerwerk mit Neujahrsgruss über der ganzen App; mit «Feuerwerk zünden» jederzeit auch von Hand
+- **GTA 6 im Silvester-Look:** bis 1. Januar Raketen über der Neon-Skyline und Partyhut auf dem Sportwagen
+- **Neon Escape im Silvester-Look:** Feuerwerk am Strassenrand und goldener Partyhut
+- Weihnachts- und Silvester-Look wechseln jetzt auch, wenn die App über Mitternacht offen bleibt
+
 ## v3.7.1
 
 - **Schont den Akku:** Bilder und Animationen, die gerade nicht zu sehen sind (GTA-Karte, News, Adventskalender), halten an und laufen weiter, sobald man hinscrollt; Schnee, Palmen und pulsierende Punkte bewegt jetzt die Grafikkarte, statt dass der Browser alles neu zeichnet – oben im Wetter-Bereich braucht die App auf einem langsamen Handy rund ein Drittel weniger Rechenleistung

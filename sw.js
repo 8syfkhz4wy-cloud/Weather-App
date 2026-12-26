@@ -1,5 +1,5 @@
 // Offline-Unterstützung: App-Dateien und Psalmen werden zwischengespeichert.
-const CACHE = "wetter-psalm-v47";
+const CACHE = "wetter-psalm-v48";
 const ASSETS = [
   "./",
   "index.html",
@@ -11,6 +11,7 @@ const ASSETS = [
   "gta-art.js",
   "gta-game.js",
   "advent.js",
+  "silvester.js",
   "sound.js",
   "psalms.json",
   "manifest.webmanifest",
