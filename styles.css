@@ -2430,7 +2430,7 @@ body:not([data-tab="fcb"]) .radar-panel .tag-r { white-space: nowrap; }
 @media (max-width: 380px) {
   /* alle fünf Reiter ohne Wischen sichtbar */
   .topbar .tabbar { gap: 3px; }
-  .topbar .tabbar button { padding: 0 7px; font-size: 11.5px; letter-spacing: 0.01em; }
+  .topbar .tabbar button { padding: 0 7px; }
   /* die Sterne stehen schon oben im HUD; im Banner bleibt so Platz für den Text */
   .warn-banner .stars { display: none; }
   body:not([data-tab="fcb"]) .warn-banner { font-size: 15px; }
@@ -2492,14 +2492,12 @@ body:not([data-tab="fcb"]) .radar-panel .tag-r { white-space: nowrap; }
 .wxg-t { flex: 1 0 auto; }
 @media (max-width: 430px) {
   .topbar .tabbar { gap: 2px; }
-  .topbar .tabbar button { padding: 0 8px; font-size: 12px; letter-spacing: 0; }
+  .topbar .tabbar button { padding: 0 8px; font-size: var(--tab-font, 12px); letter-spacing: 0; }
   .wxg-t { font-size: 16px; letter-spacing: 0.01em; }
   .wxg-v { font-size: 13px; }
   .warn-banner .stars { font-size: 12px; letter-spacing: 0; }
 }
 @media (max-width: 380px) {
-  /* kurz «Warn», für Screenreader bleibt es «Warnungen» */
-  .topbar .tabbar .tab-rest { font-size: 0; }
   .wxg summary { gap: 7px; padding: 8px 12px; }
   .wxg-ico .wi { width: 26px; height: 26px; }
   .wxg-t { font-size: 14px; }
@@ -2559,10 +2557,11 @@ body:not([data-tab="fcb"]) .radar-panel .tag-r { white-space: nowrap; }
   .arcade-keys button:nth-child(2) { margin-right: auto; }
 }
 @media (max-width: 380px) {
-  .topbar .tabbar button { padding: 0 6px; font-size: 11px; gap: 3px; }
+  .topbar .tabbar button { padding: 0 6px; gap: 3px; }
   .hud-row .tabbar, .topbar .badge { margin-left: 0; }
-  .topbar .tabbar .tab-rest { letter-spacing: 0; }
   .wxg-t { font-size: 13.5px; letter-spacing: 0; }
   .wxg-v { font-size: 11.5px; letter-spacing: -0.01em; }
   .wxg summary::after { font-size: 22px; }
 }
+/* gesetzt von fitTabs() in app.js: kurz «Warn», für Screenreader bleibt es «Warnungen» */
+.topbar .tabbar.short .tab-rest { font-size: 0; letter-spacing: 0; }

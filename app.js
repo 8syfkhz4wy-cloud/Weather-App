@@ -1282,6 +1282,16 @@ function setPlaceName(name) {
   for (let size = 22; size > 13 && node.clientWidth && tooWide(); ) node.style.fontSize = `${--size}px`;
 }
 
+// Reiterleiste: je nach Schrift des Geräts stufenweise enger, bis alle fünf Reiter samt Warnzahl passen
+function fitTabs() {
+  const nav = $(".topbar .tabbar");
+  nav.style.setProperty("--tab-font", "");
+  nav.classList.remove("short");
+  const tooWide = () => nav.scrollWidth > nav.clientWidth;
+  if (tooWide()) nav.classList.add("short"); // «Warn» statt «Warnungen»
+  for (let size = 12; size > 9 && tooWide(); size -= 0.5) nav.style.setProperty("--tab-font", `${size - 0.5}px`);
+}
+
 function renderAll() {
   const { place, w, air } = state;
   setPlaceName(place.name);
@@ -1297,6 +1307,7 @@ function renderAll() {
   renderSilvester(w);
   radar.center?.(place);
   setPlaceName(); // erst jetzt steht fest, wie viel Platz Temperatur und Sterne brauchen
+  fitTabs();
   intro.ready();
 }
 
@@ -2320,6 +2331,7 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     setPlaceName();
+    fitTabs();
     renderChart();
   }, 150);
 });
@@ -2361,6 +2373,7 @@ if (lastPlace) {
 } else {
   locate();
 }
+fitTabs();
 // Erst nach dem Ort, damit z. B. das Radar gleich am richtigen Ort öffnet
 setTab(store("tab") || "wetter");
 

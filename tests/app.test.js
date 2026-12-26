@@ -624,8 +624,13 @@ test("Ortswahl während einer laufenden Ortung bleibt bestehen", async () => {
 });
 
 test("Layout: Kopf, Reiter, Wettergruppen und Warnungen passen auf kleine und grosse iPhones", async () => {
-  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  // auch mit einer breiteren Schrift, wie sie andere Geräte haben
+  for (const [viewport, spacing] of [[{ width: 320, height: 568 }, "0"], [{ width: 390, height: 844 }, "0"], [{ width: 390, height: 844 }, "0.05em"], [{ width: 844, height: 390 }, "0"]]) {
     const { ctx, page, errors } = await openApp({ viewport, net: { weather: { storm: true, hail: true, gust: 95 } } });
+    if (spacing !== "0") {
+      await page.addStyleTag({ content: `.topbar .tabbar button { letter-spacing: ${spacing} !important; }` });
+      await page.evaluate(() => renderAll());
+    }
     for (const tab of ["wetter", "warn"]) {
       await page.click(`.tabbar [data-tab=${tab}]`);
       const wide = await page.evaluate(() =>
