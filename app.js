@@ -431,7 +431,7 @@ function renderGta() {
   $("#gta-card").classList.toggle("silvester-look", silvester);
   $(".gta-play-txt small").textContent = xmas
     ? "X-Mas-Edition: Häng die Polizei im Schnee ab"
-    : silvester ? "Silvester-Edition: Flucht unter Feuerwerk" : "Mini-Game: Häng die Polizei ab";
+    : silvester ? "Silvester-Edition: Flucht unter Feuerwerk" : "Häng die Polizei ab";
   $("#gta-kicker").textContent = list
     ? `GTA 6 · ${cat[2].toUpperCase()}`
     : xmas ? "GTA 6 · 🎄 X-MAS EDITION" : silvester ? "GTA 6 · 🎆 SILVESTER" : "GTA 6 · TIPP DES TAGES";

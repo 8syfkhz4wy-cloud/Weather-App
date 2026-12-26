@@ -46,6 +46,12 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   Schach (Rochade, En passant, Umwandlung, alle Remis-Regeln) gegen den Computer in drei Stärken:
   Streife, Detektiv, Spezialeinheit. Pink oder Blau wählbar, «Zug zurück», die angefangene Partie
   bleibt im Browser gespeichert. Läuft ganz im Gerät, auch offline.
+- **Mini-Game «Neon Heist»** (`heist-game.js`): Raubzug durch drei Stadtviertel von oben. Geldbündel
+  einsammeln, Streifen ausweichen, ab 70 % der Beute mit dem Fluchtauto verschwinden (alles geholt =
+  Bonus); Masken tarnen kurz.
+- **Mini-Game «Neon Jump»** (`jump-game.js`): Jump and Run mit drei Leveln, Kontrollpunkten und fünf
+  Leben. Daumen-Knöpfe auf dem iPhone, Tastatur am Computer. Dialog, Steuerung, Pause und Rekord
+  teilen sich Heist und Jump in `arcade.js`.
 - **Start-Sound** (`sound.js`): beim Öffnen 2 Sekunden technoider Sound, mit der Web-Audio-API
   erzeugt. Blockiert der Browser Ton ohne Berührung (iPhone), kommt er beim ersten Antippen in den
   ersten 30 Sekunden; der Lautsprecher-Knopf oben pulsiert so lange. Ebenso beim Zurückkehren nach

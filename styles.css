@@ -980,8 +980,57 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
   .gta-play-ico { animation: none; }
 }
 
+/* Spielhalle: die vier Mini-Games als Kacheln */
+.gta-games { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 14px 6px; }
+.gta-games .gta-play { width: auto; margin: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
+.gta-games .gta-play-ico { line-height: 1.1; }
+.gta-games .gta-play-txt { width: 100%; }
+.gta-games .gta-play-txt b { font-size: 13px; letter-spacing: 0.06em; }
+.gta-games .gta-play-go { margin-top: 2px; }
+.heist-play { border-color: #5affc8; box-shadow: 0 0 18px -6px #5affc8, inset 0 0 14px -8px #5affc8; }
+.jump-play { border-color: #ffb13d; box-shadow: 0 0 18px -6px #ffb13d, inset 0 0 14px -8px #ffb13d; }
+.heist-play .gta-play-ico, .jump-play .gta-play-ico { animation: none; }
+.heist-play .gta-play-txt b { color: #5affc8; text-shadow: 0 0 8px #5affc8; }
+.jump-play .gta-play-txt b { color: #ffb13d; text-shadow: 0 0 8px #ffb13d; }
+.heist-play .gta-play-go { background: linear-gradient(90deg, #0f9a72, #3d6bff); }
+.jump-play .gta-play-go { background: linear-gradient(90deg, #d9630f, #ff3d8b); }
+
+/* Gemeinsamer Automat für Neon Heist und Neon Jump (arcade.js) */
+.arcade { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.arcade .game-head { position: relative; z-index: 2; gap: 8px; }
+.arcade .game-close { flex: none; font-size: 13px; }
+.arcade-hud { font-family: var(--mono); font-size: 15px; font-weight: 800; white-space: pre; color: #ff7ab8; }
+.arcade-hud.right { flex: 1; text-align: right; color: #ffd34d; }
+.arcade .game-stage canvas { border-color: var(--neon); box-shadow: 0 0 24px -6px var(--neon); }
+.arcade .game-screen { overflow-y: auto; justify-content: safe center; }
+.arcade-text { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.arcade-pad { flex: none; display: flex; justify-content: space-between; gap: 20px; height: 104px; }
+.arcade-steer, .arcade-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--neon);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 30px;
+  color: #fff;
+  touch-action: none;
+  cursor: pointer;
+}
+.arcade-steer { width: 56%; }
+.arcade-steer i { flex: 1; font-style: normal; text-align: center; }
+.arcade-steer i + i { border-left: 1px solid rgba(255, 255, 255, 0.25); }
+.arcade-jump { width: 34%; }
+.arcade-jump:active, .arcade-steer:active { background: rgba(255, 177, 61, 0.28); }
+/* Quer: Spielfeld in der Mitte, die Knöpfe links und rechts daneben */
+@media (max-height: 500px) and (orientation: landscape) {
+  .arcade { max-width: none; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .arcade-pad { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: 16px; pointer-events: none; }
+  .arcade-steer, .arcade-jump { pointer-events: auto; width: 24%; }
+}
+
 /* Mini-Game «Neon Schach» (chess-game.js) */
-.chess-play { margin-top: 8px; border-color: #ff3d8b; box-shadow: 0 0 18px -6px #ff3d8b, inset 0 0 14px -8px #ff3d8b; }
+.chess-play { border-color: #ff3d8b; box-shadow: 0 0 18px -6px #ff3d8b, inset 0 0 14px -8px #ff3d8b; }
 .chess-play .gta-play-ico { width: 24px; text-align: center; line-height: 1; color: #ff7ab8; animation: none; text-shadow: 0 0 10px #ff3d8b; }
 .chess-play .gta-play-txt b { color: #ff7ab8; text-shadow: 0 0 8px #ff3d8b; }
 .chess-play .gta-play-go { background: linear-gradient(90deg, #ff3d8b, #b14dff); }

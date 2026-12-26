@@ -1,5 +1,11 @@
 # Versionen
 
+## v3.10.0
+
+- **Neon Heist:** das dritte Mini-Game – Geldbündel in drei Stadtvierteln einsammeln, der Polizei ausweichen und ab 70 % der Beute mit dem Fluchtauto verschwinden; steuern durch Wischen
+- **Neon Jump:** das vierte Mini-Game – Jump and Run über Promenade, Dächer und Hafen bis zum Helikopter, mit Daumen-Knöpfen, Kontrollpunkten und fünf Leben
+- **Spielhalle in der GTA-Karte:** alle vier Mini-Games übersichtlich als Kacheln nebeneinander
+
 ## v3.9.0
 
 - **Neon Schach:** das zweite Mini-Game in der GTA-Karte – vollständiges Schach im Vice-Look, Pink gegen Blau vor Sonnenuntergang und Skyline

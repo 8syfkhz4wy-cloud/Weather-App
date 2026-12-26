@@ -1,0 +1,239 @@
+"use strict";
+
+// Gemeinsamer Spielautomat für die Mini-Spiele «Neon Heist» (heist-game.js) und «Neon Jump»
+// (jump-game.js): Vollbild-Dialog, Spielfeld, Steuerung (Tasten, Wischen, Daumen-Knöpfe),
+// Pause, Rekord. Die Spiele selbst liefern nur Zustand, Rechenschritt und Bild.
+//
+// game: { id, name, w, h, accent, intro: [Absätze], keys, pad (Daumen-Knöpfe), fresh(), step(s, dt, input),
+//         draw(ctx, s, calm), hud(s) → [links, rechts], end(s) → [Titel, Text] }
+// step setzt s.done = true, wenn das Spiel vorbei ist; s.score ist die Punktzahl für den Rekord.
+const Arcade = (() => {
+  const KEYS = {
+    ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
+    ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", Space: "jump",
+  };
+  const motion = typeof window !== "undefined" && window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  // held: gedrückte Richtungen, dir: zuletzt gewählte Richtung, jump: Sprung angefordert (vom Spiel quittiert)
+  const newInput = () => ({ held: { left: false, right: false, up: false, down: false, jump: false }, dir: "", jump: false });
+
+  function create(game) {
+    const button = document.getElementById(`${game.id}-play`);
+    if (!button) return null;
+    const dlg = document.createElement("dialog");
+    dlg.id = `${game.id}-dialog`;
+    dlg.className = `game arcade${game.pad ? " has-pad" : ""}`;
+    dlg.style.setProperty("--neon", game.accent);
+    dlg.setAttribute("aria-label", game.name);
+    dlg.innerHTML = `
+      <div class="game-head">
+        <span class="arcade-hud" data-ui="left"></span>
+        <span class="arcade-hud right" data-ui="right"></span>
+        <button type="button" class="game-close" data-ui="pause" aria-label="Pause">❚❚</button>
+        <button type="button" class="game-close" data-ui="close" aria-label="Schliessen">✕</button>
+      </div>
+      <div class="game-stage">
+        <canvas data-ui="canvas" width="${game.w}" height="${game.h}" tabindex="0" aria-label="Spielfeld: ${game.keys[0]}"></canvas>
+      </div>
+      ${game.pad ? `<div class="arcade-pad" aria-hidden="true">
+        <div class="arcade-steer" data-ui="steer"><i>◀</i><i>▶</i></div><div class="arcade-jump" data-ui="jump">▲</div>
+      </div>` : ""}
+      <div class="game-screen" data-ui="screen">
+        <h2 data-ui="title"></h2>
+        <div class="arcade-text" data-ui="text"></div>
+        <button type="button" data-ui="go"></button>
+      </div>`;
+    document.body.append(dlg);
+    const ui = Object.fromEntries([...dlg.querySelectorAll("[data-ui]")].map((el) => [el.dataset.ui, el]));
+    const ctx = ui.canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+
+    const bestKey = `${game.id}Best`;
+    let memory = 0; // Rekord, falls der Speicher gesperrt ist
+    const best = () => {
+      try {
+        return Math.max(memory, Number(localStorage.getItem(bestKey)) || 0);
+      } catch {
+        return memory;
+      }
+    };
+    const keepBest = (n) => {
+      memory = n;
+      try {
+        localStorage.setItem(bestKey, String(n));
+      } catch {
+        /* privat / gesperrt: gilt dann nur bis zum Schliessen der App */
+      }
+    };
+
+    let s = null;
+    let input = newInput();
+    let running = false;
+    let raf = 0;
+    let last = 0;
+
+    function show(title, paragraphs, label) {
+      ui.title.textContent = title;
+      ui.text.replaceChildren(...paragraphs.map(([text, cls]) => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        if (cls) p.className = cls;
+        return p;
+      }));
+      ui.go.textContent = label;
+      ui.screen.hidden = false;
+      ui.go.focus();
+    }
+
+    function paint() {
+      game.draw(ctx, s, !!(motion && motion.matches));
+      const [left, right] = game.hud(s);
+      if (ui.left.textContent !== left) ui.left.textContent = left;
+      if (ui.right.textContent !== right) ui.right.textContent = right;
+    }
+
+    function frame(now) {
+      raf = 0;
+      if (!running) return;
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      game.step(s, dt, input);
+      paint();
+      if (s.done) finish();
+      else raf = requestAnimationFrame(frame);
+    }
+
+    function halt() {
+      running = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      input = newInput(); // losgelassene Tasten kommen ausserhalb nie an
+    }
+
+    function run() {
+      ui.screen.hidden = true;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+      ui.canvas.focus({ preventScroll: true });
+    }
+
+    function finish() {
+      halt();
+      const old = best();
+      const record = s.score > old;
+      if (record) keepBest(s.score);
+      const [title, text] = game.end(s);
+      show(title, [[text], [record ? `Neuer Rekord: ${s.score} $` : `${s.score} $ · Rekord ${old} $`, "game-keys"]], "Nochmal");
+    }
+
+    function pause() {
+      if (!running) return;
+      halt();
+      show("PAUSE", [[`${s.score} $ bisher`]], "Weiter");
+    }
+
+    function go() {
+      if (!s || s.done) {
+        s = game.fresh();
+        paint();
+      }
+      run();
+    }
+
+    // Spielfeld so gross wie möglich, ohne Verzerrung
+    function fit() {
+      const stage = ui.canvas.parentElement;
+      const scale = Math.min((stage.clientWidth - 4) / game.w, (stage.clientHeight - 4) / game.h);
+      if (scale <= 0) return;
+      ui.canvas.style.width = `${Math.floor(game.w * scale)}px`;
+      ui.canvas.style.height = `${Math.floor(game.h * scale)}px`;
+    }
+
+    function open() {
+      if (!dlg.open) dlg.showModal();
+      fit();
+      s = game.fresh();
+      paint();
+      const record = best();
+      show(game.name.toUpperCase(), [...game.intro.map((t) => [t]), ...game.keys.map((t) => [t, "game-keys"]), ...(record ? [[`Rekord ${record} $`, "game-keys"]] : [])], "Los geht's");
+    }
+
+    button.addEventListener("click", open);
+    ui.go.addEventListener("click", go);
+    ui.pause.addEventListener("click", pause);
+    ui.close.addEventListener("click", () => {
+      halt(); // sofort anhalten, das "close"-Ereignis kommt erst etwas später
+      dlg.close();
+    });
+    dlg.addEventListener("close", halt);
+
+    dlg.addEventListener("keydown", (e) => {
+      if (!running) return;
+      if (e.code === "KeyP") {
+        e.preventDefault();
+        return pause();
+      }
+      const k = KEYS[e.code];
+      if (!k || e.target.tagName === "BUTTON" && k === "jump") return;
+      e.preventDefault();
+      if (!e.repeat) {
+        if (k === "jump" || k === "up") input.jump = true;
+        if (k !== "jump") input.dir = k;
+      }
+      input.held[k] = true;
+    });
+    dlg.addEventListener("keyup", (e) => {
+      if (KEYS[e.code]) input.held[KEYS[e.code]] = false;
+    });
+
+    // Wischen auf dem Spielfeld: jede deutliche Bewegung setzt die Richtung, auch ohne loszulassen
+    let anchor = null;
+    ui.canvas.addEventListener("pointerdown", (e) => {
+      anchor = { x: e.clientX, y: e.clientY };
+      ui.canvas.setPointerCapture?.(e.pointerId);
+    });
+    ui.canvas.addEventListener("pointermove", (e) => {
+      if (!anchor) return;
+      const dx = e.clientX - anchor.x;
+      const dy = e.clientY - anchor.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+      input.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+      anchor = { x: e.clientX, y: e.clientY };
+    });
+    for (const type of ["pointerup", "pointercancel"]) ui.canvas.addEventListener(type, () => (anchor = null));
+
+    if (game.pad) {
+      // Lenken: linke oder rechte Hälfte, der Daumen darf hinüberrutschen
+      const steer = (e) => {
+        const r = ui.steer.getBoundingClientRect();
+        const right = e.clientX > r.left + r.width / 2;
+        input.held.left = !right;
+        input.held.right = right;
+      };
+      ui.steer.addEventListener("pointerdown", (e) => {
+        ui.steer.setPointerCapture?.(e.pointerId);
+        steer(e);
+      });
+      ui.steer.addEventListener("pointermove", (e) => (input.held.left || input.held.right) && steer(e));
+      ui.jump.addEventListener("pointerdown", (e) => {
+        ui.jump.setPointerCapture?.(e.pointerId);
+        input.jump = input.held.jump = true;
+      });
+      for (const type of ["pointerup", "pointercancel"]) {
+        ui.steer.addEventListener(type, () => (input.held.left = input.held.right = false));
+        ui.jump.addEventListener(type, () => (input.held.jump = false));
+      }
+    }
+
+    window.addEventListener("resize", () => dlg.open && fit());
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", () => document.hidden && pause());
+
+    return { open, state: () => s, running: () => running };
+  }
+
+  return { create, newInput };
+})();
+
+if (typeof module !== "undefined") module.exports = Arcade;

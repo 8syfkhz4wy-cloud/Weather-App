@@ -331,3 +331,85 @@ test("Schach: jede Stufe findet ein Matt in einem Zug und spielt nur erlaubte Z�
     }
   }
 });
+
+const Heist = require("../heist-game.js");
+const Jump = require("../jump-game.js");
+const { newInput } = require("../arcade.js");
+
+test("Neon Heist: jede Strasse ist erreichbar, keine Sackgassen", () => {
+  for (const map of Heist.MAPS) {
+    assert.equal(map.length, Heist.ROWS);
+    const d = Heist.distances(map, Heist.HOME.c, Heist.HOME.r);
+    map.forEach((row, r) => [...row].forEach((ch, c) => {
+      if (ch === "#") return;
+      assert.ok(Number.isFinite(d[r][c]), `Feld ${c}/${r} erreichbar`);
+      const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, y]) => map[r + y] && map[r + y][(c + x + Heist.COLS) % Heist.COLS] !== "#");
+      assert.ok(ways.length >= 2, `Feld ${c}/${r} ist keine Sackgasse`);
+    }));
+  }
+});
+
+test("Neon Heist: Beute, Fluchtauto ab 70 %, Maske und Verhaftung", () => {
+  const s = Heist.game.fresh();
+  const input = newInput();
+  const run = (sec) => { for (let t = 0; t < sec; t += 1 / 60) Heist.game.step(s, 1 / 60, input); };
+  s.wait = 0;
+  s.cops = [];
+  input.dir = "left";
+  run(0.5);
+  assert.ok(s.score > 0 && s.cash.size < s.total);
+  // zurück zum Auto, bevor genug Beute da ist: nichts passiert
+  input.dir = "right";
+  run(1);
+  assert.equal(s.level, 0);
+  for (const k of [...s.cash].slice(0, Math.ceil(s.total * 0.7))) s.cash.delete(k);
+  s.lives = 3;
+  Object.assign(s.me, { c: 6, r: 19, p: 0, d: "" });
+  run(0.4);
+  assert.equal(s.level, 1);
+  assert.equal(s.lives, 4, "ein Leben zurück");
+  // Polizist auf demselben Feld: mit Maske ausgeschaltet, ohne wird man erwischt
+  const cop = { c: 7, r: 19, d: "", p: 0, sleep: 0, col: "#fff" };
+  Object.assign(s, { wait: 0, cops: [cop], scare: 5 });
+  input.dir = "";
+  Heist.game.step(s, 1 / 60, input);
+  assert.ok(cop.sleep > 0 && s.lives === 4);
+  Object.assign(s, { scare: 0, cops: [{ ...cop, c: 7, r: 19, sleep: 0 }] });
+  Heist.game.step(s, 1 / 60, input);
+  assert.equal(s.lives, 3);
+});
+
+test("Neon Jump: alle drei Level sind schaffbar (einfacher Testspieler)", () => {
+  const s = Jump.game.fresh();
+  const input = newInput();
+  input.held.right = true;
+  while (!s.done && s.t < 200) {
+    const { p, m } = s;
+    const foot = p.y + 20;
+    const carried = (x) => Jump.solidAt(m, x, foot + 1) || m.planks.some((q) => Math.abs(q.y - foot) < 1 && x > q.x && x < q.x + q.w);
+    const jump = !carried(p.x + 12) || Jump.solidAt(m, p.x + 24, p.y + 10) || m.spikes.some((q) => q.x > p.x && q.x - p.x < 26)
+      || m.foes.some((f) => !f.dead && f.x > p.x && f.x - p.x < 38 && Math.abs(f.y - p.y) < 34);
+    if (p.ground && jump) input.jump = input.held.jump = true;
+    else if (p.vy > 0) input.held.jump = false;
+    Jump.game.step(s, 1 / 60, input);
+  }
+  assert.ok(s.won, `gescheitert in Level ${s.level + 1} bei Feld ${Math.floor(s.p.x / 16)}`);
+});
+
+test("Neon Jump: Abgrund kostet ein Leben, Kontrollpunkt gilt, nach dem letzten Leben ist Schluss", () => {
+  const s = Jump.game.fresh();
+  const input = newInput();
+  s.wait = 0;
+  const flag = s.m.flags[0];
+  s.p.x = flag.x + 1;
+  Jump.game.step(s, 1 / 60, input);
+  s.p.y = 400;
+  Jump.game.step(s, 1 / 60, input);
+  assert.equal(s.lives, 4);
+  assert.equal(s.p.x, flag.x);
+  s.lives = 1;
+  s.wait = 0;
+  s.p.y = 400;
+  Jump.game.step(s, 1 / 60, input);
+  assert.ok(s.done && !s.won);
+});

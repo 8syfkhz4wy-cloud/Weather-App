@@ -216,7 +216,7 @@ test("GTA 6 im Weihnachts-Look vom 12. bis 25. Dezember, danach wieder normal", 
     assert.equal(await page.locator("#gta-card").evaluate((c) => c.classList.contains("xmas")), xmas, day);
     assert.equal(await page.locator("#gta-art .ga-hat").count(), xmas ? 1 : 0, day);
     assert.match(await text(page, "#gta-kicker"), xmas ? /X-MAS EDITION/ : /TIPP DES TAGES/);
-    assert.match(await text(page, ".gta-play-txt small"), xmas ? /X-Mas-Edition/ : /^Mini-Game/);
+    assert.match(await text(page, ".gta-play-txt small"), xmas ? /X-Mas-Edition/ : /^Häng die Polizei ab$/);
     // Themen-Chip: Titel ohne Weihnachtszusatz, Bild bleibt weihnachtlich
     await page.click('#gta-cats [data-k="tipps"]');
     assert.match(await text(page, "#gta-kicker"), /TIPPS/);
@@ -455,6 +455,78 @@ test("Schach: Bauer umwandeln und mattsetzen, Sieg wird gezählt", async () => {
   assert.match(await text(page, "#chess-end-stats"), /^Siege 1 /);
   await page.click("#chess-again");
   assert.equal(await page.locator("#chess-resume").isVisible(), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Neon Heist: starten, steuern, Pause, Rekord", async () => {
+  const { ctx, page, errors } = await openApp();
+  const ui = (n) => `#heist-dialog [data-ui=${n}]`;
+  await page.click("#heist-play");
+  await page.click(ui("go"));
+  await page.evaluate(() => Object.assign(HeistGame.state(), { wait: 0, cops: [] }));
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction(() => HeistGame.state().score >= 30);
+  // Wischen nach rechts dreht um
+  const box = await page.locator(ui("canvas")).boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 110, box.y + 62);
+  await page.mouse.up();
+  await page.waitForFunction(() => HeistGame.state().me.d === "right");
+  await page.click(ui("pause"));
+  assert.equal(await text(page, ui("title")), "PAUSE");
+  assert.equal(await page.evaluate(() => HeistGame.running()), false);
+  await page.click(ui("go"));
+  // Verhaftung mit dem letzten Leben: Rekord wird gespeichert
+  await page.evaluate(() => {
+    const s = HeistGame.state();
+    s.lives = 1;
+    s.cops = [{ c: s.me.c, r: s.me.r, d: "", p: 0, sleep: 0, col: "#fff" }];
+  });
+  await page.waitForFunction(() => HeistGame.state().done);
+  assert.equal(await text(page, ui("title")), "ERWISCHT!");
+  assert.ok(await page.evaluate(() => Number(localStorage.getItem("heistBest"))) >= 30);
+  await page.click(ui("close"));
+  assert.equal(await page.locator("#heist-dialog").isVisible(), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Neon Jump: Daumen-Knöpfe und Tastatur, Pause beim Verlassen, Ziel", async () => {
+  const { ctx, page, errors } = await openApp();
+  const ui = (n) => `#jump-dialog [data-ui=${n}]`;
+  await page.click("#jump-play");
+  await page.click(ui("go"));
+  await page.evaluate(() => (JumpGame.state().wait = 0));
+  // rechte Hälfte des Lenkfelds gedrückt halten
+  const box = await page.locator(ui("steer")).boundingBox();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + 40);
+  await page.mouse.down();
+  await page.waitForFunction(() => JumpGame.state().p.x > 60);
+  await page.mouse.up();
+  await page.waitForFunction(() => JumpGame.state().p.vx === 0);
+  const jump = await page.locator(ui("jump")).boundingBox();
+  await page.mouse.move(jump.x + 20, jump.y + 20);
+  await page.mouse.down();
+  await page.waitForFunction(() => JumpGame.state().p.vy < 0);
+  await page.mouse.up();
+  await page.waitForFunction(() => JumpGame.state().p.ground);
+  // Fenster verlassen mit gedrückter Taste: Pause, danach klemmt nichts
+  await page.keyboard.down("ArrowRight");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  assert.equal(await text(page, ui("title")), "PAUSE");
+  await page.click(ui("go"));
+  await page.waitForFunction(() => JumpGame.state().p.vx === 0);
+  await page.keyboard.up("ArrowRight");
+  // letztes Level geschafft
+  await page.evaluate(() => {
+    const s = JumpGame.state();
+    s.level = 2;
+    s.p.x = s.m.goal + 1;
+  });
+  await page.waitForFunction(() => JumpGame.state().won);
+  assert.equal(await text(page, ui("title")), "ENTKOMMEN!");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
