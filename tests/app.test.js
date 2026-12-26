@@ -531,6 +531,40 @@ test("Neon Jump: Daumen-Knöpfe und Tastatur, Pause beim Verlassen, Ziel", async
   await ctx.close();
 });
 
+test("Neon Blocks: Knöpfe, Wischen, Tippen, Tastatur, Rekord auch beim Schliessen", async () => {
+  const { ctx, page, errors } = await openApp();
+  const ui = (n) => `#blocks-dialog [data-ui=${n}]`;
+  const piece = () => page.evaluate(() => ({ ...BlocksGame.state().p }));
+  await page.click("#blocks-play");
+  await page.click(ui("go"));
+  await page.evaluate(() => Object.assign(BlocksGame.state(), { wait: 0, p: { k: 2, rot: 0, x: 4, y: 3 } }));
+  await page.click("#blocks-dialog [data-key=left]");
+  await page.waitForFunction(() => BlocksGame.state().p.x === 3);
+  await page.click("#blocks-dialog [data-key=up]");
+  await page.waitForFunction(() => BlocksGame.state().p.rot === 1);
+  // Wischen schiebt je Fingerbreite ein Feld, Tippen dreht
+  const box = await page.locator(ui("canvas")).boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 60 + 50, box.y + 60);
+  await page.mouse.up();
+  await page.waitForFunction(() => BlocksGame.state().p.x === 5);
+  assert.equal((await piece()).rot, 1);
+  await page.mouse.click(box.x + 60, box.y + 60);
+  await page.waitForFunction(() => BlocksGame.state().p.rot === 2);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => BlocksGame.state().score > 5);
+  await page.keyboard.press("p");
+  assert.equal(await text(page, ui("title")), "PAUSE");
+  await page.click(ui("go"));
+  await page.evaluate(() => (BlocksGame.state().score = 777));
+  await page.click(ui("close"));
+  assert.ok(await page.evaluate(() => Number(localStorage.getItem("blocksBest"))) >= 777);
+  assert.match(await text(page, "#blocks-play .gta-play-best"), /77\d \$/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Warnungen: gleich wie das Push-Skript (scripts/warnungen.py)", async () => {
   const data = weather({ storm: true, hail: true, gust: 95, snow: 1 });
   const { ctx, page, errors } = await openApp({ net: { weather: { storm: true, hail: true, gust: 95, snow: 1 } } });
@@ -569,6 +603,51 @@ test("Ortssuche: Enter sucht bzw. wählt den ersten Treffer, Dialog bleibt bis d
   assert.match(await text(page, "#saved-list"), /Zürich/);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test("Ortswahl während einer laufenden Ortung bleibt bestehen", async () => {
+  const { ctx, page, errors } = await openApp();
+  await page.evaluate(() => {
+    navigator.geolocation.getCurrentPosition = (ok) => (window.gpsReply = () => ok({ coords: { latitude: 46.2, longitude: 6.1 } }));
+  });
+  await page.click("#btn-locate");
+  await page.click("#btn-search");
+  await page.fill("#search-input", "Zürich");
+  await page.locator("#search-results li:not(.empty) .grow").first().click();
+  await page.waitForFunction(() => document.querySelector("#place").textContent === "Zürich");
+  await page.evaluate(() => window.gpsReply());
+  await page.waitForTimeout(400);
+  assert.equal(await text(page, "#place"), "Zürich");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("followGps"))), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Layout: Kopf, Reiter, Wettergruppen und Warnungen passen auf kleine und grosse iPhones", async () => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const { ctx, page, errors } = await openApp({ viewport, net: { weather: { storm: true, hail: true, gust: 95 } } });
+    for (const tab of ["wetter", "warn"]) {
+      await page.click(`.tabbar [data-tab=${tab}]`);
+      const wide = await page.evaluate(() =>
+        [...document.querySelectorAll(".topbar *, .wxg, .wxg summary > *, .warn-banner *, .warn-list *, .thresholds td")]
+          .filter((n) => !n.closest("svg") && n.getClientRects().length)
+          .filter((n) => n.getBoundingClientRect().right > innerWidth - 8 || n.getBoundingClientRect().left < 8)
+          .map((n) => `${n.tagName}.${n.className}`));
+      assert.deepEqual(wide, [], `${viewport.width} ${tab}`);
+    }
+    for (const name of ["Allschwil", "Binningen"]) {
+      const fits = await page.evaluate((n) => {
+        setPlaceName(n);
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector("#place"));
+        return text.getBoundingClientRect().width <= document.querySelector("#place").clientWidth - 6;
+      }, name);
+      assert.ok(fits, `${name} abgeschnitten bei ${viewport.width}`);
+    }
+    assert.ok(await page.$eval(".tabbar", (n) => n.scrollWidth <= n.clientWidth + 1), "Reiter abgeschnitten");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
 });
 
 test("Ortswechsel: neuer Ort zeigt alle Werte, auch nach einem Ausfall und mehrmals hintereinander", async () => {

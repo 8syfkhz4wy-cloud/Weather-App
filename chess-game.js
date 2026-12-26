@@ -456,7 +456,9 @@ const ChessGame = (() => {
   const myTurn = () => !!g && !g.over && g.s.turn === g.me;
 
   function play(m) {
+    const taken = !!m.cap;
     apply(m);
+    if (!g.over && typeof Arcade !== "undefined") Arcade.sfx(taken ? "clear" : "drop");
     saveGame();
     render(m);
     if (g.over) finish();
@@ -496,6 +498,7 @@ const ChessGame = (() => {
       wiederholung: "Dreimal die gleiche Stellung.",
       "50zuege": "50 Züge ohne Bauernzug und ohne Schlagen.",
     };
+    if (typeof Arcade !== "undefined") Arcade.sfx(won ? "win" : lost ? "lose" : "power");
     ui.endTitle.textContent = won ? "MISSION ERFÜLLT" : lost ? "ERWISCHT!" : "REMIS";
     ui.endText.textContent = won ? `Schachmatt! ${RIVALS[g.level].name} besiegt in ${Math.ceil(g.moves.length / 2)} Zügen.`
       : lost ? `Schachmatt – ${RIVALS[g.level].name} hat deinen König gestellt.` : why[g.over];

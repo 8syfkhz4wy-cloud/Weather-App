@@ -1,5 +1,5 @@
 // Offline-Unterstützung: App-Dateien und Psalmen werden zwischengespeichert.
-const CACHE = "wetter-psalm-v50";
+const CACHE = "wetter-psalm-v51";
 const ASSETS = [
   "./",
   "index.html",
@@ -14,6 +14,7 @@ const ASSETS = [
   "arcade.js",
   "heist-game.js",
   "jump-game.js",
+  "blocks-game.js",
   "advent.js",
   "silvester.js",
   "sound.js",
@@ -45,16 +46,19 @@ self.addEventListener("fetch", (event) => {
 
   // Netzwerk zuerst (für Updates), bei Offline aus dem Cache. "no-cache" fragt den Server
   // jedes Mal, ob es eine neuere Version gibt (sonst bis zu 10 Minuten alte Dateien).
-  event.respondWith(
-    fetch(event.request, { cache: "no-cache" })
-      .then((res) => {
-        // Fehlerseiten (z. B. 404) nicht speichern, sonst ersetzen sie offline die letzte gute Version
-        if (res.ok) {
-          const copy = res.clone();
-          event.waitUntil(caches.open(CACHE).then((c) => c.put(event.request, copy)));
-        }
-        return res;
-      })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || Response.error()))
-  );
+  // Kommt bei schlechtem Empfang 5 Sekunden lang keine Antwort, startet die App aus dem Cache.
+  const cached = () => caches.match(event.request, { ignoreSearch: true });
+  const network = fetch(event.request, { cache: "no-cache" })
+    .then((res) => {
+      // Fehlerseiten (z. B. 404) nicht speichern, sonst ersetzen sie offline die letzte gute Version
+      if (res.ok) {
+        const copy = res.clone();
+        event.waitUntil(caches.open(CACHE).then((c) => c.put(event.request, copy)));
+      }
+      return res;
+    })
+    .catch(() => cached().then((hit) => hit || Response.error()));
+  const slow = new Promise((resolve) => setTimeout(resolve, 5000)).then(cached).then((hit) => hit || network);
+  event.waitUntil(network);
+  event.respondWith(Promise.race([network, slow]));
 });

@@ -6,6 +6,7 @@
 // (Tarnung) flüchten die Polizisten kurz und lassen sich ausschalten. Mit jedem Coup kommt eine
 // Streife dazu (höchstens vier) und ein Leben zurück. Dialog, Steuerung und Rekord: arcade.js
 const HeistGame = (() => {
+  const sound = (name) => typeof Arcade !== "undefined" && Arcade.sfx(name);
   const LIVES = 5;
   const QUOTA = 0.7; // Anteil der Beute, ab dem das Fluchtauto bereitsteht
   const T = 14;
@@ -115,15 +116,18 @@ const HeistGame = (() => {
     const before = ready(s);
     if (s.cash.delete(k)) {
       s.score += 10;
+      sound("coin");
       if (!before && ready(s)) float(s, "AUTO BEREIT!", { x: 7, y: 10 }, "#5affc8");
     }
     if (s.masks.delete(k)) {
       s.score += 50;
+      sound("power");
       s.scare = Math.max(4.5, 8 - s.level * 0.5);
       s.chain = 0;
     }
     if (ready(s) && e.c === HOME.c && e.r === HOME.r) {
       s.score += s.cash.size ? 300 : 800; // alles geholt: Bonus
+      sound("win");
       s.level++;
       s.lives = Math.min(LIVES, s.lives + 1);
       loadLevel(s);
@@ -183,13 +187,17 @@ const HeistGame = (() => {
       if (s.scare > 0) {
         s.chain++;
         s.score += 200 * s.chain;
+        sound("clear");
         float(s, `+${200 * s.chain}`, b);
         Object.assign(cop, { c: DEPOT.c, r: DEPOT.r, d: "", p: 0, sleep: 4 });
         continue;
       }
       s.lives--;
       if (s.lives <= 0) s.done = true;
-      else line(s, "ERWISCHT!");
+      else {
+        sound("hit");
+        line(s, "ERWISCHT!");
+      }
       return;
     }
   }

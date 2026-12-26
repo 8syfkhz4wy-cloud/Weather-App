@@ -61,12 +61,12 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/><path d="M12 3v4M16 10l4-1M15 15l2 4M9 15l-2 4M8 10 4 9"/></svg>FCB
       </button>
       <button data-tab="warn">
-        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>Warnungen<span id="warn-badge" class="badge" hidden></span>
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg><span>Warn<span class="tab-rest">ungen</span></span><span id="warn-badge" class="badge" hidden></span>
       </button>
     </nav>
   </header>
 
-  <p id="status" class="status" hidden></p>
+  <p id="status" class="status" role="status" hidden></p>
 
   <main>
     <!-- ===== Wetter ===== -->
@@ -153,7 +153,7 @@
       </div>
 
       <details class="wxg panel wxg-solo" data-k="verlauf" id="verlauf">
-        <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-heat"/></svg></span><span class="wxg-t">Verlauf 24 Std</span><span class="wxg-v" id="sum-verlauf"></span></summary>
+        <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-heat"/></svg></span><span class="wxg-t">24 Stunden</span><span class="wxg-v" id="sum-verlauf"></span></summary>
         <div class="panel-head">
           <div class="seg" id="chart-seg">
             <button data-m="temp" class="on">Temp</button>
@@ -204,7 +204,12 @@
         </button>
         <button class="gta-play jump-play" id="jump-play" type="button">
           <span class="gta-play-ico" aria-hidden="true">🚁</span>
-          <span class="gta-play-txt"><b>NEON JUMP</b><small>Jump and Run zum Heli</small></span>
+          <span class="gta-play-txt"><b>NEON JUMP</b><small>Spring zum Heli</small></span>
+          <span class="gta-play-go">Spielen ›</span>
+        </button>
+        <button class="gta-play blocks-play" id="blocks-play" type="button">
+          <span class="gta-play-ico" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="gta-play-txt"><b>NEON BLOCKS</b><small>Stapel volle Reihen</small></span>
           <span class="gta-play-go">Spielen ›</span>
         </button>
         </div>
@@ -269,7 +274,7 @@
           <span class="tag">PSALM DES TAGES</span>
           <div class="seg">
             <button id="font-down" aria-label="Schrift kleiner">A−</button>
-            <button id="font-up" aria-label="Schrift größer">A+</button>
+            <button id="font-up" aria-label="Schrift grösser">A+</button>
           </div>
         </div>
         <div id="psalm-date" class="psalm-date mono"></div>
@@ -421,7 +426,7 @@
       <div class="panel">
         <div class="panel-head"><span class="tag">SCHWELLENWERTE</span></div>
         <table class="thresholds mono">
-          <tr><td><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-wind"/></svg> Wind / Sturm</td><td>Böen ≥ 60 / 75 / 120 km/h</td></tr>
+          <tr><td><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-wind"/></svg> Wind / Sturm</td><td>Böen ≥ 50 / 90 km/h</td></tr>
           <tr><td><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-storm"/></svg> Gewitter</td><td>Vorhersage, Hagel höher</td></tr>
           <tr><td><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-heat"/></svg> Hitze</td><td>≥ 30 °C / 35 °C</td></tr>
           <tr><td><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-cold"/></svg> Kälte</td><td>≤ −10 °C / −15 °C</td></tr>
@@ -467,6 +472,7 @@
     <div class="game-head">
       <span class="game-stars mono" id="game-stars" aria-label="Fahndungsstufe">★☆☆☆☆</span>
       <span class="game-dist mono" id="game-dist">0 m</span>
+      <button class="game-close" id="game-pause" type="button" aria-label="Pause">❚❚</button>
       <button class="game-close" id="game-close" type="button" aria-label="Spiel schliessen">✕</button>
     </div>
     <div class="game-heatbar" aria-hidden="true"><span>POLIZEI</span><i><b id="game-heat"></b></i><em id="game-best" class="mono">Rekord 0 m</em></div>
@@ -536,11 +542,12 @@
   <script src="fcb-live.js"></script>
   <script src="dani-chat.js"></script>
   <script src="gta-art.js"></script>
+  <script src="arcade.js"></script>
   <script src="gta-game.js"></script>
   <script src="chess-game.js"></script>
-  <script src="arcade.js"></script>
   <script src="heist-game.js"></script>
   <script src="jump-game.js"></script>
+  <script src="blocks-game.js"></script>
   <script src="advent.js"></script>
   <script src="silvester.js"></script>
   <script src="app.js"></script>

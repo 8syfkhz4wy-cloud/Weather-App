@@ -543,7 +543,7 @@ const POLLEN = {
   alder_pollen: "Erle",
   birch_pollen: "Birke",
   grass_pollen: "Gräser",
-  mugwort_pollen: "Beifuß",
+  mugwort_pollen: "Beifuss",
   olive_pollen: "Olive",
   ragweed_pollen: "Ambrosia",
 };
@@ -668,7 +668,7 @@ function computeWarnings(w) {
   const wet = (i) => (h.rain[i] || 0) + (h.showers[i] || 0) + (h.snowfall[i] || 0) > 0;
   const freezing = first((i) => [56, 57, 66, 67].includes(h.weather_code[i]));
   if (freezing) {
-    add("wi-ice", "Glatteis", true, freezing, "Gefrierender Regen – Straßen können spiegelglatt werden.");
+    add("wi-ice", "Glatteis", true, freezing, "Gefrierender Regen – Strassen können spiegelglatt werden.");
   } else {
     add("wi-ice", "Glättegefahr", false,
       // Niederschlag um den Gefrierpunkt oder Nässe der letzten 3 Stunden, die bei Frost überfriert
@@ -727,7 +727,7 @@ function renderWarnings(place, w) {
   banner.hidden = false;
   banner.className = `warn-banner${severe ? " danger" : ""}`;
   banner.replaceChildren(html("span", "ico", wiSvg(list[0].icon)));
-  const g = el("span", "grow", list.length === 1 ? list[0].label : `${list.length} Wetterwarnungen`);
+  const g = el("span", "grow", list.length === 1 ? list[0].label : `${list.length} Warnungen`);
   g.append(el("small", null, list.length === 1 ? whenText(list[0].when) : list.map((x) => x.label).join(" · ")));
   // Höchste Stufe aller Warnungen als Sterne
   const top = list.map(warnStars).sort((a, b) => b.dataset.n - a.dataset.n)[0];
@@ -740,7 +740,7 @@ function renderWarnings(place, w) {
       const li = el("li");
       const body = el("div");
       const b = el("b", null, x.label);
-      b.append(el("span", `lv ${x.severe ? "lv2" : "lv1"}`, x.severe ? "UNWETTER" : "WARNUNG"));
+      b.append(" ", el("span", `lv ${x.severe ? "lv2" : "lv1"}`, x.severe ? "UNWETTER" : "WARNUNG"));
       body.append(b, warnStars(x), el("small", null, `${whenText(x.when)} · ${x.text}`));
       li.append(html("span", "ico", wiSvg(x.icon)), body);
       return li;
@@ -899,7 +899,7 @@ function renderNowcast(w) {
     ...slots.map((s, k) => {
       const b = el("div", "b");
       const bar = el("i");
-      bar.style.height = `${(s.v / max) * 100}%`;
+      bar.style.height = `calc((100% - 16px) * ${(s.v / max).toFixed(3)})`; // 16 px für die Uhrzeit darunter
       b.append(bar, el("span", null, k % 2 === 0 ? s.t : ""));
       return b;
     })
@@ -1174,13 +1174,13 @@ function renderTiles(w, air) {
     const km = visM / 1000;
     const kmText = km >= 10 ? round(km) : km.toFixed(1);
     vis.append(html("div", "tile-big", `${km < 1 ? round(km * 1000) : kmText}<small> ${km < 1 ? "m" : "km"}</small>`));
-    vis.append(el("div", "tile-sub", km >= 20 ? "Sehr gute Fernsicht" : km >= 10 ? "Gute Sicht" : km >= 4 ? "Mäßige Sicht (Dunst)" : km >= 1 ? "Schlechte Sicht (Dunst)" : "Nebel – sehr schlechte Sicht"));
+    vis.append(el("div", "tile-sub", km >= 20 ? "Sehr gute Fernsicht" : km >= 10 ? "Gute Sicht" : km >= 4 ? "Mässige Sicht (Dunst)" : km >= 1 ? "Schlechte Sicht (Dunst)" : "Nebel – sehr schlechte Sicht"));
     put("feuchte", vis);
   }
 
   // UV
   const uvT = tile("UV-INDEX");
-  const uvLabel = (v) => (v < 3 ? "Niedrig" : v < 6 ? "Mäßig" : v < 8 ? "Hoch" : v < 11 ? "Sehr hoch" : "Extrem");
+  const uvLabel = (v) => (v < 3 ? "Niedrig" : v < 6 ? "Mässig" : v < 8 ? "Hoch" : v < 11 ? "Sehr hoch" : "Extrem");
   const uvNow = Math.max(0, nowValue(w, "uv_index") ?? 0);
   const uvMax = d.uv_index_max[0] ?? 0;
   uvT.append(html("div", "tile-big", `${uvNow.toFixed(1)}<small> jetzt</small>`));
@@ -1208,7 +1208,7 @@ function renderTiles(w, air) {
   if (air && air.current) {
     const a = air.current;
     const aqi = aqiNow ?? 0;
-    const levels = [[20, "Gut", 1], [40, "Ziemlich gut", 1], [60, "Mäßig", 2], [80, "Schlecht", 3], [100, "Sehr schlecht", 4], [Infinity, "Extrem schlecht", 4]];
+    const levels = [[20, "Gut", 1], [40, "Ziemlich gut", 1], [60, "Mässig", 2], [80, "Schlecht", 3], [100, "Sehr schlecht", 4], [Infinity, "Extrem schlecht", 4]];
     const [, aqiText, aqiLvl] = levels.find(([l]) => aqi < l);
     const aq = tile("LUFTQUALITÄT", "wide");
     aq.append(html("div", "tile-big", `${round(aqi)} <small class="lvl-${aqiLvl}">${aqiText}</small>`));
@@ -1228,7 +1228,7 @@ function renderTiles(w, air) {
       const level = (k, v) => {
         if (v < 1) return ["keine", 0];
         const [m, s, vs] = limits[k];
-        return v < m ? ["schwach", 1] : v < s ? ["mäßig", 2] : v < vs ? ["stark", 3] : ["sehr stark", 4];
+        return v < m ? ["schwach", 1] : v < s ? ["mässig", 2] : v < vs ? ["stark", 3] : ["sehr stark", 4];
       };
       const active = pollen.filter(([k]) => a[k] >= 1);
       const rows = active.map(([k, name]) => {
@@ -1270,9 +1270,21 @@ function renderSilvester(w) {
   Silvester.setWeather(`${round(temp)}°, ${text}`);
 }
 
+// Ortsname im Kopf: lange Namen kleiner schreiben statt abschneiden
+function setPlaceName(name) {
+  const node = $("#place");
+  if (name !== undefined) node.textContent = name;
+  node.style.fontSize = "";
+  const text = document.createRange();
+  text.selectNodeContents(node);
+  // Breite des Textes selbst messen: scrollWidth zählt den rechten Innenabstand (6 px) nicht mit
+  const tooWide = () => text.getBoundingClientRect().width > node.clientWidth - 6;
+  for (let size = 22; size > 13 && node.clientWidth && tooWide(); ) node.style.fontSize = `${--size}px`;
+}
+
 function renderAll() {
   const { place, w, air } = state;
-  $("#place").textContent = place.name;
+  setPlaceName(place.name);
   $("#place").classList.toggle("gps", Boolean(place.gps));
   if (!w) return;
   renderHero(w);
@@ -1284,6 +1296,7 @@ function renderAll() {
   renderTiles(w, air);
   renderSilvester(w);
   radar.center?.(place);
+  setPlaceName(); // erst jetzt steht fest, wie viel Platz Temperatur und Sterne brauchen
   intro.ready();
 }
 
@@ -1321,11 +1334,13 @@ async function showPlace(place) {
   const prev = state.place;
   state.place = place;
   store("place", place);
-  $("#place").textContent = place.name;
+  setPlaceName(place.name);
 
   const cacheKey = placeKey(place);
   state.loading = cacheKey;
   const cached = store(cacheKey);
+  // Alter der Daten gehört zum Ort: sonst gälten Daten des neuen Orts als eben geladen
+  if (!prev || placeKey(prev) !== cacheKey) state.fetchedAt = (cached && cached.t) || 0;
   if (cached && cached.w) {
     Object.assign(state, { w: cached.w, air: cached.air });
     renderAll();
@@ -1382,6 +1397,7 @@ async function reverseGeocode(lat, lon) {
 // Standort folgen: Die App zeigt das Wetter am aktuellen Standort, bis ein Ort
 // über die Suche gewählt wird. Der Standort-Knopf schaltet das Folgen wieder ein.
 const followsGps = () => store("followGps") !== false;
+let placeChoice = 0; // zählt von Hand gewählte Orte: eine noch laufende Ortung darf sie nicht überschreiben
 
 function locate(silent = false) {
   if (!navigator.geolocation) {
@@ -1391,9 +1407,11 @@ function locate(silent = false) {
   }
   if (!silent) showStatus("Standort wird ermittelt …");
   $("#btn-locate").classList.add("busy");
+  const choice = placeChoice;
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
       $("#btn-locate").classList.remove("busy");
+      if (choice !== placeChoice) return; // inzwischen einen Ort gewählt
       store("followGps", true);
       const lat = +pos.coords.latitude.toFixed(3);
       const lon = +pos.coords.longitude.toFixed(3);
@@ -1407,10 +1425,12 @@ function locate(silent = false) {
       // Nur GPS-Zittern (unter etwa 500 m): beim bisherigen Punkt bleiben, damit die geladenen Daten stehen bleiben
       const at = moved ? { lat, lon } : { lat: cur.lat, lon: cur.lon };
       const name = moved || cur.name === "Mein Standort" ? await reverseGeocode(at.lat, at.lon) : cur.name;
+      if (choice !== placeChoice) return;
       showPlace({ name, region: "Aktueller Standort", ...at, gps: true });
     },
     (err) => {
       $("#btn-locate").classList.remove("busy");
+      if (choice !== placeChoice) return;
       if (!silent) {
         showStatus(
           err.code === 1
@@ -2084,6 +2104,7 @@ function placeRow(place, onRemove) {
   });
   li.addEventListener("click", () => {
     if (!place.gps) savePlace(place);
+    placeChoice++;
     store("followGps", false); // bewusst gewählter Ort bleibt, bis der Standort-Knopf getippt wird
     $("#search-dialog").close();
     showPlace(place);
@@ -2238,10 +2259,14 @@ showIntro();
 $$(".tabbar button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 $$("#chart-seg button").forEach((b) => {
   b.classList.toggle("on", b.dataset.m === state.chart);
+  b.setAttribute("aria-pressed", String(b.dataset.m === state.chart));
   b.addEventListener("click", () => {
     state.chart = b.dataset.m;
     store("chartMetric", state.chart);
-    $$("#chart-seg button").forEach((x) => x.classList.toggle("on", x === b));
+    $$("#chart-seg button").forEach((x) => {
+      x.classList.toggle("on", x === b);
+      x.setAttribute("aria-pressed", String(x === b));
+    });
     renderChart();
   });
 });
@@ -2293,12 +2318,16 @@ $("#search-input").addEventListener("keydown", (e) => {
 let resizeTimer;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(renderChart, 150);
+  resizeTimer = setTimeout(() => {
+    setPlaceName();
+    renderChart();
+  }, 150);
 });
 
-loadPsalms().catch(() => {
+const startPsalms = () => loadPsalms().catch(() => {
   $("#psalm-ref").textContent = "Psalm konnte nicht geladen werden";
 });
+startPsalms();
 loadAlerts().catch(() => {});
 // News, GTA-Tipp und FCB-Daten: werden auf dem Server alle paar Stunden neu erstellt
 let feedsAt = 0;
@@ -2358,6 +2387,7 @@ setInterval(() => {
 // Kurze Sperrzeiten verhindern nur doppelte Abrufe direkt hintereinander.
 function resume() {
   if (document.visibilityState !== "visible") return;
+  if (!psalm.data) startPsalms(); // beim Start kein Netz: jetzt nachholen
   checkNewDay();
   liveTick();
   if (Date.now() - feedsAt > 2 * 60 * 1000) loadFeeds();

@@ -413,3 +413,84 @@ test("Neon Jump: Abgrund kostet ein Leben, Kontrollpunkt gilt, nach dem letzten 
   Jump.game.step(s, 1 / 60, input);
   assert.ok(s.done && !s.won);
 });
+
+const Blocks = require("../blocks-game.js");
+
+test("Neon Blocks: ein einfacher Testspieler räumt viele Reihen, ohne ein Leben zu verlieren", () => {
+  const s = Blocks.game.fresh();
+  const input = newInput();
+  s.wait = 0;
+  // Bewertung wie ein Anfänger mit Übersicht: tief ablegen, keine Löcher, Reihen füllen
+  const rate = (p) => {
+    const b = s.board.map((r) => [...r]);
+    for (const [x, y] of Blocks.cellsOf(p)) if (y >= 0) b[y][x] = 1;
+    const left = b.filter((r) => !r.every(Boolean));
+    let holes = 0;
+    const tall = Array.from({ length: Blocks.COLS }, (_, x) => {
+      const top = left.findIndex((r) => r[x]);
+      if (top < 0) return 0;
+      for (let y = top; y < left.length; y++) if (!left[y][x]) holes++;
+      return left.length - top;
+    });
+    const bumps = tall.slice(1).reduce((n, h, i) => n + Math.abs(h - tall[i]), 0);
+    return (Blocks.ROWS - left.length) * 0.76 - tall.reduce((a, h) => a + h, 0) * 0.51 - holes * 0.36 - bumps * 0.18;
+  };
+  for (let n = 0; n < 160 && !s.done; n++) {
+    let best = null;
+    for (let rot = 0; rot < 4; rot++) for (let x = -2; x < Blocks.COLS; x++) {
+      const p = { ...s.p, rot, x };
+      if (!Blocks.fits(s, p)) continue;
+      while (Blocks.fits(s, { ...p, y: p.y + 1 })) p.y++;
+      const v = rate(p);
+      if (!best || v > best.v) best = { v, rot, x };
+    }
+    for (let i = 0; i < best.rot; i++) input.presses.push("up");
+    Blocks.game.step(s, 1 / 60, input);
+    for (let i = 0; i < Math.abs(best.x - s.p.x); i++) input.presses.push(best.x < s.p.x ? "left" : "right");
+    input.presses.push("jump");
+    Blocks.game.step(s, 1 / 60, input);
+    while (s.flash) Blocks.game.step(s, 1 / 60, input);
+  }
+  assert.ok(s.lines >= 40, `nur ${s.lines} Reihen`);
+  assert.equal(s.lives, 3);
+  assert.ok(s.score > 4000);
+});
+
+test("Neon Blocks: Reihe räumen, Wand, gedrückte Taste, Überlauf und Ende", () => {
+  const s = Blocks.game.fresh();
+  const input = newInput();
+  const run = (sec) => { for (let t = 0; t < sec; t += 1 / 60) Blocks.game.step(s, 1 / 60, input); };
+  s.wait = 0;
+  // liegende Vierer-Kiste füllt die letzte Lücke
+  s.board[19] = [1, 1, 1, 0, 0, 0, 0, 1, 1, 1];
+  s.p = { k: 0, rot: 0, x: 3, y: 0 };
+  input.presses.push("jump");
+  run(0.4);
+  assert.equal(s.lines, 1);
+  assert.ok(s.score >= 100 && s.board[19].every((v) => !v));
+  // an der Wand ist Schluss
+  s.p = { k: 1, rot: 0, x: 4, y: 0 };
+  input.held.left = true;
+  run(0.8);
+  input.held.left = false;
+  assert.equal(s.p.x, 0);
+  // Drehen an der Wand rückt die Kiste ins Feld
+  s.p = { k: 0, rot: 1, x: -2, y: 5 };
+  assert.ok(Blocks.fits(s, s.p));
+  input.presses.push("up");
+  run(1 / 60);
+  assert.equal(s.p.rot, 2);
+  assert.ok(Blocks.cellsOf(s.p).every(([x]) => x >= 0));
+  // Überlauf: ein Leben weg und oben Platz, beim letzten ist Schluss
+  const fill = () => { s.board = s.board.map((_, y) => Array(10).fill(0).map((_, x) => (x !== y % 10 ? 1 : 0))); };
+  for (const lives of [2, 1, 0]) {
+    fill();
+    s.wait = 0;
+    s.p = { k: 1, rot: 0, x: 4, y: -2 };
+    input.presses.push("jump");
+    run(0.1);
+    assert.equal(s.lives, lives);
+    if (lives) assert.ok(s.board[0].every((v) => !v));
+  }
+  assert.ok(s.done);
+});

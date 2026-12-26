@@ -1,5 +1,22 @@
 # Versionen
 
+## v3.11.0
+
+- **Neon Blocks:** das fünfte Mini-Game – fallende Neon-Kisten stapeln und volle Reihen verladen; schieben durch Wischen, drehen durch Tippen, oder mit den Knöpfen
+- **Alle Spiele optimiert:** Töne in jedem Spiel (aus mit dem Lautsprecher-Knopf), der Rekord steht auf der Kachel und zählt auch, wenn man mitten im Spiel schliesst; Neon Escape hat einen Pause-Knopf und lässt sich auch neben dem Spielfeld lenken
+- **Alles passt aufs iPhone:** Ortsname, alle fünf Reiter samt Warnzahl und die Wettergruppen sind ohne Abschneiden sichtbar – auch auf dem iPhone SE; im Querformat braucht der Kopf nur noch eine Zeile
+- **Gewählter Ort bleibt:** eine noch laufende Standortbestimmung überschreibt den von Hand gewählten Ort nicht mehr
+- **Schneller Start bei schlechtem Empfang:** antwortet das Netz 5 Sekunden lang nicht, startet die App aus dem Speicher
+- **Spiele:** grössere Daumen-Knöpfe in Neon Jump, besser erkennbare Münzen, und in Neon Heist geht das Wischen auch neben dem Spielfeld
+
+Behoben:
+
+- Regenbalken der nächsten 2 Stunden standen nicht auf einer Linie, und hohe Balken wurden gestaucht
+- Bei mehreren Warnungen überdeckte der Text die Sterne
+- Schwellenwerte: beim Wind stand 60 km/h, gewarnt wird schon ab 50 km/h
+- Psalm wird nachgeladen, wenn beim Start kein Netz da war
+- Schweizer Schreibweise mit «ss» in Wetter und Warnungen
+
 ## v3.10.0
 
 - **Neon Heist:** das dritte Mini-Game – Geldbündel in drei Stadtvierteln einsammeln, der Polizei ausweichen und ab 70 % der Beute mit dem Fluchtauto verschwinden; steuern durch Wischen

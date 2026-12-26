@@ -119,7 +119,7 @@ def find_warnings(forecast):
     freezing = first(lambda i: h["weather_code"][i] in (56, 57, 66, 67))
     if freezing:
         add("eis", (2, "Glatteis"), freezing,
-            "Gefrierender Regen – Straßen und Gehwege können spiegelglatt werden.", ["ice_cube"], 4)
+            "Gefrierender Regen – Strassen und Gehwege können spiegelglatt werden.", ["ice_cube"], 4)
     else:
         def wet(i):
             return (h["rain"][i] or 0) + (h["showers"][i] or 0) + (h["snowfall"][i] or 0) > 0
@@ -128,7 +128,7 @@ def find_warnings(forecast):
         icy = first(lambda i: (h["temperature_2m"][i] <= 1 and wet(i))
                     or (h["temperature_2m"][i] <= 0 and any(wet(j) for j in range(max(0, i - 3), i))))
         add("eis", (1, "Glättegefahr"), icy,
-            "Nässe oder Schnee bei Temperaturen um den Gefrierpunkt – Vorsicht auf Straßen und Wegen.",
+            "Nässe oder Schnee bei Temperaturen um den Gefrierpunkt – Vorsicht auf Strassen und Wegen.",
             ["ice_cube"], 3)
 
     return warnings
@@ -179,7 +179,7 @@ def main(places_file, state_file, test=False):
             failed = True
             continue
         for w in warnings:
-            # Gleiche Warnung am gleichen Tag nur einmal, außer sie wird schlimmer
+            # Gleiche Warnung am gleichen Tag nur einmal, ausser sie wird schlimmer
             key = f"{place['topic']}|{w['kind']}|{w['when'][:10]}"
             if state.get(key, {}).get("level", 0) >= w["level"]:
                 continue

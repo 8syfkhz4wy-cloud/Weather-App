@@ -51,7 +51,10 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   Bonus); Masken tarnen kurz.
 - **Mini-Game «Neon Jump»** (`jump-game.js`): Jump and Run mit drei Leveln, Kontrollpunkten und fünf
   Leben. Daumen-Knöpfe auf dem iPhone, Tastatur am Computer. Dialog, Steuerung, Pause und Rekord
-  teilen sich Heist und Jump in `arcade.js`.
+  teilen sich Heist, Jump und Blocks in `arcade.js`, von dort kommen auch die Töne aller Spiele
+  (der Lautsprecher-Knopf oben schaltet sie aus).
+- **Mini-Game «Neon Blocks»** (`blocks-game.js`): fallende Kisten stapeln, volle Reihen bringen Geld.
+  Wischen schiebt, Tippen dreht, dazu Knöpfe; drei Leben, alle zehn Reihen etwas schneller.
 - **Start-Sound** (`sound.js`): beim Öffnen 2 Sekunden technoider Sound, mit der Web-Audio-API
   erzeugt. Blockiert der Browser Ton ohne Berührung (iPhone), kommt er beim ersten Antippen in den
   ersten 30 Sekunden; der Lautsprecher-Knopf oben pulsiert so lange. Ebenso beim Zurückkehren nach

@@ -21,6 +21,8 @@ const GtaGame = (() => {
   const BEST_KEY = "neonEscapeBest";
   const TRAFFIC_COLORS = ["#3ddcff", "#ffd34d", "#7dff8a", "#ff8a3d", "#b14dff", "#e8f1ff", "#ff5470"];
 
+  const sound = (name) => typeof Arcade !== "undefined" && Arcade.sfx(name);
+
   let canvas, ctx, bg, ui;
   let s = null; // Spielzustand
   let raf = 0;
@@ -43,6 +45,7 @@ const GtaGame = (() => {
   }
   function saveBest(m) {
     try {
+      if (typeof Arcade !== "undefined") Arcade.badge("gta", `${m} m`);
       localStorage.setItem(BEST_KEY, String(m));
     } catch {
       /* privat / gesperrt: dann eben nur für diese Runde */
@@ -304,7 +307,9 @@ const GtaGame = (() => {
     s.v = Math.min(top, s.v + top * 0.7 * dt); // nach einem Unfall wieder beschleunigen
     s.dist += s.v * dt;
     s.scroll = (s.scroll + s.v * dt) % 640;
+    const stars = s.stars;
     s.stars = clamp(1 + Math.floor(s.dist / 8 / 450), 1, 5);
+    if (s.stars > stars) sound("power");
 
     // Lenken: Tasten oder Finger
     let dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -404,6 +409,7 @@ const GtaGame = (() => {
     s.v *= 0.4;
     s.inv = 1;
     s.shake = 0.3;
+    sound("hit");
     c.hit = true;
     c.vx = (c.x >= s.x ? 1 : -1) * 90;
     s.x = clamp(s.x + (c.x >= s.x ? -6 : 6), ROAD_L + 8, ROAD_R - 8);
@@ -421,6 +427,7 @@ const GtaGame = (() => {
       s.best = m;
       saveBest(m);
     }
+    sound(record ? "win" : "lose");
     hud();
     ui.overTitle.textContent = "ERWISCHT!";
     ui.overText.textContent = record ? `Neuer Rekord: ${m} m` : `${m} m geflohen · Rekord ${s.best} m`;
@@ -616,7 +623,12 @@ const GtaGame = (() => {
   }
 
   function close() {
-    if (s) s.run = false;
+    if (s) {
+      s.run = false;
+      // mitten im Spiel geschlossen: ein neuer Rekord zählt trotzdem
+      const m = Math.floor(s.dist / 8);
+      if (m > s.best) saveBest((s.best = m));
+    }
     cancelAnimationFrame(raf);
     raf = 0;
     releaseKeys();
@@ -647,6 +659,8 @@ const GtaGame = (() => {
 
     const play = q("gta-play");
     if (play) play.addEventListener("click", open);
+    if (loadBest() && typeof Arcade !== "undefined") Arcade.badge("gta", `${loadBest()} m`);
+    q("game-pause").addEventListener("click", pause);
     q("game-close").addEventListener("click", () => {
       close(); // sofort anhalten, das "close"-Ereignis des Dialogs kommt erst etwas später
       dlg.close();
@@ -671,21 +685,23 @@ const GtaGame = (() => {
       if (k) keys[k] = false;
     });
 
-    // Finger/Maus: der Wagen fährt dorthin, wo man hinzeigt
+    // Finger/Maus: der Wagen fährt dorthin, wo man hinzeigt – auch neben und unter dem Spielfeld
+    const stage = canvas.parentElement;
     const toGame = (e) => {
       const r = canvas.getBoundingClientRect();
       return ((e.clientX - r.left) / r.width) * W;
     };
-    canvas.addEventListener("pointerdown", (e) => {
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".game-screen")) return;
       touchX = toGame(e);
-      canvas.setPointerCapture?.(e.pointerId);
+      stage.setPointerCapture?.(e.pointerId);
     });
-    canvas.addEventListener("pointermove", (e) => {
+    stage.addEventListener("pointermove", (e) => {
       if (touchX !== null) touchX = toGame(e);
     });
     const up = () => (touchX = null);
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointercancel", up);
+    stage.addEventListener("pointerup", up);
+    stage.addEventListener("pointercancel", up);
 
     window.addEventListener("resize", () => dlg.open && fit());
     // Fenster verlassen (z. B. Alt-Tab): losgelassene Tasten kommen nie an, darum anhalten

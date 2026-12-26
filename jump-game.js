@@ -5,6 +5,7 @@
 // am Ende wartet der Helikopter. Fünf Leben, Kontrollpunkte unterwegs.
 // Dialog, Steuerung und Rekord: arcade.js
 const JumpGame = (() => {
+  const sound = (name) => typeof Arcade !== "undefined" && Arcade.sfx(name);
   const T = 16;
   const ROWS = 17;
   const W = 208;
@@ -141,6 +142,7 @@ const JumpGame = (() => {
       s.done = true;
       return;
     }
+    sound("hit");
     if (fell) {
       respawn(s);
       s.wait = 0.5;
@@ -196,6 +198,7 @@ const JumpGame = (() => {
       p.want = p.coyote = 0;
       p.ground = false;
       p.boost = false;
+      sound("jump");
     }
     if (p.vy < -130 && !p.boost && !input.held.jump && !input.held.up) p.vy = -130;
     p.vy = Math.min(330, p.vy + GRAVITY * dt);
@@ -230,17 +233,20 @@ const JumpGame = (() => {
     m.coins = m.coins.filter((c) => {
       if (Math.abs(c.x - p.x - PW / 2) > 11 || Math.abs(c.y - p.y - PH / 2) > 15) return true;
       s.coins++;
+      sound("coin");
       s.score += 10;
       return false;
     });
     m.hearts = m.hearts.filter((h) => {
       if (Math.abs(h.x - p.x - PW / 2) > 12 || Math.abs(h.y - p.y - PH / 2) > 16) return true;
       s.lives = Math.min(9, s.lives + 1);
+      sound("power");
       burst(s, h.x, h.y, "#ff3d8b");
       return false;
     });
     for (const f of m.flags) if (!f.on && p.x >= f.x) {
       f.on = true;
+      sound("power");
       s.spawn = { x: f.x, y: f.y - PH };
       burst(s, f.x, f.y - 24, "#5affc8");
     }
@@ -248,6 +254,7 @@ const JumpGame = (() => {
       j.t = Math.max(0, j.t - dt);
       if (p.vy >= 0 && hit(me, { x: j.x + 1, y: j.y, w: 14, h: 8 })) {
         p.vy = -470;
+        sound("jump");
         p.boost = true;
         j.t = 0.25;
       }
@@ -270,6 +277,7 @@ const JumpGame = (() => {
       if (p.vy > 0 && p.y + PH < f.y + f.h * 0.7) {
         f.dead = 0.01;
         s.score += 100;
+        sound("clear");
         p.vy = -230;
         p.boost = true;
         burst(s, f.x + 5, f.y, "#3ddcff");
@@ -285,6 +293,7 @@ const JumpGame = (() => {
         s.won = s.done = true;
       } else {
         s.level++;
+        sound("win");
         loadLevel(s);
       }
     }
@@ -403,6 +412,7 @@ const JumpGame = (() => {
     }
     for (const c of m.coins) {
       const w = [8, 6, 2, 6][Math.floor(s.t * 7 + c.x / T) % 4];
+      px(c.x - w / 2 - 1, c.y - 5, w + 2, 10, "#1a0a24"); // Rand, damit sie sich von hellen Fenstern abhebt
       px(c.x - w / 2, c.y - 4, w, 8, "#ffd34d");
       if (w > 4) px(c.x - 1, c.y - 2, 2, 4, "#a86a00");
     }
