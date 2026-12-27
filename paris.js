@@ -65,14 +65,14 @@ const Paris = (() => {
       ["Unterwegs mit anderen:", "Treffpunkt abmachen, falls das Netz ausfällt, und nachts nicht allein heimgehen."],
       { a: ADVICE, t: "Aktuelle Reisehinweise des EDA" },
     ]],
-    ["🚇", "Unterwegs", "Metro, Taxi, Tickets", [
+    ["🚇", "Unterwegs", "Metro & Tickets", [
       { a: "https://www.ratp.fr/infos-trafic", t: "Störungen bei Metro und RER, live" },
       ["Einzelfahrt:", "2.55 € für Metro, Zug und RER, 2.05 € für Bus und Tram. Ticket bis zum Ausgang behalten, es wird kontrolliert."],
       ["Tageskarte:", "Navigo Jour für 12.30 €, lohnt sich ab fünf Metrofahrten. Die Flughäfen sind nicht dabei."],
       ["Flughafen:", "Eigenes Ticket für 14 € (Charles de Gaulle und Orly)."],
-      ["Ab 1. Januar:", "Die Tarife steigen voraussichtlich leicht."],
+      ["Ab 1. Januar:", "Einzelfahrt 2.60 €, Bus und Tram 2.10 €, Navigo Jour 12.60 €, Flughafen 14.90 €."],
       ["Taxi zum Fixpreis:", "Ab Charles de Gaulle 56 € (rechtes Seine-Ufer) oder 65 € (linkes Ufer), ab Orly rund 45 € oder 36 €."],
-      ["Rückreise:", "Im Dezember gab es Streiks, vor allem an den Flughäfen. Zug oder Flug am Vortag prüfen."],
+      ["Rückreise:", "Zug oder Flug am Vortag prüfen, Streiks und Sperrungen kommen manchmal kurzfristig."],
       ["Louvre:", "Dienstags und am 1. Januar zu. Für Schweizer 32 €, unter 18 gratis. Zeitfenster online buchen."],
       ["Notre-Dame:", "Eintritt gratis. Ein Zeitfenster ist freiwillig, spart aber Wartezeit."],
       ["Eiffelturm:", "An Silvester schliesst er früher, gemeldet ist 21 Uhr. Tickets nur auf der offiziellen Seite kaufen."],
@@ -82,6 +82,7 @@ const Paris = (() => {
     ]],
     ["🎆", "Silvester", "Champs-Élysées", [
       ["Feuerwerk:", "Geplant um Mitternacht am Arc de Triomphe, davor gegen 23.50 Uhr eine Lichtshow. Gratis und ohne Ticket."],
+      ["Eingang:", "Die Champs-Élysées öffnen voraussichtlich ab 19 Uhr, Haupteingang an der Place de la Concorde. Früh kommen."],
       ["Gratis fahren:", "Vom 31. Dezember, 17 Uhr, bis 1. Januar, 12 Uhr, ausser zu den Flughäfen."],
       ["Die ganze Nacht:", "Metro 1, 2, 4, 6, 9 und 14, aber nicht mit allen Halten."],
       ["Gesperrte Stationen:", "Rund um die Champs-Élysées schliessen am Abend viele, etwa Charles de Gaulle–Étoile, George V und Concorde. Weiter weg aussteigen und laufen."],
@@ -90,7 +91,7 @@ const Paris = (() => {
       ["Letzter Check:", "Das genaue Programm legt die Stadt kurzfristig fest."],
       { a: "https://www.paris.fr/", t: "Stadt Paris: aktuelles Programm" },
     ]],
-    ["💡", "Wissenswertes", "Paris in Kürze", [
+    ["💡", "Wissenswertes", "Fakten", [
       ["Eiffelturm:", "330 Meter hoch. Nach dem Eindunkeln glitzert er zu jeder vollen Stunde fünf Minuten lang."],
       ["Schnecke:", "Die 20 Arrondissements drehen sich wie ein Schneckenhaus vom Louvre nach aussen."],
       ["Mona Lisa:", "Kleiner als gedacht, nur 77 × 53 Zentimeter."],

@@ -23,6 +23,18 @@ test("psalms.json: 171 Tageslesungen, alle 150 Psalmen, Psalm 119 in 22 Abschnit
   }
 });
 
+test("psalms.json: Verse sind vollständig, auch nach einer Fussnote in der Quelle", () => {
+  const data = JSON.parse(read("psalms.json"));
+  const verse = (p, n) => data.readings.find((r) => r.psalm === p && r.verses.some((v) => v[0] === n)).verses.find((v) => v[0] === n)[1];
+  assert.equal(verse(19, 5), "Ihre Schnur geht aus in alle Lande und ihre Rede an der Welt Ende. Er hat der Sonne eine Hütte an ihnen gemacht;");
+  assert.equal(verse(22, 1), "Ein Psalm Davids, vorzusingen; von der Hinde, die früh gejagt wird.");
+  assert.match(verse(29, 9), /entblößt die Wälder/);
+  assert.match(verse(29, 10), /König in Ewigkeit\.$/);
+  assert.match(verse(39, 7), /wer es einnehmen wird\.$/);
+  assert.match(verse(74, 6), /Barte\.$/);
+  assert.match(verse(94, 17), /in der Stille\.$/);
+});
+
 test("warnungen/orte.json: Orte mit Koordinaten und eindeutigem Thema", () => {
   const { orte } = JSON.parse(read("warnungen/orte.json"));
   assert.ok(orte.length > 0);

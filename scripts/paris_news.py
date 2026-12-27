@@ -49,8 +49,15 @@ CATEGORIES = [
 SKIP = re.compile(r"\bpsg\b|paris saint-germain|paris fc|ligue 1|champions league|fussball|fußball|football|rugby|tennis|"
                   r"handball|basket|\bmatch\b|\bmode\b|fashion|horoscope|horoskop|recette|rezept|\bbörse|\bbourse\b|cac 40|aktie|"
                   r"podcast|\bquiz\b|\bfilm\b|kino|cinéma|\bserie\b|\bsérie\b|paris hilton|texas|municipales|procès|prozess|"
+                  r"soir[ée]e|dansant|clubbing|concert|konzert|spectacle|th[ée][âa]tre|l.op[ée]ra\b|\boper\b|restaurant|\bmenus?\b|"
                   r"liveticker|bildergalerie|promo\b|bon plan|jackpot|loto\b|"
                   r"\b(19\d\d|20[01]\d|202[0-5])\b", re.I)
+
+
+# Silvester-Meldungen nur, wenn sie für den Abend draussen nützlich sind, keine Party-Werbung
+USEFUL_NYE = re.compile(r"transport|m[ée]tro|\brer\b|station|gratuit|gratis|ferm[ée]|gesperrt|sperr|polizei|police|sicherheit|"
+                        r"sécurité|verbot|interdi|feuerwerk|feux? d.artifice|champs|triumphbogen|arc de triomphe|"
+                        r"schnee|neige|wetter|météo|streik|grève", re.I)
 
 
 def fetch(url):
@@ -84,6 +91,8 @@ def parse_feed(data, lang, now):
             continue
         cat = categorize(title)
         if not cat or not PLACE.search(title) or SKIP.search(title):
+            continue
+        if cat[0] == "silvester" and not USEFUL_NYE.search(title):
             continue
         out.append({"title": title, "url": link, "source": source, "lang": lang, "published": published, "cat": cat})
     return out

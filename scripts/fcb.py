@@ -128,7 +128,14 @@ FEEDS = [
     ("https://partner-feeds.20min.ch/rss/20minuten/sport", "20 Minuten"),
 ]
 ABOUT_FCB = re.compile(r"\bFCB\b|FC Basel|\bBasel\b|Basler|Rotblau", re.I)
+# Leere Portal-Überschriften und Basler Themen ohne Fussball, die Google News mitliefert
+NO_NEWS = re.compile(r"aktuell im ticker|^sport-news\b|\buni(versität)? basel|cyber|hacker", re.I)
 _feed_cache = {}
+
+
+def shorten(text, limit=220):
+    """Kürzt am Wortende statt mitten im Wort."""
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:–-") + " …"
 
 
 def feed_items(url, source):
@@ -167,13 +174,14 @@ def feed_items(url, source):
             src = (el.text or "").strip() if el is not None else ""
             if src and title.endswith(" - " + src):
                 title = title[: -len(src) - 3]
+            src = re.sub(r"^https?://(www\.)?|/+$", "", src)  # «https://www.kicker.ch/» -> «kicker.ch»
             # Quellen ohne lateinische Buchstaben (z. B. chinesische Portale) passen nicht in die App
             if src and not re.search(r"[A-Za-zÄÖÜäöü]", src):
                 continue
         if " – " in title and source == "SRF":
             title = title.split(" – ", 1)[1]
         title = title.lstrip("–—-·• ").strip()  # z. B. watson: «– Last-Minute-Punkt …»
-        if title and link:
+        if title and link and not NO_NEWS.search(title):
             items.append({"title": title, "desc": desc[:220], "url": link, "source": src, "published": published})
     _feed_cache[url] = items
     return items
@@ -237,10 +245,11 @@ def load_kurve():
             if now - published > timedelta(days=21):
                 continue
             title = clean(it.findtext("title"))
-            text = clean(it.findtext("description"))
+            # WordPress hängt «The post … appeared first on …» an
+            text = re.sub(r"\s*The post .*$", "", clean(it.findtext("description")))
             if VIOLENCE.search(title + " " + text):
                 continue
-            items.append({"title": title.title() if title.isupper() else title, "text": text[:220],
+            items.append({"title": title.title() if title.isupper() else title, "text": shorten(text),
                           "url": (it.findtext("link") or "").strip(), "source": "muttenzerkurve.ch",
                           "published": published.isoformat()})
     except Exception as err:
@@ -260,7 +269,7 @@ def load_kurve():
             # Beiträge beginnen oft mit einem Titel in Grossbuchstaben ("ALLI UFF LUGANO Basel ab …")
             caps = re.match(r"([A-ZÄÖÜ0-9][A-ZÄÖÜ0-9 &!'’.\-]{3,}?)(?=\s+[A-ZÄÖÜ][a-zäöü]|$)", body)
             first = caps.group(1).strip().title() if caps else re.split(r"(?<=[.!?])\s", body)[0][:90]
-            items.append({"title": first, "text": body[:220], "url": f"https://t.me/{post.group(1)}",
+            items.append({"title": first, "text": shorten(body), "url": f"https://t.me/{post.group(1)}",
                           "source": "Telegram Muttenzerkurve", "published": published.isoformat()})
     except Exception as err:
         print(f"Telegram-Vorschau nicht erreichbar: {err}")

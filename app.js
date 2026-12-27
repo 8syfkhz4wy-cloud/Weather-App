@@ -834,10 +834,10 @@ function renderStats(w, rainPct) {
     ["Gefühlt", cur.apparent_temperature, -10, 35, `${round(cur.apparent_temperature)}°`],
     ["Max", Math.max(w.daily.temperature_2m_max[0], cur.temperature_2m), -10, 35, `${round(Math.max(w.daily.temperature_2m_max[0], cur.temperature_2m))}°`],
     ["Min", Math.min(w.daily.temperature_2m_min[0], cur.temperature_2m), -10, 35, `${round(Math.min(w.daily.temperature_2m_min[0], cur.temperature_2m))}°`],
-    ["Regen", rainPct, 0, 100, `${rainPct}%`],
+    ["Regen", rainPct, 0, 100, `${rainPct} %`],
     ["Wind", cur.wind_speed_10m, 0, 100, `${round(cur.wind_speed_10m)} km/h`],
     ["Böen", cur.wind_gusts_10m || 0, 0, 120, `${round(cur.wind_gusts_10m || 0)} km/h`],
-    ["Feuchte", cur.relative_humidity_2m, 0, 100, `${cur.relative_humidity_2m}%`],
+    ["Feuchte", cur.relative_humidity_2m, 0, 100, `${cur.relative_humidity_2m} %`],
     ["UV", uv, 0, 11, uv.toFixed(1)],
   ];
   if (air && air.european_aqi != null) rows.push(["Luft", air.european_aqi, 0, 100, `${round(air.european_aqi)} AQI`]);
@@ -853,7 +853,7 @@ function renderStats(w, rainPct) {
     })
   );
   $("#gstats").hidden = false;
-  $("#sum-stats").textContent = `${round(cur.temperature_2m)}° · Regen ${rainPct}%`;
+  $("#sum-stats").textContent = `${round(cur.temperature_2m)}° · Regen ${rainPct} %`;
 }
 
 function renderNowcast(w) {
@@ -1014,7 +1014,7 @@ function renderHourly(w) {
   // Vorschau in der zugeklappten Kopfzeile: Spanne der nächsten 24 Std. und Regenrisiko
   const next = h.temperature_2m.slice(start, start + 24).concat(cur.temperature_2m);
   const rain = Math.max(0, ...h.precipitation_probability.slice(start, start + 24));
-  $("#sum-verlauf").textContent = `${round(Math.min(...next))}° bis ${round(Math.max(...next))}°${rain >= 20 ? ` · Regen ${rain}%` : ""}`;
+  $("#sum-verlauf").textContent = `${round(Math.min(...next))}° bis ${round(Math.max(...next))}°${rain >= 20 ? ` · Regen ${rain} %` : ""}`;
 }
 
 function renderDaily(w) {

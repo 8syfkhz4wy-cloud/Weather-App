@@ -66,6 +66,9 @@ class ParisMeldungen(unittest.TestCase):
             ("Paris: Feuerwerk an Silvester 2023", 1, u),
             ("Paris: Silvester auf den Champs-Élysées mit Feuerwerk", 90, u),
             ("Paris: Neues Café im Marais", 1, u),
+            ("Nouvel an 2027 à Paris : la soirée dansante du réveillon", 1, u),
+            ("Paris. À l’Opéra, la grève éclaire les métiers de l’ombre", 1, u),
+            ("Silvester in Paris: die schönsten Hotels", 1, u),
             ("Paris: Flughafen Orly gesperrt", 1, "javascript:x"))
         data = self.run_main(lambda url: rss)
         self.assertEqual([(i["title"], i["category"]) for i in data["items"]], [
@@ -267,6 +270,37 @@ class FcbFeeds(unittest.TestCase):
         with mock.patch.object(f, "fetch", return_value=rss2.encode()):
             items = f.feed_items("https://watson.example/rss", "watson")
         self.assertEqual(items[0]["title"], "Last-Minute-Punkt dank Celar-Penalty")
+
+    def test_leere_portale_und_quelle_als_adresse(self):
+        f = load("fcb")
+        rows = "".join(f"<item><title>{t} - {s}</title><link>https://a.example/{i}</link><pubDate>Sat, 12 Dec 2026 10:00:00 GMT</pubDate>"
+                       f"<source url='x'>{s}</source></item>" for i, (t, s) in enumerate([
+                           ("Sport-News aus der Schweiz und der Welt – aktuell im Ticker", "Schweiz heute"),
+                           ("Cyberangriff auf die Uni Basel", "Basler Zeitung"),
+                           ("Okoroji erlief sich eine Bestmarke", "https://www.kicker.ch/")]))
+        with mock.patch.object(f, "fetch", return_value=f"<rss><channel>{rows}</channel></rss>".encode()):
+            items = f.feed_items("https://news.google.com/rss/test", None)
+        self.assertEqual([(i["title"], i["source"]) for i in items], [("Okoroji erlief sich eine Bestmarke", "kicker.ch")])
+
+    def test_kurve_ohne_anhang(self):
+        f = load("fcb")
+        now = format_datetime(datetime.now(timezone.utc))
+        text = "Am Samschtig träffe mir uns uff dr Plattform. " * 6
+        rss = f"""<rss><channel><item><title>SION USSWÄRTS</title><link>https://a.example</link><pubDate>{now}</pubDate>
+            <description>Alli uff Sion! The post SION USSWÄRTS appeared first on Muttenzerkurve Basel.</description></item>
+          <item><title>Heimspiel</title><link>https://b.example</link><pubDate>{now}</pubDate><description>{text}</description></item></channel></rss>"""
+        with mock.patch.object(f, "fetch", side_effect=[rss.encode(), b""]):
+            items = {i["title"]: i["text"] for i in f.load_kurve()}
+        self.assertEqual(items["Sion Usswärts"], "Alli uff Sion!")
+        self.assertLessEqual(len(items["Heimspiel"]), 222)
+        self.assertRegex(items["Heimspiel"], r"\w …$")
+
+
+class PsalmenBauen(unittest.TestCase):
+    def test_vers_mit_fussnote(self):
+        b = load("build_psalms")
+        vers = b.ET.fromstring('<VERS vnumber="1">von der Hinde <DIV><NOTE>Hirschkuh</NOTE></DIV>, die früh\n gejagt wird.</VERS>')
+        self.assertEqual(b.verse_text(vers), "von der Hinde, die früh gejagt wird.")
 
 
 class UpdateNachricht(unittest.TestCase):

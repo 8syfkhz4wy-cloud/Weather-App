@@ -11,6 +11,7 @@ Alphabet) aufgeteilt, damit jede Tageslesung eine angenehme Länge hat.
 Daraus ergeben sich 171 Lesungen, die sich fortlaufend wiederholen.
 """
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -21,12 +22,24 @@ HEBREW = [
 ]
 
 
+def verse_text(verse):
+    """Ganzer Vers ohne Fussnoten. Der Text geht nach einer Fussnote weiter (steht dann in .tail)."""
+    def parts(node):
+        if node.tag == "NOTE":
+            return
+        yield node.text or ""
+        for child in node:
+            yield from parts(child)
+            yield child.tail or ""
+    return re.sub(r"\s+([,.;:!?])", r"\1", " ".join("".join(parts(verse)).split()))
+
+
 def main(src, dst):
     root = ET.parse(src).getroot()
     readings = []
     for chapter in root.iter("CHAPTER"):
         num = int(chapter.get("cnumber"))
-        verses = [[int(v.get("vnumber")), " ".join((v.text or "").split())]
+        verses = [[int(v.get("vnumber")), verse_text(v)]
                   for v in chapter.iter("VERS")]
         if num == 119:
             for i, letter in enumerate(HEBREW):

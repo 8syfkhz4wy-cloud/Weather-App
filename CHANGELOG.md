@@ -1,5 +1,11 @@
 # Versionen
 
+## v3.12.1
+
+- **Psalmen vollständig:** in den Psalmen 19, 22, 29, 39, 74 und 94 fehlte je ein Stück Text, jetzt steht jeder Vers ganz da
+- **Paris-Special aufgefrischt:** ÖV-Preise ab 1. Januar 2027, Eingang zu den Champs-Élysées an Silvester, und unter «Aktuell in Paris» keine Party-Werbung mehr
+- **FCB-Bereich sauberer:** Kurven-Texte ohne englischen Anhang, keine leeren Portal-Überschriften und keine Meldungen ohne Fussball
+
 ## v3.12.0
 
 - **Paris-Special für Timo:** bis und mit 1. Januar 2027 steht ganz oben im Wetter-Bereich ein Reise-Guide mit Tipp des Tages, Wetter in Paris und den Kapiteln Notfall, Sicherheit, Unterwegs, Silvester und Wissenswertes
