@@ -1,5 +1,12 @@
 # Versionen
 
+## v3.14.0
+
+- **Animiertes Feuerwerk an Silvester:** in der Countdown-Karte steigen vom 30. Dezember bis 1. Januar laufend Raketen über einer Neon-Skyline, am 31. Dezember und 1. Januar auch dezent hinter der ganzen App – je näher Mitternacht, desto mehr
+- **Grosse Show um Mitternacht:** neue Effekte wie Goldregen, Palmen, Ringe, Herzen und Knistern, mit Finale zum Neujahrsgruss; läuft gerade ein Spiel, wartet sie, bis es zu ist
+- **Die letzten zehn Sekunden** zählt eine grosse Zahl über der App herunter
+- Bei «Bewegung reduzieren» bleibt alles ruhig
+
 ## v3.13.0
 
 - **Alle Spiele in neuer Grafik:** vierfach schärfer, mit Lichtkegeln, Leuchtkanten, Funken, Schatten und weichen Bewegungen

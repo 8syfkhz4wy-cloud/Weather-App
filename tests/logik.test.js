@@ -226,6 +226,15 @@ test("GTA-Weihnachts-Look: jedes Jahr vom 12. bis und mit 25. Dezember", () => {
   assert.doesNotMatch(normal, /ga-hat|ga-snow|ga-xmas/);
 });
 
+test("Silvester: Feuerwerk hinter der App nur am 31. Dezember und 1. Januar, um Mitternacht am dichtesten", () => {
+  const S = require("../silvester.js");
+  assert.deepEqual([[11, 30], [11, 31], [0, 1], [0, 2]].map(([m, d]) => S.skyOn(new Date(m ? 2026 : 2027, m, d, 12))), [false, true, true, false]);
+  const gap = (...a) => S.gapOf(new Date(...a));
+  assert.ok(gap(2026, 11, 31, 23, 55) < gap(2026, 11, 31, 20) && gap(2026, 11, 31, 20) < gap(2026, 11, 31, 9));
+  assert.equal(gap(2027, 0, 1, 0, 20), gap(2026, 11, 31, 23, 55));
+  assert.equal(gap(2027, 0, 1, 14), gap(2026, 11, 30, 23, 55)); // tagsüber und am 30. ruhig
+});
+
 test("Silvester: Countdown vom 30. Dezember bis Mitternacht, Neujahr am 1. Januar", () => {
   const S = require("../silvester.js");
   assert.equal(S.phaseOf(new Date(2026, 11, 29, 23, 59)).phase, "");

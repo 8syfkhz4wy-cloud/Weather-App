@@ -234,14 +234,29 @@ test("Silvester: Countdown mit Wetter, Feuerwerk um Mitternacht nur einmal, ab 2
   assert.match(await text(page, "#gta-kicker"), /SILVESTER/);
   assert.equal(await page.locator("#gta-art .ga-burst").count(), 6);
   await page.waitForFunction(() => !document.querySelector(".intro"));
+  // Dauerfeuerwerk in der Karte und dezent hinter der App: beide Leinwände zeichnen wirklich
+  await page.locator("#silvester").scrollIntoViewIfNeeded(); // ausserhalb des Bildschirms ruht die Karte
+  for (const sel of [".silvester-stage", ".silvester-sky"]) {
+    await page.waitForFunction((s) => {
+      const c = document.querySelector(s);
+      return c && c.getContext("2d").getImageData(0, 0, c.width, c.height >> 1).data.some((v, i) => i % 4 === 3 && v > 60);
+    }, sel, { timeout: 15000 });
+  }
   // Von Hand gezündet: ohne Neujahrsgruss, Berührungen gehen durch, danach wieder weg
   await page.click("#silvester-fire");
   assert.equal(await page.locator(".fireworks").count(), 1);
   assert.equal(await page.locator(".fireworks-text").count(), 0);
   await page.click(".tabbar [data-tab=psalm]");
   await page.waitForFunction(() => !document.querySelector(".fireworks"), null, { timeout: 15000 });
-  // Mitternacht, während die App offen ist: auch in einem anderen Bereich
+  // Die letzten zehn Sekunden: grosse Zahl über der App, um Mitternacht wieder weg
+  await page.clock.setFixedTime(new Date("2026-12-31T23:59:53+01:00"));
+  await page.waitForFunction(() => document.querySelector(".silvester-ten")?.textContent === "7");
+  // Mitternacht, während die App offen ist: auch in einem anderen Bereich. Ein offenes Spiel geht vor
+  await page.evaluate(() => GtaGame.open());
   await page.clock.setFixedTime(new Date("2027-01-01T00:00:00+01:00"));
+  await page.waitForFunction(() => !document.querySelector(".silvester-ten"));
+  assert.equal(await page.locator(".fireworks").count(), 0);
+  await page.evaluate(() => document.querySelector("dialog[open]").close());
   await page.waitForSelector(".fireworks-text", { state: "attached" });
   assert.match(await text(page, ".fireworks-text"), /Frohes neues Jahr\s*2027/);
   await page.click(".tabbar [data-tab=wetter]");
@@ -258,6 +273,7 @@ test("Silvester: Countdown mit Wetter, Feuerwerk um Mitternacht nur einmal, ab 2
   await page.reload();
   await page.waitForSelector("#gta-card", { state: "visible" });
   assert.equal(await page.locator("#silvester").isVisible(), false);
+  assert.equal(await page.locator(".silvester-sky").count(), 0);
   assert.match(await text(page, "#gta-kicker"), /TIPP DES TAGES/);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -275,7 +291,7 @@ test("Silvester: Wetter um Mitternacht, kein Feuerwerk bei «Bewegung reduzieren
   await page.waitForTimeout(1200);
   assert.equal(await text(page, "#silvester-title"), "Frohes neues Jahr 2027!");
   assert.equal(await page.locator("#silvester-fire").isVisible(), false);
-  assert.equal(await page.locator(".fireworks").count(), 0);
+  assert.equal(await page.locator(".fireworks, .silvester-stage, .silvester-sky").count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

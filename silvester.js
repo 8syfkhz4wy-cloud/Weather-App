@@ -4,6 +4,8 @@
 // Bis Mitternacht läuft ein Countdown (mit dem Wetter um Mitternacht), am 1. Januar steht dort der
 // Neujahrsgruss. Um Punkt Mitternacht – oder beim ersten Öffnen am 1. Januar – startet einmal pro
 // Jahr ein grosses Feuerwerk über der ganzen App. Per Knopf lässt es sich jederzeit zünden.
+// In der Karte steigen laufend Raketen über einer Skyline, am 31. Dezember und 1. Januar dazu dezent
+// hinter der ganzen App. Die letzten zehn Sekunden zählt eine grosse Zahl herunter.
 const Silvester = (() => {
   const COLORS = ["#ff3d8b", "#3ddcff", "#ffd34d", "#b14dff", "#7dff8a", "#ff8a3d", "#ffffff"];
 
@@ -87,85 +89,291 @@ const Silvester = (() => {
       node.append(p);
     }
     document.body.append(node);
-    const w = innerWidth;
-    const h = innerHeight;
-    const scale = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = w * scale;
-    canvas.height = h * scale;
-    const ctx = canvas.getContext("2d");
-    ctx.scale(scale, scale);
-    show = { node, ctx, w, h, t: 0, until: seconds, next: 0, rockets: [], sparks: [], last: performance.now(), raf: 0 };
+    const stage = makeStage(canvas, innerWidth, innerHeight, { size: Math.min(210, innerWidth * 0.36), high: [0.1, 0.48], max: 1300 });
+    show = { node, stage, year, t: 0, until: seconds, next: 0, last: performance.now(), raf: 0 };
     show.raf = requestAnimationFrame(frame);
-  }
-
-  function launch(sh) {
-    const y = sh.h * (0.12 + Math.random() * 0.38);
-    sh.rockets.push({
-      x: sh.w * (0.12 + Math.random() * 0.76), y: sh.h + 10, top: y, vx: (Math.random() - 0.5) * 40,
-      vy: -(sh.h - y) / 0.85, col: COLORS[Math.floor(Math.random() * COLORS.length)],
-    });
-  }
-
-  function burst(sh, r) {
-    const n = 64;
-    const ring = Math.random() < 0.3; // manche als Ring, die meisten als Kugel
-    const force = Math.min(sh.w, 520) * (0.45 + Math.random() * 0.35);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const v = force * (ring ? 1 : 0.3 + Math.random() * 0.8);
-      sh.sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, fade: 0.45 + Math.random() * 0.3, col: i % 6 ? r.col : "#ffffff" });
-    }
   }
 
   function frame(now) {
     const sh = show;
     if (!sh) return;
-    const dt = Math.min(0.05, (now - sh.last) / 1000); // nach einer Pause nicht springen
+    const dt = Math.min(0.05, Math.max(0, (now - sh.last) / 1000)); // nach einer Pause nicht springen
     sh.last = now;
     sh.t += dt;
+    const st = sh.stage;
     if (sh.t < sh.until && sh.t >= sh.next) {
-      launch(sh);
-      sh.next = sh.t + 0.14 + Math.random() * 0.22;
+      launch(st);
+      // Finale zum Neujahrsgruss: in den letzten Sekunden steigt alles auf einmal
+      const finale = sh.year && sh.until - sh.t < 2.4;
+      sh.next = sh.t + (finale ? 0.07 : 0.16) + Math.random() * (finale ? 0.06 : 0.24);
     }
-    const { ctx } = sh;
-    ctx.clearRect(0, 0, sh.w, sh.h);
-    ctx.globalCompositeOperation = "lighter";
-    ctx.lineCap = "round";
-    ctx.lineWidth = 3;
-    sh.rockets = sh.rockets.filter((r) => {
+    advance(st, dt);
+    paint(st);
+    if (sh.t >= sh.until && !st.rockets.length && !st.sparks.length) endShow();
+    else sh.raf = requestAnimationFrame(frame);
+  }
+
+  // ---------- Bühne: Raketen und Funken auf einer Leinwand (Show, Karte und Himmel teilen sie sich) ----------
+
+  const GOLD = "#ffc24d";
+  const KINDS = ["ball", "ball", "double", "ring", "willow", "palm", "heart", "crackle"];
+  const any = (list) => list[Math.floor(Math.random() * list.length)];
+
+  // size: Halbmesser einer Explosion, high: [oben, unten] als Anteil der Höhe, max: höchstens so viele Funken
+  function makeStage(canvas, w, h, { size, high, max, dpr = 2 }) {
+    const scale = Math.min(devicePixelRatio || 1, dpr);
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    return { ctx, w, h, size, high, max, rockets: [], sparks: [], flashes: [], wait: 0.3 };
+  }
+
+  function launch(st, kind = any(KINDS)) {
+    const y = st.h * (st.high[0] + Math.random() * (st.high[1] - st.high[0]));
+    const way = st.h + 10 - y;
+    st.rockets.push({ x: st.w * (0.1 + Math.random() * 0.8), y: st.h + 10, top: y, vx: (Math.random() - 0.5) * st.w * 0.08, vy: -way / 0.95, way, kind, col: any(COLORS) });
+  }
+
+  // DRAG bremst die Funken: eine Geschwindigkeit v trägt sie etwa v / DRAG weit
+  const DRAG = 2.1;
+  function burst(st, r) {
+    const R = st.size * (0.75 + Math.random() * 0.5);
+    const room = st.max - st.sparks.length;
+    if (room < 12) return;
+    const few = Math.min(1, room / 90) * (st.size < 60 ? 0.6 : 1);
+    const add = (vx, vy, o = {}) => st.sparks.push({ x: r.x, y: r.y, vx: vx * R * DRAG, vy: vy * R * DRAG, life: 1, fade: 0.55 + Math.random() * 0.25, col: r.col, tail: 0.07, fall: R * 0.5, wide: 1, ...o });
+    const ball = (n, k, o) => {
+      for (let i = 0; i < n * few; i++) {
+        // Punkte auf einer Kugel, flach gesehen: in der Mitte dichter, am Rand scharf
+        const z = Math.random() * 2 - 1;
+        const a = Math.random() * Math.PI * 2;
+        const q = Math.sqrt(1 - z * z) * k * (0.94 + Math.random() * 0.1);
+        add(Math.cos(a) * q, Math.sin(a) * q, o);
+      }
+    };
+    const other = any(COLORS.filter((c) => c !== r.col));
+    st.flashes.push({ x: r.x, y: r.y, r: R * 1.5, col: r.kind === "willow" ? GOLD : r.col, life: 1 });
+    if (r.kind === "ring") {
+      const tilt = Math.random() * Math.PI;
+      for (let i = 0; i < 44 * few; i++) {
+        const a = (i / (44 * few)) * Math.PI * 2;
+        const [x, y] = [Math.cos(a), Math.sin(a) * 0.42];
+        add(x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt));
+      }
+      ball(26, 0.4, { col: other });
+    } else if (r.kind === "willow") ball(70, 1, { col: GOLD, fade: 0.32 + Math.random() * 0.08, tail: 0.2, fall: R * 0.85 });
+    else if (r.kind === "palm") {
+      for (let i = 0; i < 11; i++) {
+        const a = -Math.PI / 2 + ((i - 5) / 5) * 1.75;
+        for (let k = 0; k < 4; k++) add(Math.cos(a) * (1 - k * 0.09), Math.sin(a) * (1 - k * 0.09) - 0.15, { col: k ? GOLD : "#ffffff", tail: 0.16, wide: 1.5, fade: 0.45, fall: R * 0.95 });
+      }
+    } else if (r.kind === "heart") {
+      for (let i = 0; i < 52 * few; i++) {
+        const a = (i / (52 * few)) * Math.PI * 2;
+        add((16 * Math.sin(a) ** 3) / 17, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17, { col: i % 5 ? "#ff3d8b" : "#ffffff", fade: 0.5, fall: R * 0.25 });
+      }
+    } else if (r.kind === "double") {
+      ball(62, 1);
+      ball(30, 0.5, { col: other });
+    } else if (r.kind === "crackle") ball(74, 0.95, { crackle: true, fade: 0.45 + Math.random() * 0.1 });
+    else ball(84, 1);
+  }
+
+  function advance(st, dt) {
+    st.rockets = st.rockets.filter((r) => {
       r.x += r.vx * dt;
-      r.y += r.vy * dt;
-      if (r.y <= r.top) {
-        burst(sh, r);
+      r.y += r.vy * dt * (0.45 + 0.9 * Math.max(0, (r.y - r.top) / r.way)); // steigt schnell, wird oben langsamer
+      if (r.y - r.top < 3) {
+        burst(st, r);
         return false;
       }
-      ctx.globalAlpha = 0.9;
-      ctx.strokeStyle = r.col;
-      ctx.beginPath();
-      ctx.moveTo(r.x, r.y);
-      ctx.lineTo(r.x - r.vx * 0.05, r.y + 22);
-      ctx.stroke();
+      if (st.sparks.length < st.max && Math.random() < dt * 40) st.sparks.push({ x: r.x, y: r.y + 6, vx: (Math.random() - 0.5) * 16, vy: 30, life: 0.5, fade: 1.3, col: GOLD, tail: 0.04, fall: 30, wide: 0.7 });
       return true;
     });
-    const drag = Math.exp(-1.9 * dt);
-    sh.sparks = sh.sparks.filter((p) => {
+    const drag = Math.exp(-DRAG * dt);
+    st.sparks = st.sparks.filter((p) => {
       p.vx *= drag;
-      p.vy = p.vy * drag + 70 * dt;
+      p.vy = p.vy * drag + p.fall * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.life -= p.fade * dt;
-      if (p.life <= 0) return false;
-      ctx.globalAlpha = p.life;
-      ctx.strokeStyle = p.col;
+      return (p.life -= p.fade * dt) > 0;
+    });
+    st.flashes = st.flashes.filter((f) => (f.life -= dt * 2.6) > 0);
+  }
+
+  function paint(st) {
+    const { ctx } = st;
+    ctx.clearRect(0, 0, st.w, st.h);
+    if (st.behind) st.behind(ctx);
+    ctx.globalCompositeOperation = "lighter";
+    for (const f of st.flashes) {
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      g.addColorStop(0, `${f.col}cc`);
+      g.addColorStop(0.3, `${f.col}44`);
+      g.addColorStop(1, `${f.col}00`);
+      ctx.globalAlpha = f.life * 0.8;
+      ctx.fillStyle = g;
+      ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+    }
+    const base = st.size < 60 ? 1.5 : 2.4;
+    ctx.lineCap = "round";
+    for (const r of st.rockets) {
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = "#ffe9b0";
+      ctx.lineWidth = base;
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x - r.vx * 0.05, r.y + st.size * 0.16);
+      ctx.stroke();
+    }
+    for (const p of st.sparks) {
+      // Knistern: am Ende blitzen die Funken einzeln weiss auf
+      const spark = p.crackle && p.life < 0.5;
+      if (spark && Math.random() < 0.55) continue;
+      const a = Math.min(1, p.life * 1.7);
+      const x = p.x - p.vx * p.tail;
+      const y = p.y - p.vy * p.tail;
+      ctx.strokeStyle = spark ? "#ffffff" : p.col;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - p.vx * 0.06, p.y - p.vy * 0.06);
+      ctx.lineTo(x, y);
+      // breiter Schein, darüber der helle Kern
+      ctx.globalAlpha = a * 0.22;
+      ctx.lineWidth = base * 2.8 * p.wide;
       ctx.stroke();
-      return true;
-    });
+      ctx.globalAlpha = a;
+      ctx.lineWidth = base * 0.75 * p.wide;
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
-    if (sh.t >= sh.until && !sh.rockets.length && !sh.sparks.length) endShow();
-    else sh.raf = requestAnimationFrame(frame);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // ---------- Dauerfeuerwerk: in der Karte und an Silvester/Neujahr dezent hinter der ganzen App ----------
+
+  // Hinter der App nur am 31. Dezember und 1. Januar
+  const skyOn = (now) => (now.getMonth() === 11 && now.getDate() === 31) || (now.getMonth() === 0 && now.getDate() === 1);
+
+  // Pause zwischen zwei Raketen in Sekunden: rund um Mitternacht viel dichter
+  function gapOf(now) {
+    const minutes = (now.getMonth() ? 1440 : 0) - (now.getHours() * 60 + now.getMinutes()); // bis (+) oder seit (−) Mitternacht
+    if (skyOn(now) && minutes <= 10 && minutes >= -30) return 0.45;
+    return skyOn(now) && minutes <= 360 && minutes >= -120 ? 1 : 1.7;
+  }
+
+  // Skyline am unteren Rand der Karte, einmal gezeichnet
+  function skyline(w, h) {
+    const cv = document.createElement("canvas");
+    const k = Math.min(devicePixelRatio || 1, 2);
+    cv.width = w * k;
+    cv.height = h * k;
+    const g = cv.getContext("2d");
+    g.scale(k, k);
+    let seed = 31;
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const [tall, col, light] of [[0.44, "#35125c", 0.25], [0.3, "#150829", 0.6]]) for (let x = -6; x < w; ) {
+      const bw = 16 + r() * 26;
+      const y = h - h * tall * (0.45 + r() * 0.55);
+      g.fillStyle = col;
+      g.fillRect(x, y, bw, h - y);
+      for (let wy = y + 5; wy < h; wy += 8) for (let wx = x + 4; wx < x + bw - 4; wx += 6) if (r() > 0.68) {
+        g.fillStyle = `rgba(255,214,120,${light * (0.4 + r() * 0.6)})`;
+        g.fillRect(wx, wy, 2, 3);
+      }
+      x += bw + 1.5;
+    }
+    return cv;
+  }
+
+  let card = null;
+  let sky = null;
+  let raf = 0;
+  let last = 0;
+
+  function fitCard() {
+    const box = $("#silvester");
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+    if (!w || (card && card.w === w && Math.abs(card.h - h) < 2)) return;
+    let canvas = box.querySelector("canvas");
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.className = "silvester-stage";
+      canvas.setAttribute("aria-hidden", "true");
+      box.prepend(canvas);
+    }
+    card = makeStage(canvas, w, h, { size: 54, high: [0.1, 0.3], max: 420 });
+    const city = skyline(w, h);
+    card.behind = (ctx) => ctx.drawImage(city, 0, 0, w, h);
+  }
+
+  function fitSky() {
+    if (sky && sky.w === innerWidth && sky.h === innerHeight) return;
+    let canvas = $(".silvester-sky");
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.className = "silvester-sky";
+      $(".bg").append(canvas);
+    }
+    sky = makeStage(canvas, innerWidth, innerHeight, { size: Math.min(130, innerWidth * 0.26), high: [0.08, 0.5], max: 520, dpr: 1.5 });
+  }
+
+  function dropSky() {
+    $(".silvester-sky")?.remove();
+    sky = null;
+  }
+
+  function ambient(now) {
+    raf = requestAnimationFrame(ambient);
+    if (now - last < 30) return; // höchstens rund 30 Bilder pro Sekunde, schont den Akku
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    if ($("dialog.game[open]")) return;
+    const date = new Date();
+    const gap = gapOf(date);
+    const run = (st, pause) => {
+      if ((st.wait -= dt) <= 0) {
+        launch(st);
+        st.wait = pause * (0.5 + Math.random());
+      }
+      advance(st, dt);
+      paint(st);
+    };
+    const box = $("#silvester");
+    if (box.offsetParent && !box.classList.contains("offscreen")) {
+      fitCard();
+      if (card) run(card, gap * 0.8);
+    }
+    // Während der grossen Show ruht der Hintergrund
+    if (skyOn(date) && !show) {
+      fitSky();
+      run(sky, gap * 1.2);
+    }
+  }
+
+  function toggleAmbient(on) {
+    const want = on && !document.hidden && !calm();
+    if (want && !raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(ambient);
+    } else if (!want && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    if (!on || !skyOn(new Date())) dropSky();
+  }
+
+  // Die letzten zehn Sekunden gross über der ganzen App
+  function bigNumber(n) {
+    $(".silvester-ten")?.remove();
+    if (n < 1 || n > 10 || calm()) return;
+    const b = document.createElement("b");
+    b.className = "silvester-ten";
+    b.setAttribute("aria-hidden", "true");
+    b.textContent = n;
+    document.body.append(b);
+    if (card) launch(card);
   }
 
   // ---------- Karte im Wetter-Bereich ----------
@@ -210,9 +418,15 @@ const Silvester = (() => {
       setText("#silvester-s", pad(r.s));
       setText("#silvester-sub", subline(r.total));
       $("#silvester").classList.toggle("final", r.total <= 10);
-    } else $("#silvester").classList.remove("final");
-    // Erst wenn die App zu sehen und der Ladebildschirm weg ist
-    if (phase === "new" && !document.hidden && !wasShown(year) && !$(".intro")) {
+      bigNumber(document.hidden ? 0 : r.total);
+    } else {
+      $("#silvester").classList.remove("final");
+      bigNumber(0);
+    }
+    toggleAmbient(!!phase);
+    // Erst wenn die App zu sehen und der Ladebildschirm weg ist. Läuft gerade ein Spiel oder ist ein
+    // Fenster offen, wartet das Feuerwerk, bis es zu ist.
+    if (phase === "new" && !document.hidden && !wasShown(year) && !$(".intro") && !$("dialog[open]")) {
       markShown(year);
       fire(9, year);
     }
@@ -237,7 +451,7 @@ const Silvester = (() => {
     else init();
   }
 
-  return { phaseOf, remaining, subline, setWeather };
+  return { phaseOf, remaining, subline, gapOf, skyOn, setWeather };
 })();
 
 if (typeof module !== "undefined") module.exports = Silvester;
