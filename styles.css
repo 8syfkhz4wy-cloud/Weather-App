@@ -2663,4 +2663,4 @@ body:has(> dialog.game[open]) > :not(dialog) *::before, body:has(> dialog.game[o
 .paris-tag { font-size: 12px; font-weight: 800; color: #9fc0ff; }
 .paris-tag.tag-sicherheit { color: #ff9aa9; }
 .paris-tag.tag-silvester { color: #ffd98a; }
-@media (max-width: 380px) { .wxg-v { font-size: 13px; } .wxg-t { font-size: 17px; } }
+@media (max-width: 380px) { #sum-verlauf { font-size: 11px; } .wxg:has(#sum-verlauf) summary { gap: 6px; } }
