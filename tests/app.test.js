@@ -1085,7 +1085,7 @@ test("Paris-Special: Notruf, Tipp, Wetter, Kapitel und Ortswahl; danach verschwu
     // Karte steht über dem Silvester-Countdown, ihr Kopf ist so breit wie sie selbst
     assert.ok(await page.evaluate(() => document.querySelector(".paris-top").offsetWidth <= document.querySelector("#paris").offsetWidth));
     assert.ok(await page.evaluate(() => document.querySelector("#paris").getBoundingClientRect().bottom < document.querySelector("#silvester").getBoundingClientRect().top));
-    for (const name of ["Notfall", "Sicherheit", "Unterwegs", "Silvester", "Wissenswertes"]) {
+    for (const name of ["Notfall", "Sicherheit", "Unterwegs", "Zu zweit", "Silvester", "Wissenswertes"]) {
       await page.click(`.paris-ch summary:has-text("${name}")`);
       await page.waitForFunction((n) => {
         const open = [...document.querySelectorAll(".paris-ch[open]")];

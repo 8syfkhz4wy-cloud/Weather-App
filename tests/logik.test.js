@@ -259,7 +259,7 @@ test("Paris-Special: nur 27. Dezember 2026 bis 1. Januar 2027, jeden Tag ein Tip
   assert.equal(new Date(2026, 11, 28).getDay(), 1);
   assert.match(P.tip(new Date(2026, 11, 29)), /^Dienstag/);
   for (const [number, href] of P.CALLS) assert.equal(href.replace(/^(tel|sms):/, ""), number.replace(/ /g, ""));
-  assert.deepEqual(P.CHAPTERS.map((c) => c[1]), ["Notfall", "Sicherheit", "Unterwegs", "Silvester", "Wissenswertes"]);
+  assert.deepEqual(P.CHAPTERS.map((c) => c[1]), ["Notfall", "Sicherheit", "Unterwegs", "Zu zweit", "Silvester", "Wissenswertes"]);
   assert.doesNotMatch(JSON.stringify(P.CHAPTERS), /ß/);
 });
 

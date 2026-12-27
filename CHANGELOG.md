@@ -1,5 +1,9 @@
 # Versionen
 
+## v3.13.0
+
+- **Paris zu zweit:** neues Kapitel im Paris-Special mit romantischen Ideen – Eiffelturm-Glitzern, Mauer der Liebe, Lichterfahrt auf der Seine, Eislaufen im Grand Palais, Riesenrad in den Tuilerien und kleine Sätze auf Französisch
+
 ## v3.12.1
 
 - **Psalmen vollständig:** in den Psalmen 19, 22, 29, 39, 74 und 94 fehlte je ein Stück Text, jetzt steht jeder Vers ganz da
