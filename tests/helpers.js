@@ -144,6 +144,8 @@ const TELETEXT = {
 async function mockNetwork(page, opts = {}) {
   const ctl = { forecastCalls: 0, failForecast: false, weather: opts.weather || {}, geocode: opts.geocode };
   await page.route(/api\.open-meteo\.com\/v1\/forecast/, (r) => {
+    // Kurzabfrage des Paris-Specials (paris.js) nicht mitzählen
+    if (!/[?&]current=/.test(r.request().url())) return ctl.failForecast ? r.abort() : r.fulfill({ json: weather(ctl.weather) });
     ctl.forecastCalls++;
     return ctl.failForecast ? r.abort() : r.fulfill({ json: weather(ctl.weather) });
   });
@@ -162,6 +164,7 @@ async function mockNetwork(page, opts = {}) {
   // Dateien, die erst beim Veröffentlichen entstehen
   await page.route(/\/news\.json/, (r) => r.fulfill({ json: NEWS }));
   await page.route(/\/gta6\.json/, (r) => r.fulfill({ json: GTA }));
+  await page.route(/\/paris\.json/, (r) => (opts.paris ? r.fulfill({ json: opts.paris }) : r.fulfill({ status: 404, body: "" })));
   await page.route(/\/fcb\.json/, (r) => r.fulfill({ json: FCB }));
   await page.route(/\/version\.json/, (r) => r.fulfill({ json: { version: "v9.9.9", date: new Date().toISOString(), title: "Testversion [ohne Nachricht] (#9)" } }));
   return ctl;

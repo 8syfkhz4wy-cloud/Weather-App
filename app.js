@@ -511,7 +511,7 @@ if ("IntersectionObserver" in window) {
     (entries) => entries.forEach((e) => e.target.classList.toggle("offscreen", !e.isIntersecting)),
     { rootMargin: "80px 0px" }
   );
-  ["#gta-card", "#news-card", "#advent", "#silvester", ".hero"].forEach((sel) => {
+  ["#gta-card", "#news-card", "#advent", "#paris", "#silvester", ".hero"].forEach((sel) => {
     const node = $(sel);
     if (node) io.observe(node);
   });
@@ -2092,6 +2092,13 @@ function removePlace(place) {
   renderSaved();
 }
 
+// Bewusst gewählter Ort bleibt, bis der Standort-Knopf getippt wird
+function choosePlace(place) {
+  placeChoice++;
+  store("followGps", false);
+  showPlace(place);
+}
+
 function placeRow(place, onRemove) {
   const li = el("li");
   const grow = el("div", "grow");
@@ -2115,10 +2122,8 @@ function placeRow(place, onRemove) {
   });
   li.addEventListener("click", () => {
     if (!place.gps) savePlace(place);
-    placeChoice++;
-    store("followGps", false); // bewusst gewählter Ort bleibt, bis der Standort-Knopf getippt wird
     $("#search-dialog").close();
-    showPlace(place);
+    choosePlace(place);
   });
   return li;
 }

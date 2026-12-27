@@ -1,5 +1,14 @@
 # Versionen
 
+## v3.12.0
+
+- **Paris-Special für Timo:** bis und mit 1. Januar 2027 steht ganz oben im Wetter-Bereich ein Reise-Guide mit Tipp des Tages, Wetter in Paris und den Kapiteln Notfall, Sicherheit, Unterwegs, Silvester und Wissenswertes
+- **Aktuell in Paris:** Meldungen zu Streiks, Metro, Sicherheit, Silvester und Unwetter, etwa alle zwei Stunden neu gesammelt, mit Uhrzeit der letzten Suche; dazu Direktlinks zu Störungen, Reisehinweisen und Öffnungszeiten
+- **Hilfe mit einem Tipp:** Notruf 112 und Helpline EDA direkt antippen; alle Nummern, Sicherheitstipps und Sätze auf Französisch gehen auch ohne Internet
+- **Spiele flüssiger und sparsamer:** solange ein Spiel offen ist, ruht die Seite dahinter – das schont den Akku
+- **Zweiter Finger stört nicht mehr:** liegt beim Wischen noch ein Finger oder der Handballen auf dem Bildschirm, bleibt die Steuerung genau
+
+
 ## v3.11.0
 
 - **Neon Blocks:** das fünfte Mini-Game – fallende Neon-Kisten stapeln und volle Reihen verladen; schieben durch Wischen, drehen durch Tippen, oder mit den Knöpfen

@@ -64,6 +64,10 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   Wetter-Bereich. 24 Türchen zu Krypto, Börse, GTA 6, Workout, mentaler Balance, Gesundheit und Cybersecurity;
   künftige Türchen bleiben zu, geöffnete merkt sich der Browser pro Jahr. GTA-Türchen starten
   Neon Escape mit einem Streckenziel.
+- **Paris-Special** (`paris.js`): nur vom 27. Dezember 2026 bis 1. Januar 2027 ganz oben im
+  Wetter-Bereich – Notrufnummern, Sicherheitstipps, Tickets, Silvester und Wissenswertes für Timos Reise,
+  mit Tipp des Tages und Wetter in Paris; die Texte gehen auch offline. `scripts/paris_news.py` sammelt
+  bei jeder Veröffentlichung aktuelle Meldungen (`paris.json`)
 - **Silvester-Special** (`silvester.js`): vom 30. Dezember bis 1. Januar ganz oben im
   Wetter-Bereich. Countdown bis Mitternacht mit dem Wetter um Mitternacht, dann einmal pro Jahr ein
   Feuerwerk mit Neujahrsgruss über der ganzen App (bei «Bewegung reduzieren» nur der Gruss in der Karte).

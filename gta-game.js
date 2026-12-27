@@ -691,15 +691,19 @@ const GtaGame = (() => {
       const r = canvas.getBoundingClientRect();
       return ((e.clientX - r.left) / r.width) * W;
     };
+    let finger = null;
     stage.addEventListener("pointerdown", (e) => {
       if (e.target.closest(".game-screen")) return;
       touchX = toGame(e);
+      finger = e.pointerId; // der zuletzt aufgesetzte Finger lenkt
       stage.setPointerCapture?.(e.pointerId);
     });
     stage.addEventListener("pointermove", (e) => {
-      if (touchX !== null) touchX = toGame(e);
+      if (touchX !== null && e.pointerId === finger) touchX = toGame(e);
     });
-    const up = () => (touchX = null);
+    const up = (e) => {
+      if (e.pointerId === finger) touchX = null;
+    };
     stage.addEventListener("pointerup", up);
     stage.addEventListener("pointercancel", up);
 

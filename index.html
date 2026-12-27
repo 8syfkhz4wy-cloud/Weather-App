@@ -84,6 +84,29 @@
         <p class="advent-hint" id="advent-hint" role="status" hidden></p>
       </section>
 
+      <!-- Paris-Special für Timos Reise: nur vom 27. Dezember 2026 bis 1. Januar 2027 sichtbar (paris.js) -->
+      <section class="paris" id="paris" aria-labelledby="paris-title" hidden>
+        <div class="paris-top">
+          <div class="paris-art" id="paris-art"></div>
+          <p class="paris-kicker">Reise-Special bis 1. Januar</p>
+          <h2 class="paris-title" id="paris-title">Bonjour Paris, Timo!</h2>
+          <p class="paris-wx" id="paris-wx" hidden></p>
+        </div>
+        <div class="paris-sos">
+          <a href="tel:112" aria-label="Notruf 112 anrufen"><b>112</b><span>Notruf</span></a>
+          <a href="tel:+41584653333" aria-label="Helpline EDA anrufen, Hilfe für Schweizer im Ausland"><b>EDA</b><span>Helpline Schweiz</span></a>
+          <button type="button" id="paris-go" aria-label="Wetter für Paris anzeigen"><b>Wetter</b><span>für Paris zeigen</span></button>
+        </div>
+        <p class="paris-tip"><b>Tipp für heute</b><span id="paris-tip"></span></p>
+        <div class="paris-news" id="paris-news" hidden>
+          <h3>Aktuell in Paris</h3>
+          <ul id="paris-news-list"></ul>
+          <p id="paris-news-age"></p>
+        </div>
+        <div class="paris-chapters" id="paris-chapters"></div>
+        <p class="paris-note">Ratgeber geprüft am 27. Dezember 2026. Zeiten und Preise können sich ändern. Er geht auch ohne Internet.</p>
+      </section>
+
       <!-- Silvester-Special: nur vom 30. Dezember bis 1. Januar sichtbar (silvester.js) -->
       <section class="silvester" id="silvester" aria-labelledby="silvester-title" hidden>
         <h2 class="silvester-title" id="silvester-title"></h2>
@@ -550,6 +573,7 @@
   <script src="blocks-game.js"></script>
   <script src="advent.js"></script>
   <script src="silvester.js"></script>
+  <script src="paris.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

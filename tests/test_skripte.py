@@ -7,7 +7,8 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 from pathlib import Path
 from unittest import mock
 
@@ -32,6 +33,50 @@ def forecast(temp=10.0, code=2, gust=20.0, snow=0.0, rain=0.0, hours=48):
         "hourly": {"time": times, "temperature_2m": [temp] * n, "weather_code": [code] * n,
                    "wind_gusts_10m": [gust] * n, "snowfall": [snow] * n, "rain": [rain] * n, "showers": [0.0] * n},
     }
+
+
+class ParisMeldungen(unittest.TestCase):
+    """Paris-Special: nur Reise-Wichtiges, frisch, ohne Doppel; bei Totalausfall bleibt der alte Stand."""
+
+    def setUp(self):
+        self.p = load("paris_news")
+        self.now = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
+
+    def feed(self, *items):
+        rows = "".join(
+            f"<item><title>{t} - Blatt</title><link>{url}</link><source url='x'>Blatt</source>"
+            f"<pubDate>{format_datetime(self.now - timedelta(hours=h))}</pubDate></item>" for t, h, url in items)
+        return f"<rss><channel>{rows}</channel></rss>".encode()
+
+    def run_main(self, feed, now=None):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "paris.json")
+            with mock.patch.object(self.p, "fetch", side_effect=feed):
+                self.p.main(out, now or self.now)
+            return json.load(open(out, encoding="utf-8")) if os.path.exists(out) else None
+
+    def test_auswahl(self):
+        u = "https://news.google.com/x"
+        rss = self.feed(
+            ("Streik bei der Metro in Paris angekündigt", 2, u),
+            ("Streik bei der Metro in Paris angekündigt: das ist bekannt", 3, u),
+            ("PSG gewinnt in Paris unter Polizeischutz", 1, u),
+            ("Paris: Demonstration vor dem Louvre", 5, u),
+            ("Berlin: Demonstration am Abend", 1, u),
+            ("Paris: Feuerwerk an Silvester 2023", 1, u),
+            ("Paris: Silvester auf den Champs-Élysées mit Feuerwerk", 90, u),
+            ("Paris: Neues Café im Marais", 1, u),
+            ("Paris: Flughafen Orly gesperrt", 1, "javascript:x"))
+        data = self.run_main(lambda url: rss)
+        self.assertEqual([(i["title"], i["category"]) for i in data["items"]], [
+            ("Streik bei der Metro in Paris angekündigt", "verkehr"), ("Paris: Demonstration vor dem Louvre", "sicherheit")])
+        self.assertEqual(data["updated"], "2026-12-28T12:00+00:00")
+
+    def test_ausfall_und_ende(self):
+        with self.assertRaises(SystemExit):
+            self.run_main(OSError("kein Netz"))
+        self.assertEqual(self.run_main(lambda url: self.feed())["items"], [])
+        self.assertIsNone(self.run_main(OSError("nie gefragt"), datetime(2027, 1, 2, 1, tzinfo=timezone.utc)))
 
 
 class Warnungen(unittest.TestCase):

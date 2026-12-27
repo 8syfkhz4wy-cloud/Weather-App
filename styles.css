@@ -892,7 +892,7 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
   overflow: hidden;
 }
 .game[open] { display: flex; flex-direction: column; gap: 8px; }
-.game::backdrop { background: rgba(5, 2, 12, 0.9); }
+.game::backdrop { background: #05020c; }
 .game-head { display: flex; align-items: center; gap: 12px; }
 .game-stars { color: #ffd34d; font-size: 18px; letter-spacing: 2px; text-shadow: 0 0 8px #ffd34d; }
 .game-dist { flex: 1; text-align: right; font-size: 18px; font-weight: 800; color: #3ddcff; text-shadow: 0 0 8px #3ddcff; }
@@ -2565,3 +2565,101 @@ body:not([data-tab="fcb"]) .radar-panel .tag-r { white-space: nowrap; }
 }
 /* gesetzt von fitTabs() in app.js: kurz «Warn», für Screenreader bleibt es «Warnungen» */
 .topbar .tabbar.short .tab-rest { font-size: 0; letter-spacing: 0; }
+
+/* ---------- Spiele: die Seite dahinter ruht, das spart Akku und macht die Spiele flüssiger ---------- */
+body:has(> dialog.game[open]) > :not(dialog) { visibility: hidden !important; }
+body:has(> dialog.game[open]) > :not(dialog), body:has(> dialog.game[open]) > :not(dialog) *,
+body:has(> dialog.game[open]) > :not(dialog) *::before, body:has(> dialog.game[open]) > :not(dialog) *::after { animation-play-state: paused !important; }
+
+/* ---------- Paris-Special (paris.js), nur 27. Dezember 2026 bis 1. Januar 2027 ---------- */
+.paris {
+  margin-bottom: 12px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    linear-gradient(170deg, #1a1048, #0b0716 70%) padding-box,
+    linear-gradient(115deg, #3d7bff 30%, #ffffff 50%, #ff3d5a 70%) border-box;
+  box-shadow: 0 0 28px -8px #3d7bff;
+}
+.paris[hidden] { display: none; }
+.paris-top { position: relative; min-height: 150px; padding: 16px 128px 14px 16px; display: flex; flex-direction: column; justify-content: center; }
+.paris-art { position: absolute; inset: 0; overflow: hidden; background: #0b0a2e; }
+.paris-art svg { display: block; width: 100%; height: 100%; }
+.paris-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 7, 30, 0.82) 35%, transparent 72%); }
+.pa-lamps circle { animation: pasparkle 2.2s steps(2, jump-none) infinite; }
+@keyframes pasparkle { from { opacity: 1; } to { opacity: 0.15; } }
+.paris-kicker, .paris-title, .paris-wx { position: relative; margin: 0; }
+.paris-kicker { font-size: 13px; font-weight: 700; color: #ffd98a; }
+.paris-title { margin: 4px 0 6px; font-family: var(--display); font-size: 28px; font-style: italic; font-weight: 800; line-height: 1.08; color: #fff; text-shadow: 0 0 18px #3d7bff; }
+.paris-wx { font-size: 14px; line-height: 1.4; color: #e6ecff; }
+.paris-sos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 12px 0; }
+.paris-sos > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 6px 4px;
+  border: 1.5px solid #6f9bff;
+  border-radius: 12px;
+  background: rgba(61, 123, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.paris-sos > :first-child { border-color: #ff5a72; background: #c4183a; }
+.paris-sos b { font-family: var(--display); font-size: 19px; font-style: italic; font-weight: 800; line-height: 1.2; }
+.paris-sos span { font-size: 12px; line-height: 1.25; }
+.paris-sos > :active { transform: scale(0.97); }
+.paris-tip { margin: 12px 12px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 217, 138, 0.12); font-size: 15px; line-height: 1.45; color: #fff3d9; }
+.paris-tip b { display: block; font-size: 13px; color: #ffd98a; }
+.paris-chapters { margin-top: 6px; padding: 0 12px; }
+.paris-ch + .paris-ch { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.paris-ch summary { display: flex; align-items: center; gap: 10px; min-height: 50px; list-style: none; cursor: pointer; }
+.paris-ch summary::-webkit-details-marker { display: none; }
+.paris-ch summary::after { content: "›"; flex: none; font-size: 24px; line-height: 1; color: #8fb2ff; transition: transform 0.2s; }
+.paris-ch[open] summary::after { transform: rotate(90deg); }
+.paris-ico { flex: none; width: 26px; font-size: 20px; text-align: center; }
+.paris-ch-t { flex: 1 0 auto; font-family: var(--display); font-size: 17px; font-style: italic; font-weight: 800; color: #fff; }
+.paris-ch-v { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: 13px; color: #c6d2f5; text-overflow: ellipsis; white-space: nowrap; }
+.paris-body { padding-bottom: 14px; }
+.paris-body h3 { margin: 16px 0 6px; font-size: 15px; font-weight: 800; color: #ffd98a; }
+.paris-list { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; color: #e2e6f7; }
+.paris-list li + li { margin-top: 9px; }
+.paris-list b { color: #fff; }
+.paris-calls { margin: 0; padding: 0; list-style: none; }
+.paris-calls li + li { margin-top: 6px; }
+.paris-calls a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; align-items: baseline; padding: 9px 12px; border-radius: 10px; background: rgba(61, 123, 255, 0.14); color: #fff; font-size: 15px; text-decoration: none; }
+.paris-calls .paris-no { font-weight: 800; color: #9fc0ff; white-space: nowrap; }
+.paris-calls small { grid-column: 1 / -1; font-size: 13px; line-height: 1.35; color: #c6d2f5; }
+.paris-say { margin: 0 0 8px; font-size: 15px; line-height: 1.4; }
+.paris-say b { display: block; color: #fff; }
+.paris-say span { color: #c6d2f5; }
+.paris-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 15px; font-weight: 700; color: #9fc0ff; }
+.paris-note { margin: 4px 12px 12px; font-size: 12px; line-height: 1.4; color: #aeb8d8; }
+@media (min-width: 431px) { .paris-top { aspect-ratio: 390 / 150; } }
+@media (max-width: 380px) {
+  .paris-top { padding-right: 98px; }
+  .paris-art svg { transform: translateX(36px); } /* Turm weiter rechts, frei vom Text */
+  .paris-wx { font-size: 13px; }
+  .paris-kicker { font-size: 12px; }
+  .paris-title { font-size: 22px; }
+  .paris-sos span { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .pa-lamps circle { animation: none; } }
+.paris-body .paris-link { display: flex; }
+.paris-news { margin: 12px 12px 0; }
+.paris-news[hidden] { display: none; }
+.paris-news h3 { margin: 0 0 6px; font-family: var(--display); font-size: 17px; font-style: italic; font-weight: 800; color: #fff; }
+.paris-news ul { margin: 0; padding: 0; list-style: none; }
+.paris-news li + li { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.paris-news a { display: block; padding: 9px 0; color: #fff; text-decoration: none; }
+.paris-news b { display: block; margin: 3px 0 2px; font-size: 15px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.paris-news small, .paris-news p { font-size: 12px; color: #aeb8d8; }
+.paris-news p { margin: 4px 0 0; }
+.paris-tag { font-size: 12px; font-weight: 800; color: #9fc0ff; }
+.paris-tag.tag-sicherheit { color: #ff9aa9; }
+.paris-tag.tag-silvester { color: #ffd98a; }

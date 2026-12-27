@@ -312,6 +312,7 @@ const WeatherFx = (() => {
     const dt = Math.min((now - last) / 1000, 0.05);
     if (now - last < 30) return; // höchstens ~30 Bilder pro Sekunde, schont den Akku
     last = now;
+    if (document.querySelector("dialog.game[open]")) return; // hinter einem Spiel sieht man den Himmel nicht
     t += dt;
     ctx.clearRect(0, 0, W, H);
     drawSky();

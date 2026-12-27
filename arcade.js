@@ -257,12 +257,16 @@ const Arcade = (() => {
     // Wischen auf und neben dem Spielfeld: jede deutliche Bewegung setzt die Richtung, auch ohne loszulassen
     let anchor = null;
     const stage = ui.canvas.parentElement;
+    // Nur der erste Finger zählt: ein zweiter (z. B. der Handballen) darf das Wischen nicht verreissen
+    let finger = null;
     stage.addEventListener("pointerdown", (e) => {
+      if (anchor) return;
+      finger = e.pointerId;
       anchor = { x: e.clientX, y: e.clientY, tap: true };
       stage.setPointerCapture?.(e.pointerId);
     });
     stage.addEventListener("pointermove", (e) => {
-      if (!anchor) return;
+      if (!anchor || e.pointerId !== finger) return;
       const dx = e.clientX - anchor.x;
       const dy = e.clientY - anchor.y;
       if (game.presses) {
@@ -279,7 +283,8 @@ const Arcade = (() => {
       input.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
       anchor = { x: e.clientX, y: e.clientY };
     });
-    for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, () => {
+    for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, (e) => {
+      if (e.pointerId !== finger) return;
       if (game.presses && running && anchor && anchor.tap && type === "pointerup") input.presses.push("up");
       anchor = null;
     });

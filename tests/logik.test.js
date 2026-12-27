@@ -247,6 +247,22 @@ test("Silvester: Countdown vom 30. Dezember bis Mitternacht, Neujahr am 1. Janua
   }
 });
 
+test("Paris-Special: nur 27. Dezember 2026 bis 1. Januar 2027, jeden Tag ein Tipp, Nummern stimmen mit den Links überein", () => {
+  const P = require("../paris.js");
+  for (const [d, on] of [[new Date(2026, 11, 26, 23, 59), false], [new Date(2026, 11, 27), true], [new Date(2027, 0, 1, 23, 59, 59), true], [new Date(2027, 0, 2), false], [new Date(2027, 11, 28), false]]) {
+    assert.equal(P.active(d), on, String(d));
+    assert.equal(P.tip(d).length > 20, on, String(d));
+  }
+  assert.equal(new Set([27, 28, 29, 30, 31, 32].map((n) => P.tip(new Date(2026, 11, n)))).size, 6);
+  // Wochentage in den Tipps
+  assert.match(P.tip(new Date(2026, 11, 28)), /^Montag/);
+  assert.equal(new Date(2026, 11, 28).getDay(), 1);
+  assert.match(P.tip(new Date(2026, 11, 29)), /^Dienstag/);
+  for (const [number, href] of P.CALLS) assert.equal(href.replace(/^(tel|sms):/, ""), number.replace(/ /g, ""));
+  assert.deepEqual(P.CHAPTERS.map((c) => c[1]), ["Notfall", "Sicherheit", "Unterwegs", "Silvester", "Wissenswertes"]);
+  assert.doesNotMatch(JSON.stringify(P.CHAPTERS), /ß/);
+});
+
 test("Adventskalender: 24 Türen, alle Themen, gemischte Anordnung, nur 1.–24. Dezember", () => {
   const Advent = require("../advent.js");
   assert.equal(Advent.DOORS.length, 24);

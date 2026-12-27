@@ -482,7 +482,8 @@ test("Neon Heist: starten, steuern, Pause, Rekord", async () => {
   await page.evaluate(() => {
     const s = HeistGame.state();
     s.lives = 1;
-    s.cops = [{ c: s.me.c, r: s.me.r, d: "", p: 0, sleep: 0, col: "#fff" }];
+    s.scare = 0;
+    s.cops = [{ ...s.me, sleep: 0, col: "#fff" }]; // genau auf der Figur, auch zwischen zwei Feldern
   });
   await page.waitForFunction(() => HeistGame.state().done);
   assert.equal(await text(page, ui("title")), "ERWISCHT!");
@@ -1062,5 +1063,101 @@ test("Offline: die App startet aus dem Zwischenspeicher des Service Workers", as
   await page.click(".tabbar [data-tab=psalm]");
   await page.waitForFunction(() => document.querySelectorAll("#psalm-text p").length > 0);
   assert.equal(await page.locator(".tabbar").isVisible(), true);
+  await ctx.close();
+});
+
+test("Paris-Special: Notruf, Tipp, Wetter, Kapitel und Ortswahl; danach verschwunden", async () => {
+  const paris = {
+    updated: "2026-12-31T08:23:00+00:00",
+    items: [
+      { title: "RATP: Metrolinie 1 nach Verkehrsunterbrechungen wieder in Betrieb", url: "https://example.org/a", category: "verkehr", label: "Verkehr", source: "Testblatt (Französisch)", published: "2026-12-31T07:00:00+00:00" },
+      { title: "Zu alt", url: "https://example.org/b", category: "verkehr", label: "Verkehr", source: "Testblatt", published: "2026-12-25T07:00:00+00:00" },
+      { title: "Kein Link", url: "javascript:alert(1)", category: "verkehr", label: "Verkehr", source: "Testblatt", published: "2026-12-31T07:00:00+00:00" },
+    ],
+  };
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    const { ctx, page, errors } = await openApp({ viewport, net: { paris }, clock: new Date("2026-12-31T10:00:00+01:00") });
+    await page.waitForFunction(() => !document.querySelector(".intro"));
+    await page.waitForSelector("#paris-wx", { state: "visible" });
+    assert.match(await text(page, "#paris-wx"), /^Heute in Paris: -?\d+° bis -?\d+° · \S+/);
+    assert.match(await text(page, "#paris-tip"), /17 Uhr/);
+    assert.equal(await page.getAttribute(".paris-sos a", "href"), "tel:112");
+    // Karte steht über dem Silvester-Countdown, ihr Kopf ist so breit wie sie selbst
+    assert.ok(await page.evaluate(() => document.querySelector(".paris-top").offsetWidth <= document.querySelector("#paris").offsetWidth));
+    assert.ok(await page.evaluate(() => document.querySelector("#paris").getBoundingClientRect().bottom < document.querySelector("#silvester").getBoundingClientRect().top));
+    for (const name of ["Notfall", "Sicherheit", "Unterwegs", "Silvester", "Wissenswertes"]) {
+      await page.click(`.paris-ch summary:has-text("${name}")`);
+      await page.waitForFunction((n) => {
+        const open = [...document.querySelectorAll(".paris-ch[open]")];
+        return open.length === 1 && open[0].textContent.includes(n);
+      }, name);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
+        && [...document.querySelectorAll(".paris-ch[open] .paris-body *")].every((n) => n.getBoundingClientRect().right <= innerWidth - 16)), `${name} ragt hinaus bei ${viewport.width}`);
+    }
+    // Nur frische Meldungen mit echtem Link, dazu der Zeitpunkt der letzten Suche
+    assert.equal(await page.locator("#paris-news-list a").count(), 1);
+    assert.match(await text(page, "#paris-news-list small"), /Testblatt \(Französisch\) · vor \d/);
+    assert.equal(await text(page, "#paris-news-age"), "Zuletzt gesucht: 31. Dezember, 09:23 Uhr");
+    await page.click("#paris-go");
+    await page.waitForFunction(() => document.querySelector("#place").textContent === "Paris");
+    assert.equal(await page.evaluate(() => localStorage.getItem("followGps")), "false");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // Ohne Netz: alles ausser dem Wetter ist da
+  const off = await openApp({ clock: new Date("2026-12-28T10:00:00+01:00"), wait: false });
+  off.ctl.failForecast = true;
+  await off.page.reload();
+  await off.page.waitForSelector("#paris", { state: "visible" });
+  assert.equal(await off.page.locator(".paris-calls a").count(), 8);
+  assert.equal(await off.page.locator("#paris-news").isVisible(), false);
+  await off.ctx.close();
+  for (const day of ["2026-12-26T23:00:00+01:00", "2027-01-02T00:01:00+01:00"]) {
+    const { ctx, page, errors } = await openApp({ clock: new Date(day) });
+    assert.equal(await page.locator("#paris").isVisible(), false, day);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test("Spiele: Seite dahinter ruht und kommt zurück, zweiter Finger verreisst das Wischen nicht", async () => {
+  const { ctx, page, errors } = await openApp();
+  await page.waitForSelector("#gta-card", { state: "visible" });
+  await page.waitForFunction(() => !document.querySelector(".intro"));
+  const seen = () => page.evaluate(() => getComputedStyle(document.querySelector("#temp")).visibility);
+  for (const [play, dialog, close] of [["#gta-play", "#game-dialog", "#game-close"], ["#chess-play", "#chess-dialog", ""], ["#blocks-play", "#blocks-dialog", "#blocks-dialog [data-ui=close]"]]) {
+    await page.click(play);
+    await page.waitForSelector(`${dialog}[open]`);
+    assert.equal(await seen(), "hidden", dialog);
+    if (close) await page.click(close);
+    else await page.keyboard.press("Escape");
+    await page.waitForFunction((d) => !document.querySelector(d).open, dialog);
+    assert.equal(await seen(), "visible", dialog);
+    // Tastatur und Screenreader landen wieder auf der Kachel
+    assert.equal(await page.evaluate(() => `#${document.activeElement.id}`), play);
+  }
+  await page.click("#blocks-play");
+  await page.click("#blocks-dialog [data-ui=go]");
+  const x = await page.evaluate(async () => {
+    const stage = document.querySelector("#blocks-dialog .game-stage");
+    const r = stage.getBoundingClientRect();
+    const send = (type, id, dx) => stage.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: r.left + 100 + dx, clientY: r.top + 200, bubbles: true }));
+    stage.setPointerCapture = () => {}; // künstliche Finger lassen sich nicht festhalten
+    const wait = () => new Promise((ok) => setTimeout(ok, 120));
+    Object.assign(BlocksGame.state(), { wait: 0, p: { k: 2, rot: 0, x: 4, y: 3 } }); // Startpause überspringen
+    const at = () => BlocksGame.state().p.x;
+    const from = at();
+    send("pointerdown", 11, 0);
+    send("pointerdown", 12, 150); // Handballen
+    send("pointermove", 12, 60);
+    send("pointerup", 12, 60);
+    send("pointermove", 11, 46);
+    await wait();
+    const moved = at() - from;
+    send("pointerup", 11, 46);
+    return moved;
+  });
+  assert.equal(x, 2);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
