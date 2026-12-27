@@ -6,14 +6,220 @@
 //
 // game: { id, name, w, h, accent, intro: [Absätze], keys, pad (true = Lenken und Springen,
 //         oder Liste [Taste, Zeichen, Name]), presses (jeden Druck einzeln melden), fresh(), step(s, dt, input),
-//         draw(ctx, s, calm), hud(s) → [links, rechts], end(s) → [Titel, Text] }
+//         draw(ctx, s, calm) in Spielfeld-Einheiten (s.shake = Sekunden Wackeln), hud(s) → [links, rechts], end(s) → [Titel, Text] }
 // step setzt s.done = true, wenn das Spiel vorbei ist; s.score ist die Punktzahl für den Rekord.
 const Arcade = (() => {
   const KEYS = {
     ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
-    ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", Space: "jump",
+    ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", Space: "jump", KeyC: "hold",
   };
   const motion = typeof window !== "undefined" && window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  // ---------- Grafik-Baukasten für alle Pixel-Spiele: vierfache Auflösung, Lichter, runde Formen ----------
+
+  const SCALE = 4; // Bildpunkte je Spielfeld-Einheit
+  const FONT = '"Avenir Next Condensed", Futura, "Arial Narrow", "Roboto Condensed", system-ui, sans-serif';
+  const fx = (() => {
+    const cache = new Map();
+    // Einmal gezeichnetes Bild, danach nur noch kopiert (w × h in Spielfeld-Einheiten)
+    function sprite(key, w, h, paint, scale = SCALE) {
+      let cv = cache.get(key);
+      if (!cv) {
+        cv = document.createElement("canvas");
+        cv.width = Math.ceil(w * scale);
+        cv.height = Math.ceil(h * scale);
+        const g = cv.getContext("2d");
+        g.scale(scale, scale);
+        paint(g);
+        cache.set(key, cv);
+      }
+      return cv;
+    }
+    // Grosse Kulissen: nur die letzte je Gruppe behalten, das schont den Speicher auf dem iPhone
+    function backdrop(group, key, w, h, paint, scale = 2) {
+      const id = `${group}:${key}`;
+      if (!cache.has(id)) for (const k of [...cache.keys()]) if (k.startsWith(`${group}:`)) {
+        cache.get(k).width = 0;
+        cache.delete(k);
+      }
+      return sprite(id, w, h, paint, scale);
+    }
+    function rr(g, x, y, w, h, r, col) {
+      const q = Math.min(r, w / 2, h / 2);
+      g.beginPath();
+      g.moveTo(x + q, y);
+      g.arcTo(x + w, y, x + w, y + h, q);
+      g.arcTo(x + w, y + h, x, y + h, q);
+      g.arcTo(x, y + h, x, y, q);
+      g.arcTo(x, y, x + w, y, q);
+      g.closePath();
+      if (col) {
+        g.fillStyle = col;
+        g.fill();
+      }
+    }
+    function dot(g, x, y, r, col, ry = r) {
+      g.fillStyle = col;
+      g.beginPath();
+      g.ellipse(x, y, r, ry, 0, 0, 7);
+      g.fill();
+    }
+    // Farbe aufhellen (k > 0) oder abdunkeln (k < 0), hex = "#rrggbb"
+    function shade(hex, k) {
+      const n = parseInt(hex.slice(1), 16);
+      const to = k > 0 ? 255 : 0;
+      return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * Math.abs(k))).join(",")})`;
+    }
+    // Weiches Licht
+    function glow(g, x, y, r, col, a = 0.5) {
+      const cv = sprite(`glow${col}`, 16, 16, (c) => {
+        const grad = c.createRadialGradient(8, 8, 0, 8, 8, 8);
+        grad.addColorStop(0, col);
+        grad.addColorStop(0.45, `${col}55`);
+        grad.addColorStop(1, `${col}00`);
+        c.fillStyle = grad;
+        c.fillRect(0, 0, 16, 16);
+      });
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = a;
+      g.drawImage(cv, x - r, y - r, r * 2, r * 2);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = "source-over";
+    }
+    // Lichtkegel nach oben ab (0, 0): breit vorne, ausgeblendet am Ende
+    const cone = (col, w, h) => sprite(`cone${col}${w}${h}`, w, h, (c) => {
+      const grad = c.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0, `${col}aa`);
+      grad.addColorStop(1, `${col}00`);
+      c.fillStyle = grad;
+      c.globalAlpha = 0.16;
+      for (let i = 0; i < 9; i++) { // viele schmale Kegel übereinander ergeben einen weichen Rand
+        const half = (w / 2) * (1 - i * 0.085);
+        c.beginPath();
+        c.moveTo(w / 2 - 4 + i * 0.2, h);
+        c.quadraticCurveTo(w / 2 - half, h * 0.25, w / 2 - half * 0.8, 0);
+        c.lineTo(w / 2 + half * 0.8, 0);
+        c.quadraticCurveTo(w / 2 + half, h * 0.25, w / 2 + 4 - i * 0.2, h);
+        c.fill();
+      }
+    });
+    function text(g, str, x, y, size, col, align = "center") {
+      g.font = `italic 800 ${size}px ${FONT}`;
+      g.textAlign = align;
+      g.lineJoin = "round";
+      g.lineWidth = size / 4;
+      g.strokeStyle = "rgba(10,6,18,0.85)";
+      g.strokeText(str, x, y);
+      g.fillStyle = col;
+      g.fillText(str, x, y);
+    }
+    // Schwebende Texte und Funken: Listen im Spielzustand
+    function age(s, dt, gravity = 0) {
+      for (const f of s.floats) f.life -= dt;
+      s.floats = s.floats.filter((f) => f.life > 0);
+      for (const p of s.sparks) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += gravity * dt;
+        p.life -= dt;
+      }
+      s.sparks = s.sparks.filter((p) => p.life > 0);
+      s.shake = Math.max(0, (s.shake || 0) - dt);
+    }
+    function burst(s, x, y, cols, n = 10, speed = 80) {
+      for (let i = 0; i < n && s.sparks.length < 160; i++) {
+        const a = Math.random() * 6.3;
+        const v = speed * (0.3 + Math.random() * 0.7);
+        s.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.3 + Math.random() * 0.35, col: cols[i % cols.length] });
+      }
+    }
+    function sparks(g, s) {
+      g.globalCompositeOperation = "lighter";
+      for (const p of s.sparks) {
+        const r = 0.6 + Math.min(1.4, p.life * 3);
+        g.globalAlpha = Math.min(1, p.life * 4);
+        g.fillStyle = p.col;
+        g.fillRect(p.x - r / 2, p.y - r / 2, r, r);
+        g.globalAlpha *= 0.3;
+        g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = "source-over";
+    }
+
+    // Autos von oben, Fahrtrichtung nach oben; (x, y) = Mitte und Oberkante, angle in Bogenmass
+    const CAR = { w: 18, h: 28 };
+    function car(g, x, y, col, kind = "sedan", angle = 0) {
+      const cv = sprite(`car${kind}${col}`, CAR.w, CAR.h, (c) => {
+        c.translate(3, 3);
+        const sport = kind === "sport";
+        rr(c, -0.6, 2.6, 13.6, 21, 4, "rgba(0,0,0,0.4)"); // Schatten
+        for (const [a, b] of [[-0.8, 3], [10.8, 3], [-0.8, 14.5], [10.8, 14.5]]) rr(c, a, b, 2, 5, 0.8, "#08050f");
+        const paint = c.createLinearGradient(0, 0, 12, 0);
+        for (const [at, k] of [[0, -0.45], [0.2, 0], [0.42, 0.28], [0.65, 0], [1, -0.5]]) paint.addColorStop(at, shade(col, k));
+        rr(c, 0, 0, 12, 22, sport ? 4 : 3, paint);
+        rr(c, 1.6, 0.5, 8.8, 5, 2.5, "rgba(255,255,255,0.12)");
+        rr(c, 1.7, 5.4, 8.6, 12.4, 2.6, "#0c1330"); // Kabine
+        const glass = c.createLinearGradient(2, 5, 10, 10);
+        glass.addColorStop(0, "#8fb4ff");
+        glass.addColorStop(0.5, "#24407f");
+        glass.addColorStop(1, "#101c40");
+        rr(c, 2.3, 5.9, 7.4, 3.4, 1.4, glass);
+        rr(c, 2.6, 14.6, 6.8, 2.4, 1.2, "#22386f");
+        rr(c, 2.3, 9.2, 7.4, 5.4, 1.2, kind === "police" ? "#f6f3ff" : paint);
+        if (kind === "police") {
+          rr(c, 0.4, 0.6, 11.2, 4.6, 2.6, "#141026");
+          rr(c, 0.4, 18, 11.2, 3.4, 1.8, "#141026");
+        }
+        if (sport) {
+          c.fillStyle = "#ffffff";
+          for (const sx of [4.4, 6.6]) for (const [sy, sh] of [[0.4, 5], [9.4, 5], [17.6, 4]]) c.fillRect(sx, sy, 1, sh);
+          rr(c, -0.4, 20.2, 12.8, 2.1, 1, shade(col, -0.35)); // Heckflügel
+        }
+        if (kind === "taxi") {
+          rr(c, 3, 11, 6, 2.4, 0.6, "#0a0612");
+          rr(c, 4, 11.6, 4, 1.2, 0.4, "#ffffff");
+        }
+        for (const sx of [0.9, 8.5]) {
+          rr(c, sx, 0.2, 2.6, 1.3, 0.6, "#fff9d0");
+          rr(c, sx, 20.8, 2.6, 1.1, 0.5, "#ff2a4a");
+        }
+      });
+      g.save();
+      g.translate(x, y + 11);
+      if (angle) g.rotate(angle);
+      glow(g, 0, 12, 7, "#ff2a4a", 0.4);
+      g.drawImage(cv, -9, -14, CAR.w, CAR.h);
+      g.restore();
+    }
+
+    // Figur von vorne (Heist): (x, y) = Mitte und Füsse, etwa 14 hoch
+    function person(g, px, py, o) {
+      const x = 0;
+      const y = 0;
+      g.save();
+      g.translate(px, py + 0.6);
+      g.scale(1.14, 1.14);
+      const swing = o.walk ? Math.sin(o.t * 16) : 0;
+      dot(g, x, y, 4.2, "rgba(0,0,0,0.4)", 1.5);
+      rr(g, x - 2.9, y - 4 + Math.max(0, swing), 2.3, 4 - Math.max(0, swing), 0.9, "#191230");
+      rr(g, x + 0.6, y - 4 + Math.max(0, -swing), 2.3, 4 - Math.max(0, -swing), 0.9, "#191230");
+      rr(g, x - 4.6, y - 8.2 - swing * 0.5, 1.9, 4.4, 0.9, shade(o.shirt, -0.25));
+      rr(g, x + 2.7, y - 8.2 + swing * 0.5, 1.9, 4.4, 0.9, shade(o.shirt, -0.25));
+      rr(g, x - 3.5, y - 8.8, 7, 5.8, 1.8, o.shirt);
+      rr(g, x - 3.5, y - 8.8, 3, 5.8, 1.6, "rgba(255,255,255,0.16)");
+      dot(g, x, y - 11.2, 3.3, o.skin);
+      const look = o.look || 0;
+      if (o.mask) rr(g, x - 3.3, y - 12, 6.6, 1.9, 0.9, o.mask);
+      dot(g, x - 1.2 + look, y - 11, 0.55, "#0a0612");
+      dot(g, x + 1.2 + look, y - 11, 0.55, "#0a0612");
+      rr(g, x - 3.6, y - 15, 7.2, 3, 1.5, o.hat);
+      rr(g, x - 4.2 + look, y - 12.7, 8.4, 1, 0.5, shade(o.hat, -0.35));
+      g.restore();
+    }
+
+    return { SCALE, sprite, backdrop, rr, dot, shade, glow, cone, text, age, burst, sparks, car, person };
+  })();
 
   // ---------- Töne: kurze Synthesizer-Klänge, keine Dateien. Der Lautsprecher-Knopf der App schaltet sie aus. ----------
 
@@ -21,6 +227,9 @@ const Arcade = (() => {
   const SOUNDS = {
     coin: [["square", 990, 1320, 0.07, 0.035, 0]],
     jump: [["square", 240, 520, 0.12, 0.04, 0]],
+    near: [["triangle", 700, 1250, 0.09, 0.07, 0]],
+    nitro: [["sawtooth", 90, 620, 0.55, 0.07, 0], ["square", 330, 990, 0.35, 0.025, 0.08]],
+    combo: [["square", 660, 990, 0.09, 0.045, 0], ["square", 990, 1480, 0.14, 0.045, 0.08]],
     move: [["triangle", 420, 480, 0.04, 0.06, 0]],
     drop: [["triangle", 180, 70, 0.1, 0.16, 0]],
     hit: [["sawtooth", 220, 50, 0.28, 0.1, 0]],
@@ -89,7 +298,7 @@ const Arcade = (() => {
         <button type="button" class="game-close" data-ui="close" aria-label="Schliessen">✕</button>
       </div>
       <div class="game-stage">
-        <canvas data-ui="canvas" width="${game.w}" height="${game.h}" tabindex="0" aria-label="Spielfeld: ${game.keys[0]}"></canvas>
+        <canvas data-ui="canvas" width="${game.w * SCALE}" height="${game.h * SCALE}" tabindex="0" aria-label="Spielfeld: ${game.keys[0]}"></canvas>
       </div>
       ${Array.isArray(game.pad) ? `<div class="arcade-pad arcade-keys">${game.pad.map(([k, sign, label]) => `<button type="button" tabindex="-1" data-key="${k}" aria-label="${label}">${sign}</button>`).join("")}</div>`
         : game.pad ? `<div class="arcade-pad" aria-hidden="true">
@@ -103,7 +312,7 @@ const Arcade = (() => {
     document.body.append(dlg);
     const ui = Object.fromEntries([...dlg.querySelectorAll("[data-ui]")].map((el) => [el.dataset.ui, el]));
     const ctx = ui.canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingQuality = "high";
 
     const bestKey = `${game.id}Best`;
     let memory = 0; // Rekord, falls der Speicher gesperrt ist
@@ -146,7 +355,10 @@ const Arcade = (() => {
     }
 
     function paint() {
-      game.draw(ctx, s, !!(motion && motion.matches));
+      const calm = !!(motion && motion.matches);
+      const jolt = () => (s.shake > 0 && !calm ? (Math.random() - 0.5) * 24 * Math.min(0.3, s.shake) : 0);
+      ctx.setTransform(SCALE, 0, 0, SCALE, jolt() * SCALE / 2, jolt() * SCALE / 2);
+      game.draw(ctx, s, calm);
       const [left, right] = game.hud(s);
       if (ui.left.textContent !== left) ui.left.textContent = left;
       if (ui.right.textContent !== right) ui.right.textContent = right;
@@ -330,7 +542,7 @@ const Arcade = (() => {
     return { open, state: () => s, running: () => running };
   }
 
-  return { create, newInput, sfx, badge };
+  return { create, newInput, sfx, badge, fx };
 })();
 
 if (typeof module !== "undefined") module.exports = Arcade;

@@ -1,5 +1,5 @@
 // Offline-Unterstützung: App-Dateien und Psalmen werden zwischengespeichert.
-const CACHE = "wetter-psalm-v54";
+const CACHE = "wetter-psalm-v55";
 const ASSETS = [
   "./",
   "index.html",

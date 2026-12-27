@@ -2,6 +2,12 @@
 
 ## v3.13.0
 
+- **Alle Spiele in neuer Grafik:** vierfach schärfer, mit Lichtkegeln, Leuchtkanten, Funken, Schatten und weichen Bewegungen
+- **Neon Escape:** Nitro und Geld auf der Strasse, Bonusmeter für knappes Überholen, drei Stadtteile, Helikopter ab vier Sternen
+- **Neon Heist:** Diamanten für 250 $, die nur kurz da sind, und ein viertes Viertel, die Casino-Meile
+- **Neon Jump:** Doppelsprung, viertes Level mit fahrenden Plattformen, 50 Münzen geben ein Leben
+- **Neon Blocks:** eine Kiste zur Seite legen (⇄), Bonus für Serien, neue Kulisse in jedem Level
+- **Neon Schach:** Tipp-Knopf, glänzende Figuren und Splitter beim Schlagen
 - **Paris zu zweit:** neues Kapitel im Paris-Special mit romantischen Ideen – Eiffelturm-Glitzern, Mauer der Liebe, Lichterfahrt auf der Seine, Eislaufen im Grand Palais, Riesenrad in den Tuilerien und kleine Sätze auf Französisch
 
 ## v3.12.1

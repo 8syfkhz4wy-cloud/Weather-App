@@ -1,12 +1,14 @@
 "use strict";
 
-// Mini-Spiel im GTA-6-Bereich: «Neon Escape» – ein kleines Retro-Verfolgungsrennen von oben.
+// Mini-Spiel im GTA-6-Bereich: «Neon Escape» – ein kleines Neon-Verfolgungsrennen von oben.
 // Der eigene Wagen fährt automatisch, man lenkt nur nach links und rechts (Pfeiltasten/A-D
 // oder mit dem Finger ziehen) und weicht dem Verkehr aus. Jeder Unfall bremst – dann holt
 // die Polizei auf. Erreicht sie das Heck, ist das Spiel vorbei. Mit jedem Fahndungsstern wird
 // es enger: ab 3 Sternen rasen Abfangwagen von hinten heran und versuchen zu rammen, ab
 // 5 Sternen stehen Strassensperren auf der Fahrbahn, und hinten wächst der Polizeikonvoi.
-// Alles in Pixelgrafik auf einem kleinen Canvas (192 × 320), das per CSS scharf vergrössert wird.
+// Auf der Strasse liegen Geld (+5 m) und Nitro: kurz unverwundbar und viel schneller. Wer knapp an
+// einem Auto vorbeifährt, bekommt ebenfalls Bonusmeter. Alle paar hundert Meter wechselt der Stadtteil.
+// Spielfeld 192 × 320, gezeichnet in vierfacher Auflösung mit dem Grafik-Baukasten aus arcade.js.
 const GtaGame = (() => {
   const W = 192;
   const H = 320;
@@ -23,7 +25,7 @@ const GtaGame = (() => {
 
   const sound = (name) => typeof Arcade !== "undefined" && Arcade.sfx(name);
 
-  let canvas, ctx, bg, ui;
+  let canvas, ctx, ui;
   let s = null; // Spielzustand
   let raf = 0;
   let last = 0;
@@ -52,170 +54,240 @@ const GtaGame = (() => {
     }
   }
 
-  // ---------- Hintergrund: Strasse, Trottoir, Neon-Häuser und Palmen (einmal vorgezeichnet) ----------
+  // ---------- Kulisse: drei Stadtteile von oben, je einmal vorgezeichnet ----------
 
-  function buildBackground() {
-    const BH = 640; // Kachelhöhe, ein Vielfaches der Spurmarkierung (32)
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = BH;
-    const g = c.getContext("2d");
-    let seed = 7;
-    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const FX = typeof Arcade !== "undefined" ? Arcade.fx : null;
+  const TILE = 640; // Kachelhöhe, ein Vielfaches der Spurmarkierung (32)
+  const PER_DISTRICT = 4; // so viele Kacheln lang bleibt ein Stadtteil
+  const DISTRICTS = ["OCEAN DRIVE", "DOWNTOWN", "SEEBRÜCKE"];
+  const districtAt = (tile) => Math.floor(Math.max(0, tile) / PER_DISTRICT) % DISTRICTS.length;
+  const NEON = ["#ff3d8b", "#3ddcff", "#b14dff", "#ffd34d", "#7dff8a"];
 
-    g.fillStyle = "#1a1030"; // Gelände
-    g.fillRect(0, 0, W, BH);
-    g.fillStyle = "#3a2458"; // Trottoir
-    g.fillRect(ROAD_L - 8, 0, 8, BH);
-    g.fillRect(ROAD_R, 0, 8, BH);
-    g.fillStyle = "#4b3170";
-    for (let y = 0; y < BH; y += 8) {
-      g.fillRect(ROAD_L - 8, y, 8, 1);
-      g.fillRect(ROAD_R, y, 8, 1);
+  function palm(g, x, y, r) {
+    FX.dot(g, x + 2, y + 3, r * 0.85, "rgba(0,0,0,0.35)");
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + x;
+      g.strokeStyle = i % 2 ? "#17905c" : "#22c17c";
+      g.lineWidth = 2;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + Math.cos(a + 0.3) * r * 0.7, y + Math.sin(a + 0.3) * r * 0.7, x + Math.cos(a) * r, y + Math.sin(a) * r);
+      g.stroke();
     }
-    g.fillStyle = "#241c38"; // Asphalt
-    g.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, BH);
-    g.fillStyle = "#2a2142";
-    for (let i = 0; i < 260; i++) g.fillRect(ROAD_L + Math.floor(r() * 128), Math.floor(r() * BH), 1, 1);
-    g.fillStyle = "#ff3d8b"; // Randlinien
-    g.fillRect(ROAD_L, 0, 2, BH);
-    g.fillRect(ROAD_R - 2, 0, 2, BH);
-    g.fillStyle = "#c9c0e0"; // Spurmarkierungen
-    for (const x of [64, 96, 128]) for (let y = 0; y < BH; y += 32) g.fillRect(x - 1, y, 2, 16);
-
-    // Häuserzeilen mit Leuchtfenstern und Palmen dazwischen
-    const neon = ["#ff3d8b", "#3ddcff", "#b14dff", "#ffd34d", "#7dff8a"];
-    for (const side of [0, 1]) {
-      let y = 0;
-      while (y < BH - 10) {
-        if (r() < 0.55) {
-          const h = 34 + Math.floor(r() * 40);
-          const x0 = side ? ROAD_R + 9 : 1;
-          const w = 22;
-          if (y + h > BH) break;
-          const col = neon[Math.floor(r() * neon.length)];
-          g.fillStyle = "#0f0a1f";
-          g.fillRect(x0, y, w, h);
-          g.fillStyle = col;
-          g.fillRect(x0, y, w, 1);
-          g.fillRect(x0, y + h - 1, w, 1);
-          g.fillRect(side ? x0 : x0 + w - 1, y, 1, h);
-          for (let wy = y + 4; wy < y + h - 4; wy += 6) {
-            for (let wx = x0 + 3; wx < x0 + w - 3; wx += 5) {
-              g.fillStyle = r() < 0.6 ? col : "#2a2142";
-              g.globalAlpha = 0.85;
-              g.fillRect(wx, wy, 2, 3);
-              g.globalAlpha = 1;
-            }
-          }
-          y += h + 4;
-        } else {
-          const cx = side ? ROAD_R + 18 : 12;
-          g.fillStyle = "#6b4a2a"; // Stamm
-          g.fillRect(cx - 1, y + 6, 2, 10);
-          g.fillStyle = "#1fbf7a"; // Wedel
-          g.fillRect(cx - 6, y + 4, 12, 2);
-          g.fillRect(cx - 1, y, 2, 10);
-          g.fillRect(cx - 5, y + 1, 2, 2);
-          g.fillRect(cx + 3, y + 1, 2, 2);
-          g.fillRect(cx - 5, y + 7, 2, 2);
-          g.fillRect(cx + 3, y + 7, 2, 2);
-          g.fillStyle = "#7dff8a";
-          g.fillRect(cx - 1, y + 4, 2, 2);
-          y += 22;
-        }
-      }
-    }
-    return c;
+    FX.dot(g, x, y, 1.6, "#8a5a32");
   }
 
-  // ---------- Fahrzeuge (Pixel für Pixel, Blick von oben, Fahrtrichtung nach oben) ----------
+  function roof(g, r, x, y, w, h) {
+    const col = NEON[Math.floor(r() * NEON.length)];
+    FX.rr(g, x + 1.5, y + 2.5, w, h, 3, "rgba(0,0,0,0.5)");
+    const fill = g.createLinearGradient(x, y, x + w, y + h);
+    fill.addColorStop(0, "#2b1d4d");
+    fill.addColorStop(1, "#140c2a");
+    FX.rr(g, x, y, w, h, 3, fill);
+    g.save();
+    g.shadowColor = col;
+    g.shadowBlur = 14;
+    g.strokeStyle = col;
+    g.lineWidth = 1;
+    FX.rr(g, x + 0.7, y + 0.7, w - 1.4, h - 1.4, 2.5);
+    g.stroke();
+    g.restore();
+    const kind = r();
+    if (kind < 0.25 && h > 40) {
+      // Pool mit Liegen
+      const pool = g.createLinearGradient(0, y + 10, 0, y + h - 12);
+      pool.addColorStop(0, "#7af4ff");
+      pool.addColorStop(1, "#1592c9");
+      FX.rr(g, x + 5, y + 9, w - 10, h - 24, 4, pool);
+      for (let i = 0; i < 3; i++) FX.rr(g, x + 5 + i * 5, y + h - 10, 3, 5, 1, "#ffe9f4");
+    } else if (kind < 0.42 && h > 36) {
+      FX.dot(g, x + w / 2, y + h / 2, 8, "rgba(255,255,255,0.12)");
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.arc(x + w / 2, y + h / 2, 7.5, 0, 7);
+      g.stroke();
+      g.font = "bold 10px sans-serif";
+      g.textAlign = "center";
+      g.fillStyle = "#ffffff";
+      g.fillText("H", x + w / 2, y + h / 2 + 3.6);
+    } else {
+      for (let wy = y + 5; wy < y + h - 6; wy += 6) for (let wx = x + 4; wx < x + w - 5; wx += 5) {
+        g.globalAlpha = r() < 0.6 ? 0.85 : 0.12;
+        FX.rr(g, wx, wy, 2.6, 3.2, 0.6, col);
+      }
+      g.globalAlpha = 1;
+      if (h > 30) {
+        FX.rr(g, x + w - 11, y + h - 12, 7, 7, 1, "#4a3a72");
+        FX.dot(g, x + w - 7.5, y + h - 8.5, 2.4, "#1a1030");
+      }
+    }
+  }
+
+  function water(g, r, x, w) {
+    const sea = g.createLinearGradient(x, 0, x + w, 0);
+    sea.addColorStop(0, "#0b2f5c");
+    sea.addColorStop(1, "#0f5f86");
+    g.fillStyle = sea;
+    g.fillRect(x, 0, w, TILE);
+    for (let i = 0; i < 90; i++) {
+      g.globalAlpha = 0.15 + r() * 0.4;
+      FX.rr(g, x + r() * (w - 6), r() * TILE, 3 + r() * 5, 0.7, 0.3, i % 4 ? "#7ce8ff" : "#ff8fc3");
+    }
+    g.globalAlpha = 1;
+  }
+
+  function district(n) {
+    return FX.sprite(`escape${n}`, W, TILE, (g) => {
+      let seed = 7 + n * 31;
+      const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      g.fillStyle = "#1a1030"; // Gelände
+      g.fillRect(0, 0, W, TILE);
+      if (n === 0) {
+        water(g, r, 0, 14);
+        const sand = g.createLinearGradient(10, 0, 24, 0);
+        sand.addColorStop(0, "#7a5a78");
+        sand.addColorStop(1, "#c08a7c");
+        g.fillStyle = sand;
+        g.fillRect(12, 0, 12, TILE);
+        g.strokeStyle = "rgba(255,255,255,0.75)";
+        g.lineWidth = 1.2;
+        g.beginPath();
+        for (let y = 0; y <= TILE; y += 4) g.lineTo(12.5 + Math.sin((y / TILE) * Math.PI * 24) * 1.6, y);
+        g.stroke();
+      } else if (n === 2) {
+        water(g, r, 0, 24);
+        water(g, r, ROAD_R + 8, 24);
+      }
+      // Trottoir
+      const walk = n === 2 ? "#33406e" : "#3d2860";
+      for (const x of [ROAD_L - 8, ROAD_R]) {
+        g.fillStyle = walk;
+        g.fillRect(x, 0, 8, TILE);
+        g.fillStyle = "rgba(255,255,255,0.09)";
+        for (let y = 0; y < TILE; y += 8) g.fillRect(x, y, 8, 0.6);
+      }
+      // Asphalt mit feuchtem Schimmer
+      const road = g.createLinearGradient(ROAD_L, 0, ROAD_R, 0);
+      ["#2d2148", "#1d1733", "#231b3c", "#1d1733", "#2d2148"].forEach((c, i) => road.addColorStop(i / 4, c));
+      g.fillStyle = road;
+      g.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, TILE);
+      for (let i = 0; i < 700; i++) {
+        g.fillStyle = i % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.16)";
+        g.fillRect(ROAD_L + r() * 127, r() * TILE, 0.8, 0.8 + r() * 1.6);
+      }
+      for (let i = 0; i < 26; i++) {
+        const side = i % 2;
+        FX.glow(g, side ? ROAD_R - 4 : ROAD_L + 4, 36 + r() * (TILE - 72), 22 + r() * 12, NEON[i % NEON.length], 0.13);
+      }
+      for (const x of [64, 96, 128]) for (let y = 0; y < TILE; y += 32) FX.rr(g, x - 0.9, y, 1.8, 15, 0.9, "#d9d0f2");
+      // leuchtende Randlinien
+      const edge = ["#ff3d8b", "#b14dff", "#3ddcff"][n];
+      g.save();
+      g.shadowColor = edge;
+      g.shadowBlur = 18;
+      for (const x of [ROAD_L, ROAD_R - 1.6]) for (let i = 0; i < 2; i++) {
+        g.fillStyle = edge;
+        g.fillRect(x, 0, 1.6, TILE);
+      }
+      g.restore();
+      // Häuser, Palmen, Boote
+      for (const side of [0, 1]) for (let y = 3; y < TILE - 14; ) {
+        const h = 32 + Math.floor(r() * 44);
+        if (n === 2) {
+          if (r() < 0.2) {
+            const bx = side ? 180 : 11;
+            FX.rr(g, bx - 9, y + 16, 18, 10, 5, "rgba(255,255,255,0.16)");
+            FX.rr(g, bx - 3, y, 6, 17, 3, "#f3ecff");
+            FX.rr(g, bx - 1.8, y + 6, 3.6, 6, 1.2, "#ff3d8b");
+          }
+          y += 46;
+        } else if (n === 0 && !side) {
+          palm(g, 18 + r() * 2, y + 9, 7);
+          if (r() < 0.5) {
+            FX.dot(g, 17, y + 28, 4, NEON[Math.floor(r() * 5)]);
+            FX.dot(g, 17, y + 28, 1.4, "#ffffff");
+          }
+          y += 42;
+        } else if (r() < 0.72 && y + h < TILE - 2) {
+          roof(g, r, side ? ROAD_R + 9.5 : 0.5, y, 22, h);
+          y += h + 5;
+        } else {
+          palm(g, side ? ROAD_R + 20 : 12, y + 10, 8.5);
+          y += 23;
+        }
+      }
+      // Laternen mit Lichtkreis
+      for (let y = 40; y < TILE; y += 80) for (const side of [0, 1]) {
+        const x = side ? ROAD_R + 4 : ROAD_L - 4;
+        FX.glow(g, x + (side ? -10 : 10), y, 26, "#ffd9a0", 0.3);
+        FX.dot(g, x, y, 1.8, "#fff3d0");
+      }
+    }, 3);
+  }
+
+  // ---------- Fahrzeuge (Blick von oben, Fahrtrichtung nach oben) ----------
 
   function px(x, y, w, h, col) {
     ctx.fillStyle = col;
-    ctx.fillRect(Math.round(x), Math.round(y), w, h);
-  }
-
-  function drawCar(x, y, body, opt = {}) {
-    // x = Mitte, y = Oberkante
-    const l = x - CAR_W / 2;
-    px(l - 1, y + 3, 2, 5, "#0a0612"); // Räder
-    px(l + CAR_W - 1, y + 3, 2, 5, "#0a0612");
-    px(l - 1, y + 14, 2, 5, "#0a0612");
-    px(l + CAR_W - 1, y + 14, 2, 5, "#0a0612");
-    px(l, y, CAR_W, CAR_H, body);
-    px(l, y, 1, CAR_H, "rgba(0,0,0,0.35)");
-    px(l + CAR_W - 1, y, 1, CAR_H, "rgba(0,0,0,0.35)");
-    px(l + 1, y + 1, CAR_W - 2, 1, "rgba(255,255,255,0.35)");
-    px(l + 1, y, 2, 1, "#fff6b0"); // Scheinwerfer
-    px(l + CAR_W - 3, y, 2, 1, "#fff6b0");
-    px(l + 2, y + 5, CAR_W - 4, 4, "#1d2b52"); // Frontscheibe
-    px(l + 3, y + 5, 2, 1, "#5d7bc9");
-    px(l + 2, y + 9, CAR_W - 4, 6, opt.roof || body); // Dach
-    px(l + 2, y + 15, CAR_W - 4, 3, "#1d2b52"); // Heckscheibe
-    px(l + 1, y + CAR_H - 1, 3, 1, "#ff2a4a"); // Rücklichter
-    px(l + CAR_W - 4, y + CAR_H - 1, 3, 1, "#ff2a4a");
-    if (opt.stripe) {
-      px(x - 1, y, 2, 5, opt.stripe);
-      px(x - 1, y + 18, 2, 4, opt.stripe);
-    }
-    if (opt.taxi) px(x - 2, y + 11, 4, 2, "#0a0612");
+    ctx.fillRect(x, y, w, h);
   }
 
   function drawTruck(x, y, body) {
-    const w = 14;
-    const l = x - w / 2;
-    px(l - 1, y + 4, 2, 5, "#0a0612");
-    px(l + w - 1, y + 4, 2, 5, "#0a0612");
-    px(l - 1, y + 24, 2, 6, "#0a0612");
-    px(l + w - 1, y + 24, 2, 6, "#0a0612");
-    px(l + 1, y, w - 2, 9, body); // Kabine
-    px(l + 2, y + 3, w - 4, 3, "#1d2b52");
-    px(l + 2, y, 2, 1, "#fff6b0");
-    px(l + w - 4, y, 2, 1, "#fff6b0");
-    px(l, y + 10, w, 24, "#d8d0f0"); // Aufbau
-    px(l, y + 10, w, 1, "#ffffff");
-    px(l + 3, y + 14, w - 6, 16, body);
-    px(l + 1, y + 33, 3, 1, "#ff2a4a");
-    px(l + w - 4, y + 33, 3, 1, "#ff2a4a");
+    const cv = FX.sprite(`truck${body}`, 20, 40, (c) => {
+      c.translate(3, 2);
+      FX.rr(c, -0.5, 2, 15.5, 34, 3, "rgba(0,0,0,0.4)");
+      for (const [a, b] of [[-0.8, 4], [12.8, 4], [-0.8, 23], [12.8, 23], [-0.8, 28], [12.8, 28]]) FX.rr(c, a, b, 2, 4.4, 0.8, "#08050f");
+      FX.rr(c, 0.8, 0, 12.4, 10, 3, FX.shade(body, -0.1));
+      FX.rr(c, 2, 2.4, 10, 3.6, 1.4, "#2a4a8f");
+      const box = c.createLinearGradient(0, 0, 14, 0);
+      ["#a99cc9", "#f4efff", "#d6cdea", "#9a8cbd"].forEach((k, i) => box.addColorStop(i / 3, k));
+      FX.rr(c, 0, 10, 14, 24, 1.6, box);
+      FX.rr(c, 3, 14, 8, 15, 1.4, body);
+      FX.rr(c, 4.2, 15.6, 5.6, 1.4, 0.7, "rgba(255,255,255,0.7)");
+      for (const sx of [1.2, 10]) {
+        FX.rr(c, sx + 0.4, 0, 2.4, 1.2, 0.5, "#fff9d0");
+        FX.rr(c, sx, 32.6, 2.8, 1.2, 0.5, "#ff2a4a");
+      }
+    });
+    FX.glow(ctx, x, y + 34, 9, "#ff2a4a", 0.35);
+    ctx.drawImage(cv, x - 10, y - 2, 20, 40);
   }
 
-  function drawPolice(x, y, t) {
-    drawCar(x, y, "#f4f0ff", { roof: "#f4f0ff" });
-    const l = x - CAR_W / 2;
-    px(l, y + 1, CAR_W, 4, "#0f0a1f"); // dunkle Haube und Heck
-    px(l, y + 18, CAR_W, 4, "#0f0a1f");
-    px(l + 1, y, 2, 1, "#fff6b0");
-    px(l + CAR_W - 3, y, 2, 1, "#fff6b0");
+  function drawPolice(x, y, t, angle = 0) {
     const on = Math.floor(t * 8) % 2 === 0;
-    px(l + 2, y + 11, 4, 2, on ? "#ff2a4a" : "#5a0f1c"); // Blaulicht
-    px(l + 6, y + 11, 4, 2, on ? "#1c2f6a" : "#3d8bff");
+    FX.glow(ctx, x, y + 11, 32, on ? "#ff2a4a" : "#3d8bff", 0.5);
+    FX.car(ctx, x, y, "#f4f0ff", "police", angle);
+    FX.rr(ctx, x - 4, y + 10.6, 4, 2.2, 0.9, on ? "#ff4a62" : "#5a0f1c"); // Blaulicht
+    FX.rr(ctx, x, y + 10.6, 4, 2.2, 0.9, on ? "#1c2f6a" : "#62a4ff");
+    FX.glow(ctx, x + (on ? -2 : 2), y + 11.6, 7, on ? "#ff2a4a" : "#3d8bff", 1);
   }
 
-  function sirenGlow(x, y, t) {
-    const on = Math.floor(t * 8) % 2 === 0;
-    const g = ctx.createRadialGradient(x, y + 12, 0, x, y + 12, 34);
-    g.addColorStop(0, on ? "rgba(255,42,74,0.45)" : "rgba(61,139,255,0.45)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
+  function headlights(x, y, angle = 0, col = "#fff0b0") {
     ctx.save();
+    ctx.translate(x, y + 1);
+    if (angle) ctx.rotate(angle);
     ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = g;
-    ctx.fillRect(x - 34, y - 22, 68, 68);
+    ctx.drawImage(FX.cone(col, 40, 62), -20, -62, 40, 62);
     ctx.restore();
   }
 
-  function headlights(x, y) {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = "rgba(255,246,176,0.10)";
-    ctx.beginPath();
-    ctx.moveTo(x - 5, y);
-    ctx.lineTo(x + 5, y);
-    ctx.lineTo(x + 16, y - 46);
-    ctx.lineTo(x - 16, y - 46);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+  function drawItem(it) {
+    const y = it.y + Math.sin(s.t * 5 + it.x) * 1.2;
+    if (it.kind === "nitro") {
+      FX.glow(ctx, it.x, y, 17, "#3ddcff", 0.7);
+      FX.rr(ctx, it.x - 4, y - 7, 8, 14, 3, "#1595d6");
+      FX.rr(ctx, it.x - 4, y - 7, 3, 14, 2, "rgba(255,255,255,0.35)");
+      FX.rr(ctx, it.x - 1.8, y - 9.5, 3.6, 3, 1, "#e8f6ff");
+      FX.text(ctx, "N", it.x - 0.3, y + 2.6, 6.5, "#ffffff");
+    } else {
+      FX.glow(ctx, it.x, y, 11, "#5aff8a", 0.45);
+      FX.rr(ctx, it.x - 5.5, y - 3.4, 11, 6.8, 1.4, "#1f9d55");
+      FX.rr(ctx, it.x - 4.5, y - 2.5, 9, 5, 1, "#7dffa6");
+      FX.dot(ctx, it.x, y, 1.6, "#1f9d55");
+      FX.rr(ctx, it.x - 5.5, y - 0.8, 2, 1.6, 0.4, "#fff3b0");
+    }
   }
 
   // ---------- Spiel ----------
@@ -234,6 +306,15 @@ const GtaGame = (() => {
       copSpawn: 4,
       blockSpawn: 6,
       sparks: [],
+      floats: [],
+      items: [], // Geld und Nitro auf der Strasse
+      itemSpawn: 1.5,
+      nitroIn: 7,
+      nitro: 0, // Sekunden Nitro übrig
+      bonus: 0, // Bonusmeter
+      near: 0, // knappe Überholmanöver in Folge
+      nearT: 0,
+      tilt: 0,
       spawn: 0.6,
       inv: 0,
       shake: 0,
@@ -244,6 +325,7 @@ const GtaGame = (() => {
     };
   }
 
+  const metres = () => Math.floor(s.dist / 8) + s.bonus;
   const vMax = () => Math.min(215, 115 + s.t * 2);
 
   function spawnCar() {
@@ -268,8 +350,37 @@ const GtaGame = (() => {
   }
 
   function burst(x, y, n, cols) {
-    for (let i = 0; i < n; i++) {
-      s.sparks.push({ x, y, vx: rand(-90, 90), vy: rand(-90, 60), life: rand(0.25, 0.6), col: pick(cols) });
+    FX.burst(s, x, y, cols, n, 100);
+  }
+
+  function reward(m, label, x, y, col) {
+    s.bonus += m;
+    s.floats.push({ text: `${label}+${m} m`, x: clamp(x, 34, W - 34), y, life: 0.9, col });
+  }
+
+  // Geld liegt in Reihen auf einer freien Spur, ab und zu steht dort eine Nitro-Flasche
+  function spawnItems() {
+    const free = LANES.filter((x, i) => !s.traffic.some((c) => c.lane === i && c.y < 30) && !s.cops.some((c) => c.kind === "block" && c.y < 30 && Math.abs(c.x - x) < 10));
+    if (!free.length) return false;
+    const x = pick(free);
+    if (s.nitroIn <= 0) {
+      s.items.push({ kind: "nitro", x, y: -16 });
+      s.nitroIn = rand(13, 18);
+    } else for (let i = 0; i < 4; i++) s.items.push({ kind: "cash", x, y: -12 - i * 17 });
+    return true;
+  }
+
+  function takeItem(it) {
+    if (it.kind === "nitro") {
+      s.nitro = 2.6;
+      s.shake = 0.15;
+      sound("nitro");
+      s.floats.push({ text: "NITRO!", x: s.x, y: PY - 12, life: 0.9, col: "#3ddcff" });
+      burst(it.x, it.y, 16, ["#3ddcff", "#ffffff"]);
+    } else {
+      sound("coin");
+      reward(5, "", it.x, it.y, "#7dffa6");
+      burst(it.x, it.y, 6, ["#7dffa6", "#ffffff"]);
     }
   }
 
@@ -304,9 +415,12 @@ const GtaGame = (() => {
   function update(dt) {
     s.t += dt;
     const top = vMax();
-    s.v = Math.min(top, s.v + top * 0.7 * dt); // nach einem Unfall wieder beschleunigen
+    s.nitro = Math.max(0, s.nitro - dt);
+    const goal = s.nitro > 0 ? top * 1.6 : top;
+    // nach einem Unfall wieder beschleunigen, nach dem Nitro sanft ausrollen
+    s.v = s.v > goal ? Math.max(goal, s.v - top * 0.8 * dt) : Math.min(goal, s.v + top * (s.nitro > 0 ? 2 : 0.7) * dt);
     s.dist += s.v * dt;
-    s.scroll = (s.scroll + s.v * dt) % 640;
+    s.scroll += s.v * dt;
     const stars = s.stars;
     s.stars = clamp(1 + Math.floor(s.dist / 8 / 450), 1, 5);
     if (s.stars > stars) sound("power");
@@ -315,6 +429,22 @@ const GtaGame = (() => {
     let dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (touchX !== null && Math.abs(touchX - s.x) > 2) dir = Math.sign(touchX - s.x);
     s.x = clamp(s.x + dir * 175 * dt, ROAD_L + 8, ROAD_R - 8);
+    s.tilt += (dir * 0.16 - s.tilt) * Math.min(1, 12 * dt);
+
+    // Geld und Nitro
+    s.itemSpawn -= dt;
+    s.nitroIn -= dt;
+    if (s.itemSpawn <= 0) s.itemSpawn = spawnItems() ? rand(2.4, 3.8) : 0.3;
+    s.items = s.items.filter((it) => {
+      it.y += s.v * dt;
+      if (Math.abs(it.x - s.x) < 13 && Math.abs(it.y - PY - 11) < 17) {
+        takeItem(it);
+        return false;
+      }
+      return it.y < H + 20;
+    });
+    s.nearT = Math.max(0, s.nearT - dt);
+    if (!s.nearT) s.near = 0;
 
     // Verkehr
     s.spawn -= dt;
@@ -370,6 +500,16 @@ const GtaGame = (() => {
       }
       if (s.inv <= 0 && overlap(me, c)) crash(c);
       else {
+        // Knapp vorbei: hinter dem eigenen Heck gibt es Bonusmeter, in Folge immer mehr
+        const side = Math.abs(c.x - s.x) - (c.w + CAR_W) / 2;
+        if (side < 7 && c.y < PY + CAR_H && c.y + c.h > PY) c.close = true;
+        else if (c.close && c.y >= PY + CAR_H) {
+          c.close = false;
+          s.near = Math.min(5, s.near + 1);
+          s.nearT = 3;
+          sound("near");
+          reward(5 * s.near, s.near > 1 ? `KNAPP ×${s.near} ` : "KNAPP! ", s.x, PY - 8, "#ffd34d");
+        }
         // die Polizei räumt den Verkehr einfach zur Seite
         const p = [cop, ...convoy, ...s.cops.filter((k) => !k.hit)].find((k) => overlap(k, c));
         if (p) fling(c, p.x, 110);
@@ -384,13 +524,8 @@ const GtaGame = (() => {
     if (s.gap <= 2) return busted();
 
     s.inv = Math.max(0, s.inv - dt);
-    s.shake = Math.max(0, s.shake - dt);
-    for (const p of s.sparks) {
-      p.x += p.vx * dt;
-      p.y += (p.vy + s.v * 0.4) * dt;
-      p.life -= dt;
-    }
-    s.sparks = s.sparks.filter((p) => p.life > 0);
+    for (const p of s.sparks) p.y += s.v * 0.4 * dt;
+    FX.age(s, dt);
   }
 
   // Streifenwagen hinter dem ersten: je Stern ab dem zweiten einer mehr (höchstens 3)
@@ -406,6 +541,15 @@ const GtaGame = (() => {
   }
 
   function crash(c) {
+    if (s.nitro > 0) {
+      // mit Nitro räumt der Wagen alles aus dem Weg
+      fling(c, s.x, 170);
+      s.shake = 0.15;
+      sound("clear");
+      reward(10, "BÄM! ", c.x, PY - 14, "#3ddcff");
+      return;
+    }
+    s.near = 0;
     s.v *= 0.4;
     s.inv = 1;
     s.shake = 0.3;
@@ -421,7 +565,7 @@ const GtaGame = (() => {
     s.run = false;
     s.over = true;
     s.gap = 0;
-    const m = Math.floor(s.dist / 8);
+    const m = metres();
     const record = m > s.best;
     if (record) {
       s.best = m;
@@ -436,59 +580,109 @@ const GtaGame = (() => {
   }
 
   function draw() {
+    ctx.setTransform(FX.SCALE, 0, 0, FX.SCALE, 0, 0);
     ctx.save();
-    if (s.shake > 0 && !calm()) ctx.translate(Math.round(rand(-2, 2)), Math.round(rand(-2, 2)));
-    const off = Math.floor(s.scroll);
-    ctx.drawImage(bg, 0, off - 640);
-    ctx.drawImage(bg, 0, off);
+    if (s.shake > 0 && !calm()) ctx.translate(rand(-2, 2), rand(-2, 2));
+    const off = s.scroll % TILE;
+    const tile = Math.floor(s.scroll / TILE);
+    ctx.drawImage(district(districtAt(tile + 1)), 0, off - TILE, W, TILE);
+    if (off < H) ctx.drawImage(district(districtAt(tile)), 0, off, W, TILE);
 
+    // Suchscheinwerfer des Helikopters ab vier Sternen
+    const heli = s.stars >= 4 ? { x: W / 2 + Math.sin(s.t * 0.7) * 60, y: 92 + Math.sin(s.t * 1.1) * 26 } : null;
+    if (heli) {
+      FX.glow(ctx, heli.x, heli.y + 40, 46, "#dff4ff", 0.35);
+      FX.glow(ctx, heli.x, heli.y + 40, 26, "#dff4ff", 0.3);
+    }
+
+    for (const it of s.items) drawItem(it);
     for (const c of s.traffic) {
-      if (c.hit) ctx.globalAlpha = 0.75;
+      if (c.hit) ctx.globalAlpha = 0.8;
+      else if (c.y > -30) headlights(c.x, c.y);
       if (c.truck) drawTruck(c.x, c.y, c.col);
-      else drawCar(c.x, c.y, c.col, { taxi: c.taxi });
+      else FX.car(ctx, c.x, c.y, c.col, c.taxi ? "taxi" : "sedan", c.hit ? c.vx * 0.012 : 0);
       ctx.globalAlpha = 1;
     }
 
     const copY = PY + 30 + Math.max(0, s.gap);
-    for (const [i, c] of convoyCars().entries()) drawPolice(c.x, c.y, s.t + i * 0.07);
-    sirenGlow(s.copX, copY, s.t);
+    for (const [i, c] of convoyCars().entries()) if (c.y < H) drawPolice(c.x, c.y, s.t + i * 0.07);
+    headlights(s.copX, copY, 0, "#cfe0ff");
     drawPolice(s.copX, copY, s.t);
 
     // Strassensperren mit Absperrband, Abfangwagen mit Blaulicht
     const blocks = s.cops.filter((c) => c.kind === "block" && !c.hit);
-    for (const c of blocks) for (let x = c.x - 14; x < c.x + 14; x += 4) px(x, c.y + 10, 2, 2, (x / 4) % 2 < 1 ? "#ffd34d" : "#0a0612");
+    for (const c of blocks) for (let i = 0; i < 7; i++) FX.rr(ctx, c.x - 15 + i * 4.3, c.y - 5, 3.6, 2.6, 0.8, i % 2 ? "#ffd34d" : "#1a1030");
     for (const c of s.cops) {
-      if (c.hit) ctx.globalAlpha = 0.75;
-      else sirenGlow(c.x, c.y, s.t + 0.06);
-      drawPolice(c.x, c.y, s.t + 0.06);
+      if (c.hit) ctx.globalAlpha = 0.8;
+      drawPolice(c.x, c.y, s.t + 0.06, c.hit ? c.vx * 0.012 : 0);
       ctx.globalAlpha = 1;
     }
-    if (blocks.some((c) => c.y < 60) && Math.floor(s.t * 6) % 2) {
-      ctx.fillStyle = "#ff2a4a";
-      ctx.font = "bold 9px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("! STRASSENSPERRE !", W / 2, 72);
-    }
 
-    headlights(s.x, PY);
-    if (!(s.inv > 0 && Math.floor(s.t * 14) % 2)) {
-      drawCar(s.x, PY, "#ff3d8b", { stripe: "#ffffff", roof: "#ff6fae" });
-      if (festive) {
-        // Weihnachtsmütze auf dem Dach (von oben gesehen)
-        px(s.x - 3, PY + 10, 6, 3, "#e3122f");
-        px(s.x - 4, PY + 13, 8, 2, "#ffffff");
-        px(s.x + 2, PY + 8, 2, 2, "#ffffff");
-      } else if (silvester) {
-        // Goldener Partyhut
-        px(s.x - 3, PY + 10, 6, 6, "#ffd34d");
-        px(s.x - 3, PY + 12, 6, 1, "#ff3d8b");
-        px(s.x - 1, PY + 12, 2, 2, "#3ddcff");
+    headlights(s.x, PY, s.tilt);
+    if (s.nitro > 0) {
+      const f = 14 + Math.sin(s.t * 60) * 4;
+      for (const dx of [-3, 3]) {
+        FX.glow(ctx, s.x + dx, PY + 24, 11, "#3ddcff", 0.9);
+        FX.rr(ctx, s.x + dx - 1.4, PY + 21, 2.8, f, 1.4, "rgba(160,240,255,0.9)");
+      }
+      FX.glow(ctx, s.x, PY + 11, 26, "#3ddcff", 0.5);
+      // Tempostreifen
+      if (!calm()) for (let i = 0; i < 14; i++) {
+        const x = (i * 67) % W;
+        const y = (i * 91 + s.t * 900) % (H + 60) - 60;
+        px(x, y, 0.8, 44, "rgba(200,245,255,0.28)");
       }
     }
+    if (!(s.inv > 0 && Math.floor(s.t * 14) % 2)) {
+      FX.glow(ctx, s.x, PY + 11, 20, "#ff3d8b", 0.45); // Unterbodenlicht
+      FX.car(ctx, s.x, PY, "#ff3d8b", "sport", s.tilt);
+      if (festive) {
+        // Weihnachtsmütze auf dem Dach (von oben gesehen)
+        FX.rr(ctx, s.x - 3, PY + 9, 6, 5, 2, "#e3122f");
+        FX.rr(ctx, s.x - 4, PY + 13, 8, 2, 1, "#ffffff");
+        FX.dot(ctx, s.x + 2.5, PY + 9, 1.4, "#ffffff");
+      } else if (silvester) {
+        // Goldener Partyhut
+        FX.dot(ctx, s.x, PY + 12.5, 3.4, "#ffd34d");
+        FX.dot(ctx, s.x, PY + 12.5, 2, "#ff3d8b");
+        FX.dot(ctx, s.x, PY + 12.5, 0.9, "#ffffff");
+      }
+    }
+    FX.sparks(ctx, s);
 
-    for (const p of s.sparks) px(p.x, p.y, 2, 2, p.col);
+    // Schild über der Strasse, wo der nächste Stadtteil beginnt
+    if (tile >= 0 && districtAt(tile + 1) !== districtAt(tile) && off < H + 10) {
+      FX.rr(ctx, ROAD_L - 6, off - 9, ROAD_R - ROAD_L + 12, 18, 3, "rgba(12,7,26,0.88)");
+      ctx.strokeStyle = "#3ddcff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      FX.text(ctx, DISTRICTS[districtAt(tile + 1)], W / 2, off + 4.5, 12, "#ffffff");
+    }
+    if (heli) {
+      ctx.save();
+      ctx.translate(heli.x, heli.y - 30);
+      FX.rr(ctx, -4, -8, 8, 15, 4, "#1c2444");
+      FX.rr(ctx, -1, 6, 2, 14, 1, "#1c2444");
+      FX.rr(ctx, -4, 18, 8, 2, 1, "#1c2444");
+      FX.dot(ctx, 0, -4, 2.4, "#7fb4ff");
+      ctx.rotate(s.t * 22);
+      px(-19, -0.7, 38, 1.4, "rgba(230,240,255,0.55)");
+      px(-0.7, -19, 1.4, 38, "rgba(230,240,255,0.55)");
+      ctx.restore();
+      FX.glow(ctx, heli.x, heli.y - 12, 6, Math.floor(s.t * 6) % 2 ? "#ff2a4a" : "#3d8bff", 0.9);
+    }
     if (festive) snow();
     else if (silvester) fireworks();
+    for (const f of s.floats) {
+      ctx.globalAlpha = Math.min(1, f.life * 3);
+      FX.text(ctx, f.text, f.x, f.y - (0.9 - f.life) * 26, 11, f.col);
+      ctx.globalAlpha = 1;
+    }
+    if (blocks.some((c) => c.y < 60) && Math.floor(s.t * 6) % 2) FX.text(ctx, "! STRASSENSPERRE !", W / 2, 76, 13, "#ff5470");
+    if (s.nitro > 0) {
+      FX.rr(ctx, 56, H - 12, 80, 5, 2.5, "rgba(10,6,18,0.7)");
+      FX.rr(ctx, 56, H - 12, Math.max(5, (80 * s.nitro) / 2.6), 5, 2.5, "#3ddcff");
+    }
     ctx.restore();
   }
 
@@ -517,7 +711,7 @@ const GtaGame = (() => {
       for (let k = 0; k < 12; k++) {
         const a = (k / 12) * Math.PI * 2;
         const r = 3 + age * (k % 2 ? 9 : 15);
-        px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3, 3, k % 3 ? col : "#ffffff");
+        FX.dot(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.3, k % 3 ? col : "#ffffff");
       }
     }
     ctx.globalAlpha = 1;
@@ -527,12 +721,12 @@ const GtaGame = (() => {
       const speed = 26 + (i % 5) * 9;
       const x = (i * 53 + Math.sin(s.t * 1.3 + i) * 4 + W) % W;
       const y = (i * 97 + s.t * speed + s.dist * 0.12) % H; // fällt schneller, je schneller man fährt
-      px(x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, "rgba(255,255,255,0.85)");
+      FX.dot(ctx, x, y, i % 4 ? 0.7 : 1.2, "rgba(255,255,255,0.85)");
     }
   }
 
   function hud() {
-    const m = Math.floor(s.dist / 8);
+    const m = metres();
     put("dist", ui.dist, `${m} m`, setText);
     put("best", ui.best, `Rekord ${Math.max(m, s.best)} m`, setText);
     put("stars", ui.stars, "★".repeat(s.stars) + "☆".repeat(5 - s.stars), setText);
@@ -573,7 +767,7 @@ const GtaGame = (() => {
       cancelAnimationFrame(raf);
       raf = 0;
       ui.overTitle.textContent = "PAUSE";
-      ui.overText.textContent = `${Math.floor(s.dist / 8)} m bisher`;
+      ui.overText.textContent = `${metres()} m bisher`;
       ui.again.textContent = "Weiter";
       ui.over.hidden = false;
     }
@@ -626,7 +820,7 @@ const GtaGame = (() => {
     if (s) {
       s.run = false;
       // mitten im Spiel geschlossen: ein neuer Rekord zählt trotzdem
-      const m = Math.floor(s.dist / 8);
+      const m = metres();
       if (m > s.best) saveBest((s.best = m));
     }
     cancelAnimationFrame(raf);
@@ -637,12 +831,11 @@ const GtaGame = (() => {
   function init() {
     const dlg = document.getElementById("game-dialog");
     canvas = document.getElementById("game-canvas");
-    if (!dlg || !canvas) return;
-    canvas.width = W;
-    canvas.height = H;
+    if (!dlg || !canvas || !FX) return;
+    canvas.width = W * FX.SCALE;
+    canvas.height = H * FX.SCALE;
     ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    bg = buildBackground();
+    ctx.imageSmoothingQuality = "high";
     const q = (id) => document.getElementById(id);
     ui = {
       dist: q("game-dist"),

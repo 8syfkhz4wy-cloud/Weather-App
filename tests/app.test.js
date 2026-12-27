@@ -316,6 +316,15 @@ test("Adventskalender: an Heiligabend lassen sich alle 24 Türchen öffnen, auch
   assert.equal(await page.locator(".advent-door.locked").count(), 0);
   for (let d = 1; d <= 24; d++) {
     await page.locator(`.advent-door[data-day="${d}"]`).evaluate((b) => b.scrollIntoView({ block: "center" }));
+    // Erst klicken, wenn die Seite ruhig steht und das Türchen wirklich unter dem Finger liegt
+    await page.waitForFunction((n) => new Promise((done) => {
+      const b = document.querySelector(`.advent-door[data-day="${n}"]`);
+      const y = b.getBoundingClientRect().top;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const r = b.getBoundingClientRect();
+        done(r.top === y && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)));
+      }));
+    }), d);
     await page.click(`.advent-door[data-day="${d}"]`, { force: true });
     const r = await page.evaluate(() => {
       const g = document.querySelector("#advent-dialog");
@@ -395,6 +404,18 @@ test("GTA-Mini-Game: öffnen, fahren, lenken, schliessen", async () => {
   const lanes = await page.evaluate(() => GtaGame.state().cops.filter((k) => k.kind === "block").length);
   assert.ok(lanes === 2, `Sperre mit ${lanes} Wagen`);
   await page.evaluate(() => clearInterval(window.__keep));
+  // Geld bringt Bonusmeter, Nitro macht schneller und räumt den Verkehr weg
+  await page.evaluate(() => {
+    const s = GtaGame.state();
+    Object.assign(s, { bonus: 0, traffic: [], cops: [], inv: 0, items: [{ kind: "cash", x: s.x, y: 190 }, { kind: "nitro", x: s.x, y: 185 }] });
+  });
+  await page.waitForFunction(() => GtaGame.state().bonus >= 5 && GtaGame.state().nitro > 0);
+  await page.evaluate(() => {
+    const s = GtaGame.state();
+    s.nitro = 2;
+    s.traffic = [{ lane: 1, x: s.x, y: 175, w: 12, h: 22, sp: 0, col: "#ffd34d", hit: false, vx: 0 }];
+  });
+  await page.waitForFunction(() => GtaGame.state().bonus >= 15);
   await page.click("#game-close");
   await page.waitForFunction(() => !document.querySelector("#game-dialog").open);
   assert.equal(await page.evaluate(() => GtaGame.state().run), false);
@@ -419,7 +440,13 @@ test("Schach: ziehen, Gegner antwortet, zurücknehmen, Partie bleibt nach Neusta
   await chessMove(page, "e2", "e4");
   await chessTurn(page);
   assert.equal(await page.evaluate(() => ChessGame.state().moves.length), 2);
+  // Tipp: zeigt einen erlaubten Zug, zieht aber nicht selbst
+  await page.click("#chess-hint");
+  assert.equal(await page.locator("#chess-board .csq.hint").count(), 2);
+  assert.match(await text(page, "#chess-status"), /^Tipp: \S+ [a-h]\d → [a-h]\d$/);
+  assert.equal(await page.evaluate(() => ChessGame.state().moves.length), 2);
   await page.click("#chess-back");
+  assert.equal(await page.locator("#chess-board .csq.hint").count(), 0);
   assert.equal(await page.evaluate(() => ChessGame.state().moves.length), 0);
   await chessMove(page, "d2", "d4");
   // sofort schliessen: der Computer zieht erst nach dem Weiterspielen
@@ -523,7 +550,7 @@ test("Neon Jump: Daumen-Knöpfe und Tastatur, Pause beim Verlassen, Ziel", async
   // letztes Level geschafft
   await page.evaluate(() => {
     const s = JumpGame.state();
-    s.level = 2;
+    s.level = JumpGame.LEVELS.length - 1;
     s.p.x = s.m.goal + 1;
   });
   await page.waitForFunction(() => JumpGame.state().won);

@@ -395,7 +395,7 @@ test("Neon Heist: Beute, Fluchtauto ab 70 %, Maske und Verhaftung", () => {
   assert.equal(s.lives, 3);
 });
 
-test("Neon Jump: alle drei Level sind schaffbar (einfacher Testspieler)", () => {
+test("Neon Jump: alle Level sind schaffbar (einfacher Testspieler)", () => {
   const s = Jump.game.fresh();
   const input = newInput();
   input.held.right = true;
@@ -428,6 +428,57 @@ test("Neon Jump: Abgrund kostet ein Leben, Kontrollpunkt gilt, nach dem letzten 
   s.p.y = 400;
   Jump.game.step(s, 1 / 60, input);
   assert.ok(s.done && !s.won);
+});
+
+test("Neon Jump: Doppelsprung genau einmal je Flug, fahrende Plattform nimmt mit, 50 Münzen geben ein Leben", () => {
+  const s = Jump.game.fresh();
+  const input = newInput();
+  const tick = () => Jump.game.step(s, 1 / 60, input);
+  s.wait = 0;
+  tick();
+  input.jump = input.held.jump = true;
+  tick();
+  for (let i = 0; i < 14; i++) tick();
+  for (const second of [true, false]) {
+    input.jump = true;
+    const before = s.p.vy;
+    tick();
+    assert.equal(s.p.vy < before - 50, second);
+    for (let i = 0; i < 8; i++) tick();
+  }
+  const plank = { x: 160, x0: 160, y: 200, w: 48, way: 16 };
+  s.m.planks = [plank];
+  Object.assign(s.p, { x: 175, y: 180, vx: 0, vy: 0 });
+  input.held.jump = false;
+  tick();
+  const off = s.p.x - plank.x;
+  for (let i = 0; i < 60; i++) tick();
+  assert.ok(Math.abs(plank.x - 160) > 3 && Math.abs(s.p.x - plank.x - off) < 1);
+  Object.assign(s, { coins: 49, lives: 3 });
+  s.m.coins = [{ x: s.p.x + 5, y: s.p.y + 10 }];
+  tick();
+  assert.equal(s.lives, 4);
+});
+
+test("Neon Heist: Diamant erscheint, zählt und verschwindet wieder", () => {
+  const s = Heist.game.fresh();
+  const input = newInput();
+  Object.assign(s, { wait: 0, cops: [] });
+  for (const k of [...s.cash].filter((k) => k !== 19 * 15 + 6).slice(0, Math.ceil(s.total * 0.3))) s.cash.delete(k);
+  input.dir = "left";
+  for (let i = 0; i < 15; i++) Heist.game.step(s, 1 / 60, input);
+  assert.ok(s.gem && s.gems === 1);
+  const score = s.score;
+  s.cash.clear();
+  s.total = 1000; // Auto noch nicht bereit
+  for (let i = 0; i < 900; i++) s.cash.add(-1 - i);
+  Object.assign(s.gem, { c: s.me.c - 1, r: s.me.r });
+  for (let i = 0; i < 20; i++) Heist.game.step(s, 1 / 60, input);
+  assert.equal(s.gem, null);
+  assert.equal(s.score, score + 250);
+  s.gem = { c: 1, r: 1, t: 0.05 };
+  for (let i = 0; i < 6; i++) Heist.game.step(s, 1 / 60, newInput());
+  assert.equal(s.gem, null);
 });
 
 const Blocks = require("../blocks-game.js");
@@ -470,6 +521,34 @@ test("Neon Blocks: ein einfacher Testspieler räumt viele Reihen, ohne ein Leben
   assert.ok(s.lines >= 40, `nur ${s.lines} Reihen`);
   assert.equal(s.lives, 3);
   assert.ok(s.score > 4000);
+});
+
+test("Neon Blocks: Kiste zur Seite legen, einmal je Kiste, und Serien-Bonus", () => {
+  const s = Blocks.game.fresh();
+  const input = newInput();
+  const press = (k) => { input.presses.push(k); Blocks.game.step(s, 1 / 60, input); };
+  s.wait = 0;
+  const [first, second] = [s.p.k, s.next[0]];
+  press("hold");
+  assert.deepEqual([s.hold, s.p.k], [first, second]);
+  press("hold"); // sofort nochmal: gesperrt
+  assert.deepEqual([s.hold, s.p.k], [first, second]);
+  press("jump");
+  press("hold");
+  assert.equal(s.p.k, first);
+  // zwei Reihen nacheinander: die zweite bringt 50 extra
+  const row = () => {
+    s.board = s.board.map(() => Array(10).fill(0));
+    s.board[19] = [1, 1, 1, 0, 0, 0, 0, 1, 1, 1];
+    s.p = { k: 0, rot: 0, x: 3, y: 18 };
+    const before = s.score;
+    press("jump");
+    while (s.flash) Blocks.game.step(s, 1 / 60, input);
+    return s.score - before;
+  };
+  s.chain = 0;
+  assert.equal(row(), 100);
+  assert.equal(row(), 150);
 });
 
 test("Neon Blocks: Reihe räumen, Wand, gedrückte Taste, Überlauf und Ende", () => {

@@ -429,6 +429,7 @@ const ChessGame = (() => {
     g.counts.set(k, seen);
     g.moves.push({ m, san });
     g.sel = -1;
+    g.hint = null;
     g.legal = E.moves(g.s);
     g.over = E.result(g.s, seen);
   }
@@ -507,6 +508,18 @@ const ChessGame = (() => {
     ui.again.focus();
   }
 
+  // Tipp: der Computer sucht einen guten Zug und zeigt ihn auf dem Brett
+  function showHint() {
+    if (!myTurn()) return;
+    const m = E.think(g.s, 1, g.counts);
+    if (!m) return;
+    g.sel = -1;
+    g.hint = m;
+    if (typeof Arcade !== "undefined") Arcade.sfx("power");
+    render();
+    ui.status.textContent = `Tipp: ${PIECES[Math.abs(g.s.b[m.from])]} ${E.name(m.from)} → ${E.name(m.to)}`;
+  }
+
   // ---------- Bedienung ----------
 
   function tap(i) {
@@ -515,6 +528,7 @@ const ChessGame = (() => {
     const hits = g.legal.filter((m) => m.from === g.sel && m.to === i);
     if (hits.length > 1) return askPromotion(hits);
     if (hits.length) return play(hits[0]);
+    g.hint = null;
     g.sel = g.s.b[i] * g.me > 0 && g.sel !== i ? i : -1;
     render();
   }
@@ -577,6 +591,7 @@ const ChessGame = (() => {
       el.classList.toggle("to", targets.has(i));
       el.classList.toggle("last", !!lastMove && (i === lastMove.from || i === lastMove.to));
       el.classList.toggle("check", i === checked);
+      el.classList.toggle("hint", !!g.hint && (i === g.hint.from || i === g.hint.to));
       el.setAttribute("aria-pressed", String(i === g.sel));
       el.setAttribute("aria-label", `${E.name(i)}${b[i] ? `, ${PIECES[Math.abs(b[i])]} ${colour(b[i])}` : ", leer"}${targets.has(i) ? ", möglicher Zug" : ""}`);
     });
@@ -588,14 +603,40 @@ const ChessGame = (() => {
     ui.stars.setAttribute("aria-label", `Gegner: ${RIVALS[g.level].name}`);
     ui.lootRival.innerHTML = loot(-g.me);
     ui.lootMe.innerHTML = loot(g.me);
+    ui.hint.disabled = !myTurn();
     ui.back.disabled = !myTurn() || g.moves.length < 2;
     ui.log.textContent = g.moves.length
       ? g.moves.map((x, i) => (i % 2 ? x.san : `${i / 2 + 1}. ${x.san}`)).slice(-6 - (g.moves.length % 2)).join("  ")
       : `${colour(1)} beginnt`;
     if (moved && !(motion && motion.matches)) {
+      if (moved.cap) blast(moved.kind === "ep" ? moved.to + 8 * g.s.turn * -1 : moved.to, moved.cap);
       slide(moved.from, moved.to);
       if (moved.kind === "castle") slide(...(moved.to > moved.from ? [moved.to + 1, moved.to - 1] : [moved.to - 2, moved.to + 1]));
     }
+  }
+
+  // Geschlagene Figur zerspringt in Neonsplitter
+  function blast(at, piece) {
+    const el = ui.squares[at];
+    if (!el || !el.animate) return;
+    const col = piece > 0 ? "#ff5fa8" : "#3ddcff";
+    const box = document.createElement("i");
+    box.className = "csq-blast";
+    for (let i = 0; i < 14; i++) {
+      const bit = document.createElement("b");
+      bit.style.background = i % 3 ? col : "#fff";
+      box.append(bit);
+      const a = (i / 14) * Math.PI * 2;
+      const far = 90 + (i % 4) * 45;
+      bit.animate([{ transform: "scale(1.6)", opacity: 1 }, { transform: `translate(${Math.cos(a) * far}%, ${Math.sin(a) * far}%) scale(0.2)`, opacity: 0 }], { duration: 480, delay: 140, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)", fill: "both" });
+    }
+    const ring = document.createElement("u");
+    ring.style.borderColor = col;
+    box.append(ring);
+    ring.animate([{ transform: "scale(0.2)", opacity: 1 }, { transform: "scale(1.9)", opacity: 0 }], { duration: 420, delay: 140, fill: "both" });
+    el.append(box);
+    setTimeout(() => box.remove(), 700);
+    if (Math.abs(piece) >= 4) ui.board.animate([{ transform: "translate(0)" }, { transform: "translate(-4px, 2px)" }, { transform: "translate(4px, -2px)" }, { transform: "translate(0)" }], { duration: 180, delay: 140 });
   }
 
   function slide(from, to) {
@@ -603,7 +644,7 @@ const ChessGame = (() => {
     if (!piece || !piece.animate) return;
     const a = ui.squares[from].getBoundingClientRect();
     const z = ui.squares[to].getBoundingClientRect();
-    piece.animate([{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px)` }, { transform: "none" }], { duration: 220, easing: "ease-out" });
+    piece.animate([{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
   }
 
   // Bei Blau steht das Brett gedreht: Felder in umgekehrter Reihenfolge einsetzen
@@ -678,7 +719,8 @@ const ChessGame = (() => {
     return `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs><linearGradient id="cs-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0b3f"/><stop offset=".5" stop-color="#7a1f78"/><stop offset=".8" stop-color="#ff4f8b"/><stop offset="1" stop-color="#ff9a5a"/></linearGradient>
       <linearGradient id="cs-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe06a"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient>
-      <linearGradient id="cs-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8327f"/><stop offset="1" stop-color="#1a0d3c"/></linearGradient><clipPath id="cs-disc"><circle cx="200" cy="84" r="46"/></clipPath></defs>
+      <linearGradient id="cs-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8327f"/><stop offset="1" stop-color="#1a0d3c"/></linearGradient><radialGradient id="cp-pink" cx=".35" cy=".2" r="1"><stop offset="0" stop-color="#ffe3f1"/><stop offset=".45" stop-color="#ff7ab8"/><stop offset="1" stop-color="#c21d6c"/></radialGradient>
+      <radialGradient id="cp-blue" cx=".35" cy=".2" r="1"><stop offset="0" stop-color="#3f86c9"/><stop offset=".45" stop-color="#143a78"/><stop offset="1" stop-color="#061230"/></radialGradient><clipPath id="cs-disc"><circle cx="200" cy="84" r="46"/></clipPath></defs>
       <rect y="-400" width="400" height="401" fill="#1b0b3f"/><rect width="400" height="131" fill="url(#cs-sky)"/><circle cx="200" cy="84" r="46" fill="url(#cs-sun)"/><g clip-path="url(#cs-disc)">${stripes}</g>
       <path d="${towers}" fill="#1a0d3c"/><path d="${lights}" fill="#ffd34d" opacity=".75"/>
       <rect y="130" width="400" height="40" fill="url(#cs-sea)"/><path d="M160 136h80M172 143h56M182 150h36M190 157h20" stroke="#ffb36b" stroke-width="2" stroke-linecap="round" opacity=".8"/>
@@ -692,7 +734,7 @@ const ChessGame = (() => {
     if (!dlg || !btn) return;
     ui = {
       dlg, board: q("chess-board"), status: q("chess-status"), stars: q("chess-stars"), lootRival: q("chess-loot-rival"), lootMe: q("chess-loot-me"),
-      log: q("chess-log"), back: q("chess-back"), start: q("chess-start"), levels: q("chess-levels"), sides: q("chess-sides"), levelInfo: q("chess-level-info"),
+      log: q("chess-log"), back: q("chess-back"), hint: q("chess-hint"), start: q("chess-start"), levels: q("chess-levels"), sides: q("chess-sides"), levelInfo: q("chess-level-info"),
       go: q("chess-go"), resume: q("chess-resume"), end: q("chess-end"), endTitle: q("chess-end-title"), endText: q("chess-end-text"), endStats: q("chess-end-stats"),
       again: q("chess-again"), promoBox: q("chess-promo"), promo: q("chess-promo-pick"),
     };
@@ -722,6 +764,7 @@ const ChessGame = (() => {
     ui.resume.addEventListener("click", begin);
     ui.again.addEventListener("click", showStart);
     ui.back.addEventListener("click", takeBack);
+    ui.hint.addEventListener("click", showHint);
     q("chess-new").addEventListener("click", showStart);
     q("chess-close").addEventListener("click", () => dlg.close());
     dlg.addEventListener("close", () => {

@@ -38,23 +38,25 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   GameStar, GamePro, PC Games, Mein-MMO, IGN, GamesRadar+, PC Gamer, TheGamer, Game Rant und
   Google News. Der Tipp bleibt den ganzen Tag gleich und wiederholt sich am nächsten Tag
   nicht; Deals, Vorbestellungen und Livestreams werden aussortiert.
-- **Mini-Game «Neon Escape»** (`gta-game.js`): in der GTA-Karte startet ein Retro-Pixelspiel von
+- **Mini-Game «Neon Escape»** (`gta-game.js`): in der GTA-Karte startet ein Neon-Rennen von
   oben. Der Wagen fährt automatisch, gelenkt wird mit Pfeiltasten/A-D oder dem Finger. Unfälle
   bremsen, die Polizei holt auf; ab drei Fahndungssternen rammen Abfangwagen, bei fünf warten
-  Strassensperren. Der Rekord bleibt im Browser gespeichert.
+  Strassensperren. Geld und knappes Überholen geben Bonusmeter, Nitro macht kurz unverwundbar, und
+  alle 320 Meter wechselt der Stadtteil. Der Rekord bleibt im Browser gespeichert.
 - **Mini-Game «Neon Schach»** (`chess-game.js`): das zweite Spiel in der GTA-Karte. Vollständiges
   Schach (Rochade, En passant, Umwandlung, alle Remis-Regeln) gegen den Computer in drei Stärken:
-  Streife, Detektiv, Spezialeinheit. Pink oder Blau wählbar, «Zug zurück», die angefangene Partie
+  Streife, Detektiv, Spezialeinheit. Pink oder Blau wählbar, «Tipp» und «Zurück», die angefangene Partie
   bleibt im Browser gespeichert. Läuft ganz im Gerät, auch offline.
-- **Mini-Game «Neon Heist»** (`heist-game.js`): Raubzug durch drei Stadtviertel von oben. Geldbündel
+- **Mini-Game «Neon Heist»** (`heist-game.js`): Raubzug durch vier Stadtviertel von oben. Geldbündel
   einsammeln, Streifen ausweichen, ab 70 % der Beute mit dem Fluchtauto verschwinden (alles geholt =
-  Bonus); Masken tarnen kurz.
-- **Mini-Game «Neon Jump»** (`jump-game.js`): Jump and Run mit drei Leveln, Kontrollpunkten und fünf
+  Bonus); Masken tarnen kurz, Diamanten liegen nur 12 Sekunden da.
+- **Mini-Game «Neon Jump»** (`jump-game.js`): Jump and Run mit vier Leveln, Doppelsprung, Kontrollpunkten und fünf
   Leben. Daumen-Knöpfe auf dem iPhone, Tastatur am Computer. Dialog, Steuerung, Pause und Rekord
   teilen sich Heist, Jump und Blocks in `arcade.js`, von dort kommen auch die Töne aller Spiele
-  (der Lautsprecher-Knopf oben schaltet sie aus).
+  (der Lautsprecher-Knopf oben schaltet sie aus) und der Grafik-Baukasten (`Arcade.fx`: vierfache
+  Auflösung, Lichter, Funken, Autos, Figuren).
 - **Mini-Game «Neon Blocks»** (`blocks-game.js`): fallende Kisten stapeln, volle Reihen bringen Geld.
-  Wischen schiebt, Tippen dreht, dazu Knöpfe; drei Leben, alle zehn Reihen etwas schneller.
+  Wischen schiebt, Tippen dreht, dazu Knöpfe; eine Kiste lässt sich zur Seite legen, Serien geben Bonus; drei Leben, alle zehn Reihen etwas schneller.
 - **Start-Sound** (`sound.js`): beim Öffnen 2 Sekunden technoider Sound, mit der Web-Audio-API
   erzeugt. Blockiert der Browser Ton ohne Berührung (iPhone), kommt er beim ersten Antippen in den
   ersten 30 Sekunden; der Lautsprecher-Knopf oben pulsiert so lange. Ebenso beim Zurückkehren nach

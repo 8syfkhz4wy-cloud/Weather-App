@@ -1,11 +1,13 @@
 "use strict";
 
-// Viertes Mini-Spiel im GTA-6-Bereich: «Neon Jump» – Jump and Run in drei Leveln (Promenade,
-// Dächer, Hafen). Laufen, springen, Münzen sammeln, Polizisten und Drohnen auf den Kopf springen,
-// am Ende wartet der Helikopter. Fünf Leben, Kontrollpunkte unterwegs.
+// Viertes Mini-Spiel im GTA-6-Bereich: «Neon Jump» – Jump and Run in vier Leveln (Promenade,
+// Dächer, Hafen, Casino). Laufen, springen (in der Luft noch ein zweites Mal), Münzen sammeln, Polizisten und Drohnen auf den Kopf springen,
+// am Ende wartet der Helikopter. Fünf Leben, Kontrollpunkte unterwegs,
+// alle 50 Münzen ein Zusatzleben.
 // Dialog, Steuerung und Rekord: arcade.js
 const JumpGame = (() => {
   const sound = (name) => typeof Arcade !== "undefined" && Arcade.sfx(name);
+  const FX = typeof Arcade !== "undefined" ? Arcade.fx : null;
   const T = 16;
   const ROWS = 17;
   const W = 208;
@@ -17,7 +19,7 @@ const JumpGame = (() => {
   const PH = 20;
 
   // Ein Level besteht aus Abschnitten: w Breite, h Bodenhöhe in Feldern (0 = Abgrund), dazu mit
-  // Position im Abschnitt: p Plattformen [x, Höhe, Länge], c Münzen [x, Höhe, Anzahl], b Kisten,
+  // Position im Abschnitt: p Plattformen [x, Höhe, Länge, fährt so viele Felder hin und her], c Münzen [x, Höhe, Anzahl], b Kisten,
   // s Stacheln, j Sprungfedern, e Polizisten, d Drohnen [x, Höhe], f Kontrollpunkt, l Zusatzleben [x, Höhe]
   const LEVELS = [
     {
@@ -76,6 +78,25 @@ const JumpGame = (() => {
         { w: 17, h: 3, e: [8], c: [[3, 4, 3], [7, 7, 4]] },
       ],
     },
+    {
+      name: "CASINO", sky: ["#12041f", "#5a0f5a", "#ff8a3d"], sun: "#ffd34d", far: "#3a1050", near: "#1c0730", ground: "#4a1a52", top: "#c77dff", sea: "#3a0f5a",
+      parts: [
+        { w: 10, h: 3, c: [[5, 4, 4]] },
+        { w: 6, h: 0, p: [[1.5, 4, 3, 1]], c: [[1, 6, 4]] },
+        { w: 11, h: 4, e: [7], c: [[2, 5, 3]] },
+        { w: 8, h: 4, b: [3], c: [[2, 7, 3]] },
+        { w: 11, h: 0, p: [[1, 5, 3], [5.5, 5, 3, 1]], c: [[1, 6, 3], [5, 7, 4]] },
+        { w: 10, h: 4, f: 1, d: [[7, 6]], c: [[3, 5, 3]] },
+        { w: 8, h: 4, j: [5], c: [[1, 5, 3]] },
+        { w: 9, h: 9, e: [5], c: [[2, 10, 3]], l: [7, 11] },
+        { w: 3, h: 0, c: [[0, 11, 3]] },
+        { w: 10, h: 6, s: [6], c: [[5, 9, 3]] },
+        { w: 6, h: 0, p: [[1.5, 6, 3, 1]], c: [[1, 8, 4]] },
+        { w: 11, h: 5, f: 1, e: [7], p: [[4, 9, 4]], c: [[4, 10, 4]] },
+        { w: 2, h: 0 },
+        { w: 16, h: 3, c: [[2, 4, 4], [7, 6, 3]] },
+      ],
+    },
   ];
 
   const topOf = (height) => H - height * T; // Bildzeile der Oberkante bei dieser Höhe
@@ -90,7 +111,7 @@ const JumpGame = (() => {
         m.ground.push(q.h);
         for (let k = 0; k < q.h; k++) m.solid.add((x0 + i) * 100 + (ROWS - 1 - k));
       }
-      for (const [x, h, len] of q.p || []) m.planks.push({ x: X(x), y: topOf(h), w: len * T });
+      for (const [x, h, len, way] of q.p || []) m.planks.push({ x: X(x), x0: X(x), y: topOf(h), w: len * T, way: (way || 0) * T });
       for (const [x, h, len] of q.c || []) for (let i = 0; i < len; i++) m.coins.push({ x: X(x + i) + 8, y: topOf(h) - 8 });
       for (const x of q.b || []) m.solid.add((x0 + x) * 100 + (ROWS - 1 - q.h));
       for (const x of q.s || []) m.spikes.push({ x: X(x), y: topOf(q.h) - 8 });
@@ -112,7 +133,7 @@ const JumpGame = (() => {
   };
 
   function fresh() {
-    const s = { t: 0, level: 0, lives: 5, score: 0, coins: 0, done: false, won: false, sparks: [] };
+    const s = { t: 0, level: 0, lives: 5, score: 0, coins: 0, done: false, won: false, sparks: [], floats: [], shake: 0 };
     loadLevel(s);
     return s;
   }
@@ -127,7 +148,7 @@ const JumpGame = (() => {
   }
 
   function respawn(s) {
-    s.p = { x: s.spawn.x, y: s.spawn.y, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, want: 0, boost: false };
+    s.p = { x: s.spawn.x, y: s.spawn.y, vx: 0, vy: 0, ground: true, face: 1, coyote: 0, want: 0, boost: false, air: 1, on: null, squash: 0, stride: 0 };
     s.inv = 1.5;
   }
 
@@ -138,6 +159,7 @@ const JumpGame = (() => {
   function lose(s, fell) {
     s.lives--;
     burst(s, s.p.x + 5, Math.min(s.p.y + 8, H - 6), "#ff5470", 12);
+    s.shake = 0.3;
     if (s.lives <= 0) {
       s.done = true;
       return;
@@ -158,13 +180,7 @@ const JumpGame = (() => {
 
   function step(s, dt, input) {
     s.t += dt;
-    for (const q of s.sparks) {
-      q.x += q.vx * dt;
-      q.y += q.vy * dt;
-      q.vy += 420 * dt;
-      q.life -= dt;
-    }
-    s.sparks = s.sparks.filter((q) => q.life > 0);
+    if (FX) FX.age(s, dt, 420);
     if (s.wait > 0) {
       s.wait -= dt;
       input.jump = false;
@@ -190,7 +206,21 @@ const JumpGame = (() => {
     if (input.jump) {
       p.want = 0.13;
       input.jump = false;
+      // Doppelsprung, ausser die Landung steht kurz bevor (dann gilt der Druck für den nächsten Sprung)
+      const under = p.y + PH + 14;
+      const landing = p.vy > 0 && (solidAt(m, p.x, under) || solidAt(m, p.x + PW, under) || m.planks.some((q) => q.y >= p.y + PH - 1 && q.y <= under && p.x + PW > q.x && p.x < q.x + q.w));
+      if (!p.ground && p.coyote <= 0 && p.air > 0 && !landing) {
+        p.air--;
+        p.want = 0;
+        p.vy = -JUMP * 0.86;
+        p.boost = false;
+        p.flip = 0.35;
+        sound("jump");
+        for (let i = 0; i < 8; i++) s.sparks.push({ x: p.x + i * 1.4, y: p.y + PH, vx: (i - 3.5) * 22, vy: 40, life: 0.3, col: "#8ff0ff" });
+      }
     }
+    p.flip = Math.max(0, (p.flip || 0) - dt);
+    p.squash = Math.max(0, p.squash - dt);
     p.want -= dt;
     p.coyote = p.ground ? 0.1 : p.coyote - dt;
     if (p.want > 0 && p.coyote > 0) {
@@ -208,7 +238,15 @@ const JumpGame = (() => {
     const nx = p.x + p.vx * dt;
     if (blocked(nx, p.y)) p.vx = 0;
     else p.x = nx;
+    // Fahrende Plattformen nehmen mit, wer darauf steht
+    for (const q of m.planks) if (q.way) {
+      const x = q.x0 + Math.sin(s.t * 1.1) * q.way;
+      if (p.on === q && !blocked(p.x + x - q.x, p.y - 0.5)) p.x += x - q.x;
+      q.x = x;
+    }
+    p.on = null;
     const foot = p.y + PH;
+    const fallen = p.vy;
     let ny = p.y + p.vy * dt;
     p.ground = false;
     if (blocked(p.x, ny)) {
@@ -224,9 +262,18 @@ const JumpGame = (() => {
         ny = plank.y - PH;
         p.vy = 0;
         p.ground = true;
+        p.on = plank;
       }
     }
     p.y = ny;
+    if (p.ground) {
+      p.air = 1;
+      p.stride += Math.abs(p.vx) * dt;
+      if (fallen > 180) {
+        p.squash = 0.14; // federt in die Knie, etwas Staub
+        for (const k of [-1, 1]) s.sparks.push({ x: p.x + 5, y: p.y + PH - 1, vx: k * 45, vy: -20, life: 0.3, col: "#d9cdf2" });
+      }
+    }
     if (p.y > H + 10) return lose(s, true);
 
     const me = { x: p.x, y: p.y, w: PW, h: PH };
@@ -235,6 +282,12 @@ const JumpGame = (() => {
       s.coins++;
       sound("coin");
       s.score += 10;
+      burst(s, c.x, c.y, "#ffe48a", 4);
+      if (s.coins % 50 === 0) {
+        s.lives = Math.min(9, s.lives + 1);
+        sound("power");
+        s.floats.push({ text: "50 MÜNZEN: +1 ♥", x: c.x, y: c.y - 8, life: 1.4, col: "#ff8fc3" });
+      }
       return false;
     });
     m.hearts = m.hearts.filter((h) => {
@@ -254,6 +307,7 @@ const JumpGame = (() => {
       j.t = Math.max(0, j.t - dt);
       if (p.vy >= 0 && hit(me, { x: j.x + 1, y: j.y, w: 14, h: 8 })) {
         p.vy = -470;
+        p.air = 1;
         sound("jump");
         p.boost = true;
         j.t = 0.25;
@@ -278,7 +332,9 @@ const JumpGame = (() => {
         f.dead = 0.01;
         s.score += 100;
         sound("clear");
+        s.floats.push({ text: "+100", x: f.x + 5, y: f.y - 4, life: 0.9, col: "#8ff0ff" });
         p.vy = -230;
+        p.air = 1;
         p.boost = true;
         burst(s, f.x + 5, f.y, "#3ddcff");
       } else if (s.inv <= 0) return lose(s, false);
@@ -301,197 +357,457 @@ const JumpGame = (() => {
 
   // ---------- Zeichnen ----------
 
-  const drawn = {};
   // Himmel mit Sonne und zwei Häuserreihen, je einmal vorgezeichnet; die Reihen wiederholen sich alle 416 Punkte
   function scenery(n) {
-    if (drawn[n]) return drawn[n];
     const def = LEVELS[n];
-    const layer = (w, paint) => {
-      const cv = document.createElement("canvas");
-      cv.width = w;
-      cv.height = H;
-      paint(cv.getContext("2d"));
-      return cv;
-    };
     let seed = 21 + n * 7;
     const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const sky = layer(W, (g) => {
+    const sky = FX.backdrop("jump-sky", n, W, H, (g) => {
       const grad = g.createLinearGradient(0, 0, 0, H * 0.85);
       def.sky.forEach((c, i) => grad.addColorStop(i / 2, c));
       g.fillStyle = grad;
       g.fillRect(0, 0, W, H);
-      g.fillStyle = "rgba(255,255,255,0.7)";
-      for (let i = 0; i < 40; i++) g.fillRect(Math.floor(r() * W), Math.floor(r() * 90), 1, 1);
+      for (let i = 0; i < 80; i++) FX.dot(g, r() * W, r() * 105, 0.25 + r() * 0.55, `rgba(255,255,255,${0.3 + r() * 0.7})`);
+      const sx = W / 2 + 20;
+      FX.glow(g, sx, 122, 105, def.sun, 0.55);
       g.save();
       g.beginPath();
-      g.arc(W / 2 + 20, 122, 42, 0, 7);
+      g.arc(sx, 122, 43, 0, 7);
       g.clip();
-      g.fillStyle = def.sun;
+      const sun = g.createLinearGradient(0, 80, 0, 166);
+      sun.addColorStop(0, FX.shade(def.sun, 0.45));
+      sun.addColorStop(1, def.sky[2]);
+      g.fillStyle = sun;
       g.fillRect(0, 0, W, H);
       g.fillStyle = def.sky[1];
-      for (let i = 0; i < 6; i++) g.fillRect(0, 118 + i * 8, W, 1 + i);
+      for (let i = 0; i < 6; i++) g.fillRect(0, 118 + i * 8, W, 1 + i * 0.9);
       g.restore();
-    });
-    const houses = (col, base, tall, light) => layer(416, (g) => {
+      // Wolkenbänder
+      for (let i = 0; i < 9; i++) {
+        const y = 50 + r() * 100;
+        const w = 40 + r() * 70;
+        FX.rr(g, r() * W - 30, y, w, 1.6 + r() * 3, 2.4, i % 2 ? "rgba(255,255,255,0.09)" : "rgba(20,6,40,0.16)");
+      }
+    }, 4);
+    const houses = (group, col, base, tall, light) => FX.backdrop(group, n, 416, H, (g) => {
       for (let x = 0; x < 416; ) {
-        const w = Math.min(416 - x, 22 + Math.floor(r() * 24));
+        const w = Math.min(416 - x, 20 + r() * 24);
         const h = tall * (0.4 + r() * 0.6);
-        const y = Math.round(base - h);
-        g.fillStyle = col;
-        g.fillRect(x, y, w - 2, H - y);
-        g.fillStyle = light;
-        for (let yy = y + 5; yy < H; yy += 8) for (let xx = x + 4; xx < x + w - 7; xx += 6) if (r() > 0.6) g.fillRect(xx, yy, 2, 3);
+        const y = base - h;
+        const body = g.createLinearGradient(0, y, 0, base);
+        body.addColorStop(0, FX.shade(col, 0.1));
+        body.addColorStop(1, FX.shade(col, -0.3));
+        g.fillStyle = body;
+        g.fillRect(x, y, w - 1.5, H - y);
+        const style = r();
+        if (style < 0.3) FX.rr(g, x + w * 0.2, y - 5, w * 0.6, 8, 1, FX.shade(col, 0.05));
+        else if (style < 0.5) {
+          g.fillRect(x + w / 2, y - 12, 0.9, 12);
+          FX.glow(g, x + w / 2 + 0.4, y - 12, 4, "#ff2a4a", 1);
+        } else if (style < 0.62 && tall > 85) {
+          // Leuchtreklame an der Kante
+          const neon = [def.top, def.sun, "#ff3d8b"][Math.floor(r() * 3)];
+          g.save();
+          g.shadowColor = neon;
+          g.shadowBlur = 10;
+          FX.rr(g, x + 1, y + 6, 1.4, Math.min(44, h - 10), 0.7, neon);
+          g.restore();
+        }
+        for (let yy = y + 5; yy < H; yy += 7) for (let xx = x + 4; xx < x + w - 5; xx += 5) if (r() > 0.58) {
+          g.fillStyle = `rgba(${r() > 0.2 ? "255,214,120" : "140,230,255"},${light * (0.4 + r() * 0.6)})`;
+          g.fillRect(xx, yy, 2, 3);
+        }
         x += w;
       }
-    });
-    return (drawn[n] = { sky, far: houses(def.far, 190, 80, "rgba(255,211,77,0.35)"), near: houses(def.near, 225, 90, "rgba(255,211,77,0.6)") });
+      // Dunst über dem Boden
+      const haze = g.createLinearGradient(0, base - 60, 0, H);
+      haze.addColorStop(0, `${def.sky[1]}00`);
+      haze.addColorStop(1, `${def.sky[1]}88`);
+      g.fillStyle = haze;
+      g.fillRect(0, base - 60, 416, H - base + 60);
+    }, 3);
+    return { sky, far: houses("jump-far", def.far, 190, 80, 0.5), near: houses("jump-near", def.near, 225, 90, 0.85) };
+  }
+
+  // Boden als fortlaufendes Muster, 64 Punkte breit
+  const groundArt = (n) => FX.backdrop("jump-ground", n, 64, H, (g) => {
+    const def = LEVELS[n];
+    const body = g.createLinearGradient(0, 0, 0, 110);
+    body.addColorStop(0, FX.shade(def.ground, 0.12));
+    body.addColorStop(1, FX.shade(def.ground, -0.6));
+    g.fillStyle = body;
+    g.fillRect(0, 0, 64, H);
+    for (let y = 8, k = 0; y < H; y += 8, k++) for (let x = (k % 2) * -8; x < 64; x += 16) {
+      FX.rr(g, x + 0.5, y + 0.5, 15, 7, 1, (x + y) % 3 ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.16)");
+      g.fillStyle = "rgba(255,255,255,0.07)";
+      g.fillRect(x + 1, y + 0.5, 14, 0.5);
+    }
+  }, 4);
+
+  const palmArt = () => FX.sprite("jump-palm", 44, 52, (g) => {
+    g.lineCap = "round";
+    for (const [w, col] of [[3.4, "#3a2050"], [1.6, "#7a4a72"]]) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(20, 52);
+      g.quadraticCurveTo(19, 30, 23, 13);
+      g.stroke();
+    }
+    for (const [dx, dy, col] of [[-18, 8, "#0f5a42"], [18, 9, "#0f5a42"], [-19, -2, "#1b8a5e"], [19, -1, "#1b8a5e"], [-12, -9, "#27b377"], [13, -9, "#27b377"], [-9, 14, "#146b4c"], [10, 15, "#146b4c"]]) {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(23, 12);
+      g.quadraticCurveTo(23 + dx * 0.5, 12 + dy - 9, 23 + dx, 12 + dy);
+      g.quadraticCurveTo(23 + dx * 0.45, 12 + dy - 3, 23, 14.5);
+      g.fill();
+    }
+    FX.dot(g, 21.5, 14, 1.5, "#c98a3a");
+    FX.dot(g, 24.6, 14.4, 1.5, "#a86a2a");
+  });
+
+  const coinArt = () => FX.sprite("jump-coin", 12, 12, (g) => {
+    FX.dot(g, 6, 6, 5.4, "#7a4300");
+    const gold = g.createLinearGradient(1, 1, 11, 11);
+    gold.addColorStop(0, "#fff3b0");
+    gold.addColorStop(0.5, "#ffcb3d");
+    gold.addColorStop(1, "#e08a10");
+    FX.dot(g, 6, 6, 4.7, gold);
+    g.strokeStyle = "rgba(122,67,0,0.55)";
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.arc(6, 6, 3.3, 0, 7);
+    g.stroke();
+    g.font = "900 5.6px sans-serif";
+    g.textAlign = "center";
+    g.fillStyle = "#8a4d00";
+    g.fillText("$", 6, 8);
+  });
+
+  const heliArt = () => FX.sprite("jump-heli", 60, 36, (g) => {
+    const body = g.createLinearGradient(0, 8, 0, 28);
+    body.addColorStop(0, "#ff8fc3");
+    body.addColorStop(0.5, "#ff3d8b");
+    body.addColorStop(1, "#a31457");
+    FX.rr(g, 3, 13.5, 26, 4.2, 2, body);
+    FX.rr(g, 1.5, 7, 4, 11, 1.6, "#ffd34d");
+    g.fillStyle = body;
+    g.beginPath();
+    g.ellipse(37, 18, 15, 9, 0, 0, 7);
+    g.fill();
+    const glass = g.createLinearGradient(40, 10, 52, 24);
+    glass.addColorStop(0, "#e4fbff");
+    glass.addColorStop(1, "#3aa0d8");
+    g.fillStyle = glass;
+    g.beginPath();
+    g.ellipse(43, 16.5, 8, 6, 0.1, 0, 7);
+    g.fill();
+    FX.rr(g, 28, 14, 7, 9, 1.6, "rgba(20,6,40,0.55)");
+    FX.rr(g, 35.5, 5.4, 2.4, 5, 0.8, "#241a3d");
+    FX.rr(g, 24, 31, 28, 1.6, 0.8, "#d9cdf2");
+    FX.rr(g, 29, 26, 1.3, 5.4, 0.5, "#d9cdf2");
+    FX.rr(g, 44, 26, 1.3, 5.4, 0.5, "#d9cdf2");
+  });
+
+  // Gelenkige Beine und Arme: zwei kurze Striche
+  function limb(g, x, y, a, b, len, w, col) {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(x, y);
+    const kx = x + Math.sin(a) * len;
+    const ky = y + Math.cos(a) * len;
+    g.lineTo(kx, ky);
+    g.lineTo(kx + Math.sin(b) * len, ky + Math.cos(b) * len);
+    g.stroke();
+  }
+
+  // Held und Polizisten: gleiche Figur, andere Kleidung. (x, y) = Mitte und Füsse, 20 hoch
+  function figure(g, x, y, o) {
+    g.save();
+    g.translate(x, y);
+    if (o.flip) {
+      g.translate(0, -10);
+      g.rotate((1 - o.flip / 0.35) * Math.PI * 2 * o.face);
+      g.translate(0, 10);
+    }
+    g.scale(o.face * (1 + o.squash * 1.6), 1 - o.squash * 1.6);
+    const run = o.run ? Math.sin(o.stride) : 0;
+    const air = o.air;
+    const A = air ? 0.9 : run * 0.95;
+    const B = air ? -0.5 : -run * 0.95;
+    const bend = (k) => (air ? k - 0.9 : k - Math.max(0, 0.5 + 0.7 * Math.cos(o.stride + (k === A ? 0 : Math.PI))) * (o.run ? 1 : 0));
+    limb(g, -0.6, -8, B, bend(B), 3.5, 2.7, FX.shade(o.legs, -0.35));
+    limb(g, -0.4, -13, -B * 0.9 + (air ? 1.6 : 0), -B * 0.9 + 0.7 + (air ? 0.6 : 0), 2.9, 2, FX.shade(o.shirt, -0.35));
+    limb(g, 0.6, -8, A, bend(A), 3.5, 2.8, o.legs);
+    const body = g.createLinearGradient(-4, 0, 4, 0);
+    body.addColorStop(0, FX.shade(o.shirt, -0.3));
+    body.addColorStop(0.6, o.shirt);
+    body.addColorStop(1, FX.shade(o.shirt, 0.3));
+    FX.rr(g, -3.6, -14.4, 7.4, 7.6, 2.4, body);
+    if (o.badge) FX.dot(g, 1.8, -12, 0.9, "#ffd34d");
+    else {
+      FX.dot(g, -1.4, -10.4, 0.8, "#ffd34d");
+      FX.dot(g, 1.6, -12, 0.8, "#8ff0ff");
+      FX.dot(g, 1.4, -8.8, 0.7, "#ffffff");
+    }
+    limb(g, 0.4, -13, B * 0.9 + (air ? -1.9 : 0), B * 0.9 + 0.9, 2.9, 2.1, FX.shade(o.shirt, 0.1));
+    FX.dot(g, 0.5, -17.2, 3.4, o.skin);
+    FX.dot(g, 2.2, -17.3, 0.6, "#0a0612");
+    FX.rr(g, 1.6, -15.7, 1.7, 0.5, 0.2, "rgba(90,30,30,0.8)");
+    g.fillStyle = o.hat;
+    g.beginPath();
+    g.arc(0.4, -18, 3.7, Math.PI, 0);
+    g.fill();
+    FX.rr(g, o.badge ? -3.8 : 0.4, -18.5, o.badge ? 8.8 : 6, 1.2, 0.6, FX.shade(o.hat, -0.25));
+    g.restore();
   }
 
   function draw(ctx, s, calm) {
     const def = LEVELS[s.level];
     const { m, p } = s;
-    const cam = Math.round(s.cam);
+    const cam = s.cam;
     const px = (x, y, w, h, col) => {
       ctx.fillStyle = col;
-      ctx.fillRect(Math.round(x), Math.round(y), w, h);
+      ctx.fillRect(x, y, w, h);
     };
     const blink = (hz) => Math.floor(s.t * hz) % 2 === 0;
     const bg = scenery(s.level);
-    ctx.drawImage(bg.sky, 0, 0);
+    ctx.drawImage(bg.sky, 0, 0, W, H);
     for (const [img, k] of [[bg.far, 0.2], [bg.near, 0.45]]) {
-      const off = Math.round(calm ? 0 : cam * k) % 416;
-      ctx.drawImage(img, -off, 0);
-      ctx.drawImage(img, 416 - off, 0);
+      const off = (calm ? 0 : cam * k) % 416;
+      ctx.drawImage(img, -off, 0, 416, H);
+      if (416 - off < W) ctx.drawImage(img, 416 - off - 0.2, 0, 416, H);
     }
 
     ctx.save();
     ctx.translate(-cam, 0);
-    const c0 = Math.floor(cam / T);
-    for (let c = c0; c <= c0 + W / T + 1 && c < m.w; c++) {
-      const h = m.ground[c];
+    const earth = groundArt(s.level);
+    const c0 = Math.max(0, Math.floor(cam / T) - 1);
+    const c1 = Math.min(m.w, c0 + W / T + 4);
+    // Wasser in den Abgründen
+    for (let c = c0; c < c1; c++) if (!m.ground[c]) {
       const x = c * T;
-      if (!h) {
-        px(x, H - 14, T, 14, def.sea);
-        px(x + ((Math.floor(s.t * 6) + c * 5) % 12), H - 12, 5, 1, "rgba(255,255,255,0.5)");
-        continue;
-      }
+      const y = H - 15;
+      px(x, y, T + 0.3, 15, def.sea);
+      px(x, y, T + 0.3, 1.2, "rgba(255,255,255,0.35)");
+      for (let i = 0; i < 3; i++) FX.rr(ctx, x + ((s.t * (5 + i * 2) + c * 7 + i * 6) % 14), y + 3 + i * 3.6, 5, 0.8, 0.4, i % 2 ? "rgba(255,255,255,0.35)" : def.sun);
+    }
+    // Palmen und Laternen hinter dem Boden
+    for (let c = c0 - 1; c < c1 + 1; c++) {
+      const h = m.ground[c];
+      if (!h || m.solid.has(c * 100 + ROWS - 1 - h)) continue;
+      const x = c * T;
       const y = topOf(h);
-      px(x, y, T, H - y, def.ground);
-      for (let yy = y + 9; yy < H; yy += 12) px(x + ((yy + c * 5) % 9), yy, 5, 2, "rgba(0,0,0,0.25)");
-      px(x, y, T, 3, def.top);
-      px(x, y + 3, T, 1, "rgba(0,0,0,0.35)");
-      if (c % 7 === 3 && m.solid.has(c * 100 + ROWS - 1 - h) === false) {
-        // Palme im Hintergrund
-        px(x + 7, y - 34, 2, 34, "#4a2a5e");
-        for (const [dx, dy, w] of [[-7, -36, 9], [-10, -33, 6], [8, -36, 9], [14, -33, 6], [0, -39, 14]]) px(x + dx, y + dy, w, 3, "#1f7a52");
+      if (c % 7 === 3) ctx.drawImage(palmArt(), x - 12, y - 51, 44, 52);
+      else if (c % 7 === 6) {
+        FX.rr(ctx, x + 7, y - 34, 1.4, 34, 0.7, "#2a1a44");
+        FX.rr(ctx, x + 3, y - 35, 9.4, 1.8, 0.9, "#2a1a44");
+        FX.glow(ctx, x + 4.5, y - 32, 18, "#ffe0a0", 0.75);
+        FX.dot(ctx, x + 4.5, y - 32.4, 1.7, "#fff6d8");
       }
-      if (m.solid.has(c * 100 + ROWS - 1 - h)) {
-        // Kiste
-        px(x, y - T, T, T, "#c98a3a");
-        px(x + 2, y - T + 2, T - 4, T - 4, "#8a5a22");
-        for (let i = 0; i < 6; i++) px(x + 2 + i * 2, y - T + 2 + i * 2, 2, 2, "#c98a3a");
-      }
+    }
+    for (let c = c0; c < c1; c++) {
+      const h = m.ground[c];
+      if (!h) continue;
+      const x = c * T;
+      const y = topOf(h);
+      ctx.drawImage(earth, (c % 4) * T * 4, 0, T * 4, (H - y) * 4, x, y, T + 0.3, H - y);
+      if (m.ground[c - 1] !== undefined && m.ground[c - 1] < h) px(x, y, 1.2, topOf(m.ground[c - 1]) - y, "rgba(255,255,255,0.22)");
+      if (m.ground[c + 1] !== undefined && m.ground[c + 1] < h) px(x + T - 1.6, y, 1.6, topOf(m.ground[c + 1]) - y, "rgba(0,0,0,0.4)");
+    }
+    // Leuchtende Bodenkante, je zusammenhängendes Stück einmal
+    for (let c = c0; c < c1; c++) {
+      const h = m.ground[c];
+      if (!h) continue;
+      let end = c;
+      while (end + 1 < c1 && m.ground[end + 1] === h) end++;
+      const y = topOf(h);
+      const w = (end - c + 1) * T;
+      const shine = ctx.createLinearGradient(0, y - 9, 0, y + 11);
+      shine.addColorStop(0, `${def.top}00`);
+      shine.addColorStop(0.45, `${def.top}77`);
+      shine.addColorStop(1, `${def.top}00`);
+      ctx.globalCompositeOperation = "lighter";
+      px(c * T, y - 9, w, 20, shine);
+      ctx.globalCompositeOperation = "source-over";
+      FX.rr(ctx, c * T, y, w, 3, 1.4, def.top);
+      px(c * T + 1, y + 0.4, w - 2, 0.8, "rgba(255,255,255,0.7)");
+      c = end;
+    }
+    // Kisten
+    for (let c = c0; c < c1; c++) {
+      const h = m.ground[c];
+      if (!h || !m.solid.has(c * 100 + ROWS - 1 - h)) continue;
+      const x = c * T;
+      const y = topOf(h) - T;
+      ctx.drawImage(FX.sprite("jump-crate", T, T, (g) => {
+        const wood = g.createLinearGradient(0, 0, T, T);
+        wood.addColorStop(0, "#f0b45a");
+        wood.addColorStop(1, "#9a5a1e");
+        FX.rr(g, 0, 0, T, T, 1.6, "#5a3010");
+        FX.rr(g, 0.5, 0.5, T - 1, T - 1, 1.4, wood);
+        FX.rr(g, 2.6, 2.6, T - 5.2, T - 5.2, 0.8, "#7a4518");
+        for (let i = 0; i < 3; i++) FX.rr(g, 3, 3 + i * 3.5, T - 6, 2.9, 0.4, i % 2 ? "#b87530" : "#c9843a");
+        g.strokeStyle = "#e8a850";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(3.4, 3.4);
+        g.lineTo(T - 3.4, T - 3.4);
+        g.stroke();
+      }), x, y, T, T);
     }
     for (const q of m.planks) {
-      px(q.x, q.y, q.w, 5, def.top);
-      px(q.x, q.y + 5, q.w, 2, "rgba(0,0,0,0.5)");
-      for (let x = q.x + 4; x < q.x + q.w; x += 8) px(x, q.y + 2, 3, 1, "#ffffff");
+      if (q.x > cam + W + 10 || q.x + q.w < cam - 10) continue;
+      FX.glow(ctx, q.x + q.w / 2, q.y + 5, q.w * 0.62, q.way ? "#5affc8" : def.top, 0.35);
+      FX.rr(ctx, q.x, q.y + 1, q.w, 6.4, 2.6, "#1a1030");
+      FX.rr(ctx, q.x, q.y, q.w, 4.2, 2, q.way ? "#5affc8" : def.top);
+      FX.rr(ctx, q.x + 1.6, q.y + 0.6, q.w - 3.2, 1, 0.5, "rgba(255,255,255,0.8)");
+      if (q.way) for (const d of [6, q.w - 6]) {
+        FX.dot(ctx, q.x + d, q.y + 8, 2, "#1a1030");
+        FX.glow(ctx, q.x + d, q.y + 11, 7, "#3ddcff", 0.8); // Schwebedüsen
+      }
     }
-    for (const q of m.spikes) for (let i = 0; i < 4; i++) {
-      px(q.x + i * 4 + 1, q.y, 1, 3, "#ffffff");
-      px(q.x + i * 4, q.y + 3, 3, 5, "#ff5470");
+    for (const q of m.spikes) {
+      FX.glow(ctx, q.x + 8, q.y + 6, 12, "#ff2a4a", 0.45);
+      for (let i = 0; i < 4; i++) {
+        const steel = ctx.createLinearGradient(q.x + i * 4, 0, q.x + i * 4 + 4, 0);
+        steel.addColorStop(0, "#ffffff");
+        steel.addColorStop(0.5, "#ff8a9c");
+        steel.addColorStop(1, "#a3122f");
+        ctx.fillStyle = steel;
+        ctx.beginPath();
+        ctx.moveTo(q.x + i * 4, q.y + 8);
+        ctx.lineTo(q.x + i * 4 + 2, q.y - 0.6);
+        ctx.lineTo(q.x + i * 4 + 4, q.y + 8);
+        ctx.fill();
+      }
     }
     for (const j of m.springs) {
-      const up = j.t > 0 ? 5 : 0;
-      px(j.x + 4, j.y + 3 - up, 8, 5 + up, "#8f9bb8");
-      px(j.x + 1, j.y - up, 14, 3, "#5affc8");
+      const up = j.t > 0 ? 6 : 0;
+      FX.glow(ctx, j.x + 8, j.y, 14, "#5affc8", 0.5);
+      ctx.strokeStyle = "#c9d4f0";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) ctx.lineTo(j.x + (i % 2 ? 11.5 : 4.5), j.y + 8 - (i / 6) * (6 + up));
+      ctx.stroke();
+      FX.rr(ctx, j.x + 0.6, j.y - up, 14.8, 3, 1.5, "#5affc8");
+      FX.rr(ctx, j.x + 2, j.y - up + 0.4, 12, 0.8, 0.4, "#ffffff");
     }
     for (const f of m.flags) {
-      px(f.x, f.y - 30, 2, 30, "#e8f1ff");
-      px(f.x + 2, f.y - 30, 11, 8, f.on ? "#5affc8" : "#7d8ca6");
+      FX.rr(ctx, f.x, f.y - 31, 1.8, 31, 0.9, "#e8f1ff");
+      FX.dot(ctx, f.x + 0.9, f.y - 31.5, 1.8, "#ffd34d");
+      if (f.on) FX.glow(ctx, f.x + 8, f.y - 25, 20, "#5affc8", 0.8);
+      ctx.fillStyle = f.on ? "#5affc8" : "#8794b5";
+      ctx.beginPath();
+      ctx.moveTo(f.x + 1.8, f.y - 30);
+      for (let i = 0; i <= 8; i++) ctx.lineTo(f.x + 1.8 + i * 1.7, f.y - 30 + Math.sin(s.t * 6 - i * 0.7) * (i / 6));
+      for (let i = 8; i >= 0; i--) ctx.lineTo(f.x + 1.8 + i * 1.7, f.y - 21 + Math.sin(s.t * 6 - i * 0.7) * (i / 6));
+      ctx.fill();
     }
+    const coin = coinArt();
     for (const c of m.coins) {
-      const w = [8, 6, 2, 6][Math.floor(s.t * 7 + c.x / T) % 4];
-      px(c.x - w / 2 - 1, c.y - 5, w + 2, 10, "#1a0a24"); // Rand, damit sie sich von hellen Fenstern abhebt
-      px(c.x - w / 2, c.y - 4, w, 8, "#ffd34d");
-      if (w > 4) px(c.x - 1, c.y - 2, 2, 4, "#a86a00");
+      if (c.x < cam - 12 || c.x > cam + W + 12) continue;
+      const w = Math.max(0.16, Math.abs(Math.cos(s.t * 4 + c.x * 0.02)));
+      FX.glow(ctx, c.x, c.y, 10, "#ffb13d", 0.45);
+      ctx.drawImage(coin, c.x - 6 * w, c.y - 6, 12 * w, 12);
     }
     for (const h of m.hearts) {
       const y = h.y + Math.sin(s.t * 4) * 2;
-      px(h.x - 5, y - 4, 4, 4, "#ff3d8b");
-      px(h.x + 1, y - 4, 4, 4, "#ff3d8b");
-      px(h.x - 5, y - 2, 10, 4, "#ff3d8b");
-      px(h.x - 3, y + 2, 6, 2, "#ff3d8b");
-      px(h.x - 1, y + 4, 2, 1, "#ff3d8b");
+      const k = 1 + Math.sin(s.t * 6) * 0.07;
+      FX.glow(ctx, h.x, y, 16, "#ff3d8b", 0.8);
+      ctx.save();
+      ctx.translate(h.x, y);
+      ctx.scale(k, k);
+      ctx.fillStyle = "#ff3d8b";
+      ctx.beginPath();
+      ctx.moveTo(0, 5.6);
+      ctx.bezierCurveTo(-9, -1, -5, -7, 0, -2.6);
+      ctx.bezierCurveTo(5, -7, 9, -1, 0, 5.6);
+      ctx.fill();
+      FX.dot(ctx, -2.4, -2.4, 1.1, "rgba(255,255,255,0.8)");
+      ctx.restore();
     }
 
     // Helikopter am Ziel
-    const hx = m.goal + 14;
-    const hy = topOf(m.ground[m.w - 3]) - 34 + Math.sin(s.t * 3) * 2;
-    px(hx, hy + 8, 26, 14, "#ff3d8b");
-    px(hx + 18, hy + 10, 7, 6, "#bff4ff");
-    px(hx - 16, hy + 11, 16, 4, "#ff3d8b");
-    px(hx - 18, hy + 5, 3, 10, "#ffd34d");
-    px(hx + 11, hy + 3, 3, 5, "#0a0612");
-    px(blink(12) ? hx - 10 : hx + 4, hy + 1, blink(12) ? 45 : 17, 2, "#e8f1ff");
-    px(hx + 2, hy + 25, 24, 2, "#0a0612");
+    const hx = m.goal - 8;
+    const hy = topOf(m.ground[m.w - 3]) - 33 + Math.sin(s.t * 3) * 2;
+    if (hx < cam + W + 20) {
+      FX.glow(ctx, hx + 36, hy + 18, 44, "#ff3d8b", 0.45);
+      ctx.drawImage(heliArt(), hx, hy, 60, 36);
+      const spin = Math.abs(Math.cos(s.t * 26));
+      FX.dot(ctx, hx + 36.7, hy + 4.6, 27, "rgba(230,240,255,0.16)", 1.8);
+      FX.rr(ctx, hx + 36.7 - 27 * spin, hy + 3.9, 54 * spin, 1.3, 0.6, "rgba(240,246,255,0.85)");
+      FX.glow(ctx, hx + 3, hy + 6, 6, blink(3) ? "#ff2a4a" : "#5affc8", 1);
+    }
 
     for (const f of m.foes) {
+      if (f.x < cam - 24 || f.x > cam + W + 24) continue;
+      ctx.globalAlpha = f.dead ? Math.max(0, 1 - f.dead) : 1;
       if (f.kind === "drone") {
-        px(f.x + 3, f.y + 3, 10, 5, "#24304a");
-        px(f.x + 6, f.y + 5, 4, 3, blink(5) ? "#ff2a4a" : "#3d8bff");
-        px(f.x + (blink(14) ? 0 : 2), f.y, blink(14) ? 6 : 2, 1, "#e8f1ff");
-        px(f.x + (blink(14) ? 10 : 12), f.y, blink(14) ? 6 : 2, 1, "#e8f1ff");
-        continue;
+        const x = f.x + 8;
+        const y = f.y + 4;
+        if (!f.dead) {
+          ctx.save();
+          ctx.translate(x, y + 5);
+          ctx.rotate(Math.PI);
+          ctx.globalCompositeOperation = "lighter";
+          ctx.drawImage(FX.cone("#ff6a7a", 26, 30), -13, -30, 26, 30);
+          ctx.restore();
+          FX.glow(ctx, x, y + 2, 15, blink(5) ? "#ff2a4a" : "#3d8bff", 0.7);
+        }
+        FX.rr(ctx, x - 8, y - 0.8, 16, 1.6, 0.8, "#4a5a86");
+        FX.rr(ctx, x - 4.6, y - 2.4, 9.2, 6.2, 2.8, "#26335c");
+        FX.rr(ctx, x - 3.4, y - 1.8, 5, 1.4, 0.7, "rgba(255,255,255,0.35)");
+        FX.dot(ctx, x, y + 2.2, 1.8, blink(5) ? "#ff4a62" : "#62a4ff");
+        for (const d of [-7, 7]) FX.dot(ctx, x + d, y - 2.6, 4 * (blink(18) ? 1 : 0.6), "rgba(230,240,255,0.65)", 0.8);
+      } else {
+        if (!f.dead) FX.glow(ctx, f.x + 5, f.y + 8, 17, blink(5) ? "#ff2a4a" : "#3d8bff", 0.5);
+        FX.dot(ctx, f.x + 5, f.y + f.h, 5, "rgba(0,0,0,0.35)", 1.1);
+        figure(ctx, f.x + 5, f.y + f.h, { face: f.v > 0 ? 1 : -1, squash: f.dead ? 0.3 : 0, run: true, stride: s.t * 7, air: false, legs: "#1b2350", shirt: "#3d6bff", hat: "#16225a", skin: "#f0c8a0", badge: true });
       }
-      const foot = blink(6) ? 1 : 0;
-      px(f.x + 1, f.y + 14, 3, 4 - foot, "#0a0612");
-      px(f.x + 6, f.y + 14, 3, 3 + foot, "#0a0612");
-      px(f.x, f.y + 7, 10, 7, "#2f6bff");
-      px(f.x + 4, f.y + 8, 2, 2, "#ffd34d");
-      px(f.x + 2, f.y + 2, 6, 5, "#f0c8a0");
-      px(f.x + (f.v > 0 ? 6 : 2), f.y + 4, 1, 1, "#0a0612");
-      px(f.x + 1, f.y, 8, 2, "#16225a");
-      px(f.x + 4, f.y - 2, 2, 2, blink(5) ? "#ff2a4a" : "#3d8bff");
+      ctx.globalAlpha = 1;
     }
 
-    // Held: pinkes Hemd, Kappe, Beine im Laufschritt
+    // Held
     if (!(s.inv > 0 && !(s.wait > 0) && blink(12))) {
-      const { x, y } = p;
-      const running = p.ground && Math.abs(p.vx) > 20;
-      const k = running && blink(9) ? 2 : 0;
-      px(x + 1, y + 15, 3, p.ground ? 5 - k : 3, "#2a4a9a");
-      px(x + 6, y + 15, 3, p.ground ? 3 + k : 5, "#2a4a9a");
-      px(x, y + 8, 10, 7, "#ff3d8b");
-      px(x + 2, y + 9, 1, 5, "#ffd34d");
-      px(x + 7, y + 9, 1, 5, "#ffd34d");
-      px(x + 2, y + 2, 6, 6, "#e0a878");
-      px(x + (p.face > 0 ? 5 : 3), y + 4, 2, 1, "#0a0612");
-      px(x + 1, y, 8, 3, "#ffffff");
-      px(p.face > 0 ? x + 8 : x - 2, y + 2, 4, 1, "#ffffff");
+      const x = p.x + PW / 2;
+      const y = p.y + PH;
+      FX.glow(ctx, x, y - 9, 20, "#ff3d8b", 0.4);
+      if (p.ground) FX.dot(ctx, x, y, 5.4, "rgba(0,0,0,0.4)", 1.2);
+      figure(ctx, x, y, { face: p.face, squash: p.squash, flip: p.flip, run: Math.abs(p.vx) > 14, stride: p.stride * 0.19, air: !p.ground, legs: "#2f56c8", shirt: "#ff3d8b", hat: "#ffffff", skin: "#e0a878" });
     }
-    for (const q of s.sparks) px(q.x, q.y, 2, 2, q.col);
+    FX.sparks(ctx, s);
+    for (const f of s.floats) {
+      ctx.globalAlpha = Math.min(1, f.life * 3);
+      FX.text(ctx, f.text, Math.max(cam + 50, Math.min(cam + W - 50, f.x)), f.y - (0.9 - f.life) * 18, 10, f.col);
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
 
     // Fortschritt bis zum Helikopter
-    px(10, 6, W - 20, 2, "rgba(255,255,255,0.25)");
-    px(10, 6, Math.round((W - 20) * Math.min(1, p.x / m.goal)), 2, "#5affc8");
+    const part = Math.min(1, p.x / m.goal);
+    FX.rr(ctx, 10, 6, W - 20, 3, 1.5, "rgba(10,6,18,0.55)");
+    FX.rr(ctx, 10, 6, Math.max(3, (W - 20) * part), 3, 1.5, "#5affc8");
+    FX.glow(ctx, 10 + (W - 20) * part, 7.5, 8, "#5affc8", 0.9);
+    FX.dot(ctx, 10 + (W - 20) * part, 7.5, 2.4, "#ffffff");
     if (s.wait > 0 && s.msg) {
-      px(0, 88, W, 26, "rgba(10,6,18,0.85)");
-      ctx.font = "bold 12px monospace";
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(s.msg, W / 2, 105);
+      const band = ctx.createLinearGradient(0, 0, W, 0);
+      ["rgba(10,6,18,0)", "rgba(10,6,18,0.92)", "rgba(10,6,18,0.92)", "rgba(10,6,18,0)"].forEach((c, i) => band.addColorStop([0, 0.2, 0.8, 1][i], c));
+      px(0, 86, W, 30, band);
+      FX.text(ctx, s.msg, W / 2, 106.5, 16, "#ffffff");
     }
   }
 
   const game = {
     id: "jump", name: "Neon Jump", w: W, h: H, accent: "#ffb13d", pad: true,
-    intro: ["Lauf und spring bis zum Helikopter! Drei Level: Promenade, Dächer, Hafen.", "Polizisten und Drohnen schaltest du aus, indem du ihnen auf den Kopf springst."],
-    keys: ["◀ ▶ laufen, ▲ springen (lang drücken = höher)", "Tastatur: Pfeile / WASD, Leertaste · P = Pause"],
+    intro: ["Lauf und spring bis zum Helikopter! Vier Level: Promenade, Dächer, Hafen, Casino.", "Polizisten und Drohnen schaltest du aus, indem du ihnen auf den Kopf springst."],
+    keys: ["◀ ▶ laufen, ▲ springen (lang drücken = höher), in der Luft nochmal ▲ = Doppelsprung", "Tastatur: Pfeile / WASD, Leertaste · P = Pause"],
     fresh, step, draw,
     hud: (s) => [`♥ ${Math.max(0, s.lives)}  LEVEL ${s.level + 1}`, `${s.score} $`],
-    end: (s) => (s.won ? ["ENTKOMMEN!", `Alle drei Level geschafft, ${s.coins} Münzen gesammelt.`] : ["ERWISCHT!", `Level ${s.level + 1} (${LEVELS[s.level].name}), ${s.coins} Münzen gesammelt.`]),
+    end: (s) => (s.won ? ["ENTKOMMEN!", `Alle ${LEVELS.length} Level geschafft, ${s.coins} Münzen gesammelt.`] : ["ERWISCHT!", `Level ${s.level + 1} (${LEVELS[s.level].name}), ${s.coins} Münzen gesammelt.`]),
   };
   const ui = typeof document !== "undefined" ? Arcade.create(game) : null;
   return { ...(ui || {}), game, LEVELS, solidAt };
