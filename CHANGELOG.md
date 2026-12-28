@@ -1,5 +1,11 @@
 # Versionen
 
+## v3.15.3
+
+- **FCB-News:** kein Eishockey vom EHC Basel, keine Werbung und kein Artikel mehr doppelt
+- **Gerüchteküche:** auch Meldungen zum neuen Trainer, die nur seinen Namen nennen, fallen weg
+- **Aktuell in Paris:** keine Gerichtsfälle und keine Berichte über neue Züge mehr
+
 ## v3.15.2
 
 - **FCB-News abwechslungsreicher:** höchstens drei Meldungen zur gleichen Geschichte, dafür mehr andere Themen

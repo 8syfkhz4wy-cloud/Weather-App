@@ -131,7 +131,8 @@ FEEDS = [
 ABOUT_FCB = re.compile(r"\bFCB\b|FC Basel|\bBasel\b|Basler|Rotblau", re.I)
 # Leere Portal-Überschriften und Basler Themen ohne Fussball, die Google News mitliefert
 NO_NEWS = re.compile(r"aktuell im ticker|^sport-news\b|\buni(versität)? basel|cyber|hacker|"
-                     r"schwimm|eishockey|unihockey|handball|volleyball|basketball|\btennis|swiss indoors", re.I)
+                     r"\behc\b|\bkids\b|\bcamps?\b|melde dich|gewinnspiel|fanshop|"
+                     r"schwimm|\w*hockey|handball|volleyball|basketball|\btennis|swiss indoors", re.I)
 _feed_cache = {}
 
 
@@ -183,6 +184,7 @@ def feed_items(url, source):
         if " – " in title and source == "SRF":
             title = title.split(" – ", 1)[1]
         title = title.lstrip("–—-·• ").strip()  # z. B. watson: «– Last-Minute-Punkt …»
+        title = re.sub(r"\s*\((?:b\+|abo|plus)\)$", "", title, flags=re.I)  # Hinweis auf die Bezahlschranke
         if title and link and not NO_NEWS.search(title):
             items.append({"title": title, "desc": desc[:220], "url": link, "source": src, "published": published})
     _feed_cache[url] = items
@@ -238,10 +240,16 @@ def names(title):
     return {w.lower() for w in re.findall(r"\b[A-ZÄÖÜ][a-zà-ÿ]{4,}", title)} - COMMON
 
 
-def coach_names(items):
-    """Der neue und der alte Trainer: Namen aus Trainer-Schlagzeilen, die mehrmals vorkommen."""
-    count = Counter(w for it in items for w in names(it["title"]))
-    return {w for it in items if COACH.search(it["title"]) for w in names(it["title"]) if count[w] > 1}
+def surnames(squad):
+    """Nachnamen der Spieler im Kader (ab vier Buchstaben)."""
+    last = (p["name"].split()[-1] for g in (squad or {}).get("groups", []) for p in g["players"])
+    return {n for n in last if len(n) > 3}
+
+
+def coach_names(items, squad=None):
+    """Der neue und der alte Trainer: Namen aus mindestens zwei Trainer-Schlagzeilen, ohne die Spieler."""
+    count = Counter(w for it in items if COACH.search(it["title"]) for w in names(it["title"]))
+    return {w for w, n in count.items() if n > 1} - {s.lower() for s in surnames(squad)}
 
 
 def about_coach(it, coaches):
@@ -249,9 +257,9 @@ def about_coach(it, coaches):
     return bool(COACH.search(it["title"]) or names(it["title"]) & coaches or any(c in it["url"].lower() for c in coaches))
 
 
-def vary(items, most):
+def vary(items, most, squad=None):
     """Je Geschichte höchstens «most» Meldungen, damit nicht eine alles füllt. Reihenfolge bleibt."""
-    coaches = coach_names(items)
+    coaches = coach_names(items, squad)
 
     def same(a, b):
         return bool(names(a["title"]) & names(b["title"])) or about_coach(a, coaches) and about_coach(b, coaches)
@@ -263,15 +271,15 @@ def vary(items, most):
     return out
 
 
-def load_news():
+def load_news(squad=None):
     age, query = timedelta(days=5), '"FC Basel" when:5d'
     items = fcb_items(age, google_query=query, minimum=4)
-    if len(vary(items, 3)) < 6:  # ein Thema beherrscht die Feeds: mit anderen Meldungen auffüllen
+    if len(vary(items, 3, squad)) < 6:  # ein Thema beherrscht die Feeds: mit anderen Meldungen auffüllen
         known = {title_key(it) for it in items}
         # Gerüchte bleiben in der Gerüchteküche
         items += [it for it in fcb_items(age, google_query=query, minimum=99)
                   if title_key(it) not in known and not RUMOR.search(it["title"])]
-    items = sorted(vary(items, 3)[:10], key=lambda x: x["published"], reverse=True)
+    items = sorted(vary(items, 3, squad)[:10], key=lambda x: x["published"], reverse=True)
     return [{k: it[k] for k in ("title", "source", "url", "published")} for it in items]
 
 
@@ -361,16 +369,15 @@ def load_ticker():
 
 def load_rumors(squad, news=()):
     """Transfer- und Wechselgerüchte zum FCB und zu Spielern aus dem Kader. Nicht dabei: alles rund um
-    den Trainer (auch ohne das Wort, wenn die News den Namen nennen) und was schon in den News steht."""
-    surnames = {p["name"].split()[-1] for g in (squad or {}).get("groups", []) for p in g["players"]
-             if len(p["name"].split()[-1]) > 3}
-
+    den Trainer (auch wenn nur sein Name dasteht) und was schon in den News steht."""
+    players = surnames(squad)
     shown = {n["title"] for n in news}
-    coaches = coach_names(news)
+    # Aus allen Schlagzeilen der Woche, nicht nur aus den angezeigten: Dort fehlt der Name vielleicht
+    coaches = coach_names(fcb_items(timedelta(days=7), google_query='"FC Basel" when:5d', minimum=99), squad)
 
     def is_rumor(it):
         t = it["title"]
-        about = ABOUT_FCB.search(t) or any(n in t for n in surnames)
+        about = ABOUT_FCB.search(t) or any(n in t for n in players)
         if about_coach(it, coaches) or t in shown:
             return False
         return about and RUMOR.search(t) and not VIOLENCE.search(t)
@@ -677,7 +684,7 @@ def main(out_file):
         print(f"Kader: {sum(len(g['players']) for g in data['squad']['groups'])} Spieler")
     except Exception as err:
         print(f"Kader nicht verfügbar: {err}")
-    data["news"] = load_news()
+    data["news"] = load_news(data.get("squad"))
     print(f"News: {len(data['news'])}")
     data["kurve"] = load_kurve()
     print(f"Us dr Kurve: {len(data['kurve'])}")

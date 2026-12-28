@@ -93,6 +93,8 @@ class ParisMeldungen(unittest.TestCase):
             ("Silvester in Paris: die schönsten Hotels", 1, u),
             ("Schnellere Bahn nach Paris: Städte drängen auf Ausbau im Pfälzerwald", 1, u),
             ("Mannheim fordert schnellere Bahnverbindung zwischen Paris und Frankfurt", 1, u),
+            ("ÖPNV in der Île-de-France: 151 neue oder modernisierte Züge im Jahr 2027", 1, u),
+            ("Hitlergruß im Zug nach Paris – fünf Monate Haft mit Fußfessel", 1, u),
             ("Paris: Flughafen Orly gesperrt", 1, "javascript:x"))
         data = self.run_main(lambda url: rss)
         self.assertEqual([(i["title"], i["category"]) for i in data["items"]], [
@@ -323,10 +325,26 @@ class FcbFeeds(unittest.TestCase):
         titles = [n["title"] for n in news]
         self.assertEqual(titles, [d["title"] for d in direct[:3]] + [google[1]["title"]])
         # Gerüchteküche: nichts rund um den Trainer, auch wenn nur sein Name dasteht
-        pool = google + [item("Trainerwechsel beim FCB: Basel trennt sich von Jokanovic"),
-                         item("Exklusiv: KSC-Vertrag aufgelöst – Eichner mit FC Basel einig")]
-        with mock.patch.object(f, "fcb_items", side_effect=lambda *a, extra=None, **k: [i for i in pool if extra(i)]):
-            self.assertEqual([r["title"] for r in f.load_rumors({"groups": []}, news)], [google[2]["title"]])
+        # (die angezeigten News enthalten den Namen vielleicht nur einmal, die Woche aber mehrmals)
+        pool = direct + google + [item("Trainerwechsel beim FCB: Basel trennt sich von Jokanovic"),
+                                  item("Hat er Platz für Shaqiri? So tickt der neue FCB-Trainer"),
+                                  item("Exklusiv: KSC-Vertrag aufgelöst – Eichner mit FC Basel einig"),
+                                  item("Shaqiri: Wechsel in die Türkei? Der FCB-Trainer schweigt"),
+                                  item("Basel: Angebot für Shaqiri aus Istanbul")]
+        squad = {"groups": [{"players": [{"name": "Xherdan Shaqiri"}]}]}
+        with mock.patch.object(f, "fcb_items", side_effect=lambda *a, extra=None, **k: [i for i in pool if not extra or extra(i)]):
+            rumors = [r["title"] for r in f.load_rumors(squad, news[:1])]
+        self.assertEqual(rumors, [google[2]["title"], "Basel: Angebot für Shaqiri aus Istanbul"])
+
+    def test_nur_fussball_ohne_werbung_und_bezahlhinweis(self):
+        f = load("fcb")
+        now = format_datetime(datetime.now(timezone.utc))
+        rows = "".join(f"<item><title>{t} - Blatt</title><link>https://a.example/{i}</link><pubDate>{now}</pubDate><source url='x'>Blatt</source></item>"
+                       for i, t in enumerate(["EHC Basel verliert in Thurgau", "Melde dich jetzt für die FCB-Kids Camps an",
+                                              "Ein Lehrer soll den FCB retten (B+)", "Ein Lehrer soll den FCB retten"]))
+        with mock.patch.object(f, "fetch", return_value=f"<rss><channel>{rows}</channel></rss>".encode()), mock.patch.object(f, "FEEDS", []):
+            items = f.fcb_items(timedelta(days=5), google_query="x", minimum=99)
+        self.assertEqual([i["title"] for i in items], ["Ein Lehrer soll den FCB retten"])
 
     def test_kurve_ohne_vergangene_termine(self):
         f = load("fcb")
