@@ -60,6 +60,7 @@ class ParisMeldungen(unittest.TestCase):
             ("PSG Handball gewinnt in Kielce", 1, u),
             ("PSG: sur quelle chaîne voir le match ?", 1, u),
             ("PSG-Frauen holen Stürmerin", 1, u),
+            ("PSG x SNIPES jetzt erhältlich: Entdecke die neue Streetwear-Kollektion", 1, u),
             ("Marseille verpflichtet Verteidiger", 1, u),
             ("PSG: Rückblick auf 2020", 1, u),
             ("PSG trainiert wieder", 80, u))
@@ -94,6 +95,7 @@ class ParisMeldungen(unittest.TestCase):
             ("Schnellere Bahn nach Paris: Städte drängen auf Ausbau im Pfälzerwald", 1, u),
             ("Mannheim fordert schnellere Bahnverbindung zwischen Paris und Frankfurt", 1, u),
             ("ÖPNV in der Île-de-France: 151 neue oder modernisierte Züge im Jahr 2027", 1, u),
+            ("Transports en Île-de-France : 151 trains neufs ou rénovés en 2027, les lignes concernées", 1, u),
             ("Hitlergruß im Zug nach Paris – fünf Monate Haft mit Fußfessel", 1, u),
             ("Paris: Flughafen Orly gesperrt", 1, "javascript:x"))
         data = self.run_main(lambda url: rss)
@@ -335,6 +337,25 @@ class FcbFeeds(unittest.TestCase):
         with mock.patch.object(f, "fcb_items", side_effect=lambda *a, extra=None, **k: [i for i in pool if not extra or extra(i)]):
             rumors = [r["title"] for r in f.load_rumors(squad, news[:1])]
         self.assertEqual(rumors, [google[2]["title"], "Basel: Angebot für Shaqiri aus Istanbul"])
+
+    def test_neuer_trainer_vor_frueheren(self):
+        f = load("fcb")
+        def item(hour, title):
+            return {"title": title, "url": f"https://a.example/{hour}", "source": "Blick", "published": f"2026-12-28T{hour}:00:00+00:00"}
+        # Stand vom 28.12.2026, als der watson-Feed ausfiel: Eichner stand nur bei Google News
+        direct = [item(17, "FCB im absoluten Elend: Wer ist David Degens elfter Trainer?"),
+                  item(16, "Ex-FCB-Trainer Heiko Vogel in Deutschland entlassen"),
+                  item(12, "Der FCB hat einen Trainer gefunden"),
+                  item(11, "Ein Lehrer mit Bananen-Tick soll den FCB retten: der Trainer im Porträt")]
+        google = [item(15, "Hat er Platz für Shaqiri? So tickt der neue FCB-Trainer Christian Eichner"),
+                  item(10, "Christian Eichner wird neuer Cheftrainer des FCB")]
+        squad = {"groups": [{"players": [{"name": "Xherdan Shaqiri"}]}]}
+        with mock.patch.object(f, "fcb_items", side_effect=lambda *a, minimum=3, **k: direct + (google if minimum > 10 else [])):
+            titles = [n["title"] for n in f.load_news(squad)]
+        self.assertEqual(titles, [direct[0]["title"], google[0]["title"], direct[2]["title"]])
+        for t, old in [("Früherer FCB-Trainer Koller hört auf", True), ("Ex-Coach Sforza klagt", True),
+                       ("Neuer Trainer beim FCB", False), ("Ex-Schalker wird FCB-Trainer", False)]:
+            self.assertEqual(bool(f.FORMER_COACH.search(t)), old, t)
 
     def test_nur_fussball_ohne_werbung_und_bezahlhinweis(self):
         f = load("fcb")

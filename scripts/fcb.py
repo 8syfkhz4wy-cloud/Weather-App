@@ -230,6 +230,9 @@ def fcb_items(max_age, extra=None, google_query=None, minimum=3):
 
 # Trainersuche und -wechsel: ein Thema für sich und kein Transfergerücht
 COACH = re.compile(r"trainer|coach", re.I)
+NEW_COACH = re.compile(r"\bneue[rnms]?\b[^.:?!]*(trainer|coach)", re.I)
+# Frühere Trainer, die heute anderswo arbeiten («Ex-FCB-Trainer Heiko Vogel …»)
+FORMER_COACH = re.compile(r"\bex-?(\w+-)*(trainer|coach)|(früher|ehemalig|einstig)\w* (\w+-)*(trainer|coach)", re.I)
 # Grossgeschriebene Wörter, die nichts über das Thema einer Schlagzeile sagen
 COMMON = {"basel", "basels", "basler", "super", "league", "schweizer", "schweiz", "saison", "spieler", "transfer",
           "transfers", "wechsel", "winter", "sommer", "vertrag", "verein", "champions", "europa", "exklusiv", "bundesliga"}
@@ -271,6 +274,14 @@ def vary(items, most, squad=None):
     return out
 
 
+def coach_first(items, squad=None):
+    """Vorrang für die neuste Schlagzeile, die den neuen Trainer beim Namen nennt; frühere Trainer zuletzt."""
+    coaches = coach_names(items, squad)
+    named = max((it for it in items if NEW_COACH.search(it["title"]) and not FORMER_COACH.search(it["title"])
+                 and names(it["title"]) & coaches), key=lambda it: it["published"], default=None)
+    return sorted(items, key=lambda it: 0 if it is named else 2 if FORMER_COACH.search(it["title"]) else 1)
+
+
 def load_news(squad=None):
     age, query = timedelta(days=5), '"FC Basel" when:5d'
     items = fcb_items(age, google_query=query, minimum=4)
@@ -279,7 +290,8 @@ def load_news(squad=None):
         # Gerüchte bleiben in der Gerüchteküche
         items += [it for it in fcb_items(age, google_query=query, minimum=99)
                   if title_key(it) not in known and not RUMOR.search(it["title"])]
-    items = sorted(vary(items, 3, squad)[:10], key=lambda x: x["published"], reverse=True)
+    chosen = vary(coach_first(items, squad), 3, squad)[:10]
+    items = sorted([it for it in items if it in chosen], key=lambda x: x["published"], reverse=True)
     return [{k: it[k] for k in ("title", "source", "url", "published")} for it in items]
 
 

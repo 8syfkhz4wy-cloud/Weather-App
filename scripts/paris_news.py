@@ -51,7 +51,7 @@ SKIP = re.compile(r"\bpsg\b|paris saint-germain|paris fc|ligue 1|champions leagu
                   r"handball|basket|\bmatch\b|\bmode\b|fashion|horoscope|horoskop|recette|rezept|\bbörse|\bbourse\b|cac 40|aktie|"
                   r"podcast|\bquiz\b|\bfilm\b|kino|cinéma|\bserie\b|\bsérie\b|paris hilton|texas|municipales|procès|prozess|"
                   r"soir[ée]e|dansant|clubbing|concert|konzert|spectacle|th[ée][âa]tre|l.op[ée]ra\b|\boper\b|restaurant|\bmenus?\b|"
-                  r"\bausbau|pfälz|bahnverbindung|moderni[sz]|neue züge|neuen züge|\bhaft\b|hitler|urteil|schnellbahn|neubaustrecke|liveticker|bildergalerie|promo\b|bon plan|jackpot|loto\b|"
+                  r"\bausbau|pfälz|bahnverbindung|moderni[sz]|neue züge|neuen züge|trains? neufs?|nouveaux trains|nouvelles rames|rénovés|\bhaft\b|hitler|urteil|schnellbahn|neubaustrecke|liveticker|bildergalerie|promo\b|bon plan|jackpot|loto\b|"
                   r"\b(19\d\d|20[01]\d|202[0-5])\b", re.I)
 
 
@@ -66,6 +66,7 @@ PSG_QUERIES = [("de", "PSG OR \"Paris Saint-Germain\""), ("fr", "PSG \"Luis Enri
 PSG = re.compile(r"\bpsg\b|paris saint[- ]germain|\bpariser\b.*\b(club|klub|team)|parc des princes", re.I)
 PSG_SKIP = re.compile(r"wett|\bquoten?\b|\bcotes?\b|\bparis sportifs?|pronosti|prognose|\btipps?\b|liveticker|live[- ]?stream|"
                       r"übertragung|\btv\b|cha[iî]ne|diffusion|en direct|billet|tickets?\b|bon plan|promo\b|soldes|"
+                      r"kollektion|\bcollection|streetwear|sneaker|jetzt erhältlich|fanshop|boutique|merchandising|"
                       r"handball|basket|\bjudo|e-?sports?\b|frauen|f[ée]minin|\bu ?\d\d\b|podcast|\bquiz|bildergalerie|"
                       r"horoskop|\b(19\d\d|20[01]\d|202[0-4])\b", re.I)
 MAX_PSG = 4

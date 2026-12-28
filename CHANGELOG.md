@@ -1,5 +1,11 @@
 # Versionen
 
+## v3.15.4
+
+- **FCB-News:** Der aktuelle Trainer hat Vorrang vor früheren Trainern
+- **PSG:** keine Werbung für Kleider und Kollektionen mehr
+- **Aktuell in Paris:** Berichte über neue Züge fallen auch auf Französisch weg
+
 ## v3.15.3
 
 - **FCB-News:** kein Eishockey vom EHC Basel, keine Werbung und kein Artikel mehr doppelt
