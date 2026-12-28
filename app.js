@@ -349,9 +349,11 @@ const NEWS_ACCENTS = {
 function timeAgo(iso) {
   if (!iso || isNaN(new Date(iso))) return "";
   const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (min < 1) return "gerade eben";
   if (min < 60) return `vor ${min} Min.`;
   const h = Math.round(min / 60);
-  return h < 24 ? `vor ${h} Std.` : `vor ${Math.round(h / 24)} Tg.`;
+  const d = Math.round(h / 24);
+  return h < 24 ? `vor ${h} Std.` : d === 1 ? "vor 1 Tag" : `vor ${d} Tagen`;
 }
 
 async function loadNews() {
@@ -370,6 +372,8 @@ async function loadNews() {
   $("#news-teaser").textContent = n.teaser || "";
   $("#news-teaser").hidden = !n.teaser;
   $("#news-source").textContent = `Quelle: ${n.source}`;
+  // Ohne Internet bleibt die letzte Meldung stehen: «Breaking» heisst sie dann nicht mehr
+  $("#news-card .news-live").hidden = Date.now() - new Date(n.published || 0) > 48 * 3600e3;
   $("#news-age").textContent = n.published ? timeAgo(n.published) : "";
   const track = $("#news-ticker-track");
   track.replaceChildren();

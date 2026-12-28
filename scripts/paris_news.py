@@ -51,7 +51,7 @@ SKIP = re.compile(r"\bpsg\b|paris saint-germain|paris fc|ligue 1|champions leagu
                   r"handball|basket|\bmatch\b|\bmode\b|fashion|horoscope|horoskop|recette|rezept|\bbörse|\bbourse\b|cac 40|aktie|"
                   r"podcast|\bquiz\b|\bfilm\b|kino|cinéma|\bserie\b|\bsérie\b|paris hilton|texas|municipales|procès|prozess|"
                   r"soir[ée]e|dansant|clubbing|concert|konzert|spectacle|th[ée][âa]tre|l.op[ée]ra\b|\boper\b|restaurant|\bmenus?\b|"
-                  r"\bausbau|pfälz|liveticker|bildergalerie|promo\b|bon plan|jackpot|loto\b|"
+                  r"\bausbau|pfälz|\bfordert|\bplanung|bahnverbindung|liveticker|bildergalerie|promo\b|bon plan|jackpot|loto\b|"
                   r"\b(19\d\d|20[01]\d|202[0-5])\b", re.I)
 
 
@@ -69,6 +69,8 @@ PSG_SKIP = re.compile(r"wett|\bquoten?\b|\bcotes?\b|\bparis sportifs?|pronosti|p
                       r"handball|basket|\bjudo|e-?sports?\b|frauen|f[ée]minin|\bu ?\d\d\b|podcast|\bquiz|bildergalerie|"
                       r"horoskop|\b(19\d\d|20[01]\d|202[0-4])\b", re.I)
 MAX_PSG = 4
+# Seiten, die Gerüchte nur maschinell weiterverbreiten
+PSG_WEAK = re.compile(r"karlobag", re.I)
 
 
 def is_psg(title):
@@ -111,7 +113,7 @@ def parse_feed(data, lang, now, judge=is_travel):
             continue
         if not title or not link.startswith("https://") or not timedelta(hours=-1) <= now - published <= MAX_AGE:
             continue
-        cat = judge(title)
+        cat = None if PSG_WEAK.search(source) else judge(title)
         if not cat:
             continue
         out.append({"title": title, "url": link, "source": source, "lang": lang, "published": published, "cat": cat})

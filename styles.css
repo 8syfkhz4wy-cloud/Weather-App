@@ -2716,3 +2716,6 @@ body:has(> dialog.game[open]) > :not(dialog) *::before, body:has(> dialog.game[o
 /* Grössere Tippflächen: Radar-Schieber und Quellen-Links */
 #radar-slider { min-height: 34px; }
 .source a { display: inline-block; margin: -9px -4px; padding: 9px 4px; }
+
+/* ntfy-Link auf der Warnseite: grössere Tippfläche, ohne die Zeile zu verschieben */
+#view-warn ol a { padding: 9px 6px; margin: -9px -6px; }

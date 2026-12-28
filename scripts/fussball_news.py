@@ -72,7 +72,7 @@ FOOTBALL = re.compile(
 # Liveticker, Audiostreams, Bildergalerien und Unterhaltung aussortieren
 SKIP = re.compile(r"\blive\b|liveticker|audiostream|jetzt live|ticker|instaschau|bilder|quiz|podcast|"
                   r"im stream|so sehen sie|tv-übertragung|aufstellung|gossip|predictions|as it happened|"
-                  r"highlights|how to watch|team news|player ratings|newsletter", re.I)
+                  r"football weekly|football daily|video$|\bratings\b|round-?up|highlights|how to watch|team news|player ratings|newsletter", re.I)
 LOWER_LEAGUES = re.compile(r"regionalliga|oberliga|challenge league|3\. liga|2\. liga|promotion league|"
                            r"u ?1[0-9]|u ?2[0-3]|jugend|amateur|landesliga|verbandsliga|league one|league two|"
                            r"national league|scottish|\bwsl\b|non-league", re.I)
@@ -237,6 +237,9 @@ def pick(items):
         if BIG_CLUBS.search(a["title"]):
             bonus *= 1.15
         lang = {s: next(x["lang"] for x in SOURCES_BY_NAME[s]) for s in sources}
+        # Gleiche Schlagzeile in zwei Portalen (Sportschau und tagesschau) ist dieselbe Redaktion
+        if {"Sportschau", "tagesschau"} <= set(sources):
+            sources["tagesschau"] = 0
         coverage = sum(w * (0.35 if domestic and lang[s] == "de" else 1) for s, w in sources.items())
         if STARS.search(a["title"]) and not domestic:
             bonus = max(bonus, 1.0) * 1.2

@@ -163,6 +163,12 @@ const DaniChat = (() => {
     return item ? [`Aktuell us dr Kurve: ${kurveFacts(item)}`] : [];
   }
 
+  // Bei Fragen zum Trainer zuerst die neueste Schlagzeile dazu, damit die Antwort stimmt
+  function trainerNow(ctx) {
+    const n = ((ctx && ctx.fcb && ctx.fcb.news) || []).find((x) => /trainer|coach/i.test(x.title));
+    return n ? [`S Neischte zum Trainer: «${n.title}» (${n.source || "Medie"}).`] : [];
+  }
+
   function kurveNews(ctx) {
     const items = (ctx.fcb && ctx.fcb.kurve) || [];
     if (!items.length) return ["Us dr Kurve git s grad nyt Neis. Aber kai Angscht: Sobald ebbis lauft, stoht s unter «Kurve»."];
@@ -330,7 +336,7 @@ const DaniChat = (() => {
       "VAR, Linie, Standbild – ych drey dure! Früener het me aifach gjublet, hüt mues me zerscht drüü Minute warte, öb me darf!",
       "Pfiff gege uns sinn immer falsch, Pfiff für uns immer korräkt. Das isch kai Mainig, das isch Physik!",
     ])]],
-    [/trainer|coach|taktik|system|aufstellen/, () => ["Taktik? Elf Maa, wo renne und kämpfe, und e Kurve, wo brüelt. Dr Räscht isch Gschnorr vo Lüt mit Laptop!"]],
+    [/trainer|coach|taktik|system|aufstellen/, (q, ctx) => [...trainerNow(ctx), "Taktik? Elf Maa, wo renne und kämpfe, und e Kurve, wo brüelt. Dr Räscht isch Gschnorr vo Lüt mit Laptop!"]],
     // Basel und das Leben
     [/bier|trinken|suufe|saufen|durst|stange|prost|zum wohl/, () => [pick([
       "E Stange vor em Match, eini in dr Pause, eini drnoch – das isch kai Suufe, das isch Tradition! Proscht!",
@@ -460,6 +466,7 @@ const DaniChat = (() => {
   for (const [sample, lines] of Object.entries(MORE)) RULES.find(([pattern]) => pattern.test(sample)).more = lines;
   // Zur Kurve immer zuerst die aktuelle Ankündigung, auch vor einem Spruch
   RULES.find(([pattern]) => pattern.test("muttenzerkurve")).facts = kurveNow;
+  RULES.find(([pattern]) => pattern.test("taktik")).facts = trainerNow;
 
   const wordIn = (q, w) => ` ${q} `.includes(` ${w} `);
 

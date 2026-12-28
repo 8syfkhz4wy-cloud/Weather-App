@@ -1,5 +1,16 @@
 # Versionen
 
+## v3.15.2
+
+- **FCB-News abwechslungsreicher:** höchstens drei Meldungen zur gleichen Geschichte, dafür mehr andere Themen
+- **Gerüchteküche nur mit Gerüchten:** Trainerwechsel und bereits Bestätigtes stehen dort nicht mehr
+- **Us dr Kurve** zeigt keine Ankündigungen zu vergangenen Spielen mehr
+- **Dani** nennt bei Fragen zum Trainer die neueste Schlagzeile
+- **GTA 6:** Der Tipp des Tages passt wieder zum Schwerpunkt des Tages
+- **Breaking News Fussball:** Video-Sendungen und Spielernoten verfälschen die Auswahl nicht mehr
+- «Aktuell in Paris» ohne Meldungen zu geplanten Bahnstrecken, «Aktuell bei PSG» ohne automatisch erzeugte Gerüchte
+- Kleinigkeiten: «vor 4 Tagen» statt «vor 4 Tg.», alte Meldungen heissen offline nicht mehr «Breaking», Angaben im Adventskalender nachgeführt
+
 ## v3.15.1
 
 - **Silvester in Paris, neuster Stand:** Programm auf den Champs-Élysées und genaue Schliesszeiten der Metro-Stationen

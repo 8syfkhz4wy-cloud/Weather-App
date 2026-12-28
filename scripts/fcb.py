@@ -20,6 +20,7 @@ import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
@@ -220,9 +221,53 @@ def fcb_items(max_age, extra=None, google_query=None, minimum=3):
     return unique
 
 
+# Trainersuche und -wechsel: ein Thema für sich und kein Transfergerücht
+COACH = re.compile(r"trainer|coach", re.I)
+# Grossgeschriebene Wörter, die nichts über das Thema einer Schlagzeile sagen
+COMMON = {"basel", "basels", "basler", "super", "league", "schweizer", "schweiz", "saison", "spieler", "transfer",
+          "transfers", "wechsel", "winter", "sommer", "vertrag", "verein", "champions", "europa", "exklusiv", "bundesliga"}
+
+
+def names(title):
+    """Namen und markante Wörter einer Schlagzeile (zum Erkennen derselben Geschichte)."""
+    return {w.lower() for w in re.findall(r"\b[A-ZÄÖÜ][a-zà-ÿ]{4,}", title)} - COMMON
+
+
+def coach_names(items):
+    """Der neue und der alte Trainer: Namen aus Trainer-Schlagzeilen, die mehrmals vorkommen."""
+    count = Counter(w for it in items for w in names(it["title"]))
+    return {w for it in items if COACH.search(it["title"]) for w in names(it["title"]) if count[w] > 1}
+
+
+def about_coach(it, coaches):
+    # Der Name steht oft nur in der Adresse des Artikels («Ein Lehrer mit Bananen-Tick …»)
+    return bool(COACH.search(it["title"]) or names(it["title"]) & coaches or any(c in it["url"].lower() for c in coaches))
+
+
+def vary(items, most):
+    """Je Geschichte höchstens «most» Meldungen, damit nicht eine alles füllt. Reihenfolge bleibt."""
+    coaches = coach_names(items)
+
+    def same(a, b):
+        return bool(names(a["title"]) & names(b["title"])) or about_coach(a, coaches) and about_coach(b, coaches)
+
+    out = []
+    for it in items:
+        if sum(same(it, o) for o in out) < most:
+            out.append(it)
+    return out
+
+
 def load_news():
-    items = fcb_items(timedelta(days=5), google_query='"FC Basel" when:3d', minimum=4)
-    return [{k: it[k] for k in ("title", "source", "url", "published")} for it in items[:10]]
+    age, query = timedelta(days=5), '"FC Basel" when:5d'
+    items = fcb_items(age, google_query=query, minimum=4)
+    if len(vary(items, 3)) < 6:  # ein Thema beherrscht die Feeds: mit anderen Meldungen auffüllen
+        known = {it["url"] for it in items}
+        # Gerüchte bleiben in der Gerüchteküche
+        items += [it for it in fcb_items(age, google_query=query, minimum=99)
+                  if it["url"] not in known and not RUMOR.search(it["title"])]
+    items = sorted(vary(items, 3)[:10], key=lambda x: x["published"], reverse=True)
+    return [{k: it[k] for k in ("title", "source", "url", "published")} for it in items]
 
 
 # ---------- Us dr Kurve & Gerüchteküche ----------
@@ -235,6 +280,10 @@ RUMOR = re.compile(r"gerücht|interess|könnte|offenbar|angeblich|vor dem wechse
                    r"abgang|verlässt|lockt|buhlt|im visier|angebot|millionen|poker|verpflicht|vertrag", re.I)
 
 
+# Die Kurve kündigt Spiele wenige Tage vorher an: Ältere Beiträge betreffen vergangene Termine
+KURVE_AGE = timedelta(days=9)
+
+
 def load_kurve():
     """Ankündigungen der Muttenzerkurve: Website-Feed und öffentliche Telegram-Vorschau."""
     now = datetime.now(timezone.utc)
@@ -243,7 +292,7 @@ def load_kurve():
         root = ET.fromstring(fetch("https://www.muttenzerkurve.ch/feed/"))
         for it in root.findall(".//item")[:10]:
             published = parsedate_to_datetime(it.findtext("pubDate"))
-            if now - published > timedelta(days=21):
+            if now - published > KURVE_AGE:
                 continue
             title = clean(it.findtext("title"))
             # WordPress hängt «The post … appeared first on …» an
@@ -265,7 +314,7 @@ def load_kurve():
                 continue
             published = datetime.fromisoformat(when.group(1))
             body = clean(text.group(1))
-            if not body or now - published > timedelta(days=14) or VIOLENCE.search(body):
+            if not body or now - published > KURVE_AGE or VIOLENCE.search(body):
                 continue
             # Beiträge beginnen oft mit einem Titel in Grossbuchstaben ("ALLI UFF LUGANO Basel ab …")
             caps = re.match(r"([A-ZÄÖÜ0-9][A-ZÄÖÜ0-9 &!'’.\-]{3,}?)(?=\s+[A-ZÄÖÜ][a-zäöü]|$)", body)
@@ -305,19 +354,25 @@ def load_ticker():
     return out
 
 
-def load_rumors(squad):
-    """Transfer- und Wechselgerüchte zum FCB und zu Spielern aus dem Kader."""
-    names = {p["name"].split()[-1] for g in (squad or {}).get("groups", []) for p in g["players"]
+def load_rumors(squad, news=()):
+    """Transfer- und Wechselgerüchte zum FCB und zu Spielern aus dem Kader. Nicht dabei: alles rund um
+    den Trainer (auch ohne das Wort, wenn die News den Namen nennen) und was schon in den News steht."""
+    surnames = {p["name"].split()[-1] for g in (squad or {}).get("groups", []) for p in g["players"]
              if len(p["name"].split()[-1]) > 3}
+
+    shown = {n["title"] for n in news}
+    coaches = coach_names(news)
 
     def is_rumor(it):
         t = it["title"]
-        about = ABOUT_FCB.search(t) or any(n in t for n in names)
+        about = ABOUT_FCB.search(t) or any(n in t for n in surnames)
+        if about_coach(it, coaches) or t in shown:
+            return False
         return about and RUMOR.search(t) and not VIOLENCE.search(t)
 
     items = fcb_items(timedelta(days=7), extra=is_rumor, minimum=2,
                       google_query='"FC Basel" (Transfer OR Gerücht OR Interesse OR Wechsel OR Angebot) when:7d')
-    return [{k: it[k] for k in ("title", "source", "url", "published")} for it in items[:5]]
+    return [{k: it[k] for k in ("title", "source", "url", "published")} for it in vary(items, 2)[:5]]
 
 
 # ---------- Kurven-Experte (erfundene Figur) ----------
@@ -336,7 +391,7 @@ INTROS = [
     "Gopferdammi nomol, losed zue – hüt git s Klartext us dr Kurve, ohni Wattebäuschli!",
     "So. Bier uf, Schal um, Schnuure uf – jetzt schwätzt dr Dani!",
     "Hueresiech, ych ha scho Härzchlopfe, bevor ych überhaupt agfange ha!",
-    "Guete Morge, ihr Rotblaue! Ych bi wach, verchateret und hässig wie e Hornusse!",
+    "Sali zämme, ihr Rotblaue! Ych bi wach, verchateret und hässig wie e Hornusse!",
     "Jä nu, wo fang ych aa? Ah ja: BEIM FCB, wo susch, ihr Glünggi!",
     "Ych ha hüt scho drei Kaffi und e Gipfeli gha – und ych bi IMMER NO uf hundertachtzig!",
     "Mamme, mach s Radio lüter – dr Dani verzellt ebbis!",
@@ -627,7 +682,7 @@ def main(out_file):
     print(f"Ticker: {len(data['ticker'])}")
     for t in data["ticker"]:
         print(f"  - {t['score'] or '–'} {t['title']} ({t['source']})")
-    data["rumors"] = load_rumors(data.get("squad"))
+    data["rumors"] = load_rumors(data.get("squad"), data["news"])
     print(f"Gerüchte: {len(data['rumors'])}")
     for r in data["rumors"]:
         print(f"  - {r['title']} ({r['source']})")

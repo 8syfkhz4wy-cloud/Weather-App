@@ -233,6 +233,9 @@ def main(out_file, prev_file=None):
     if same_day and prev_url:
         # Den ganzen Tag denselben Tipp zeigen, solange der Artikel noch im Feed ist
         top = next((it for it in items if it["url"] == prev_url and it["guide"]), None)
+        # Passte er nur als Ersatz (zum Schwerpunkt gab es morgens noch nichts), rückt jetzt das Richtige nach
+        if top and top["cat"] != focus:
+            top = next((it for it in items if it["cat"] == focus and it["guide"]), top)
     if top is None:
         # Gestrigen Tipp nicht wiederholen
         pool = [it for it in items if same_day or it["url"] != prev_url] or items

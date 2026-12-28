@@ -182,6 +182,12 @@ test("Dani: jede Antwort ist nichtleerer Text", () => {
   }
 });
 
+test("Dani: bei Fragen zum Trainer steht die neueste Schlagzeile dabei", () => {
+  const fcb = { news: [{ title: "Zuschauerrekord", source: "SRF" }, { title: "Der FCB hat einen neuen Trainer", source: "Blick" }] };
+  for (let i = 0; i < 12; i++) assert.match(DaniChat.reply("Wer ist der neue Trainer?", { fcb })[0], /«Der FCB hat einen neuen Trainer» \(Blick\)/);
+  assert.ok(DaniChat.reply("Wer ist der neue Trainer?", {})[0]);
+});
+
 test("Chat: Kurve mit Quelle, Datum und Inhalt der aktuellen Ankündigung", () => {
   const ctx = { fcb: { kurve: [{ title: "Extrazug Uff Lugano", text: "Extrazug Uff Lugano. Abfahrt Basel SBB 10:12, Tickets im Fanlokal.", source: "Telegram Muttenzerkurve", published: "2026-11-24T10:00:00+00:00" }] } };
   const [first] = DaniChat.reply("Us dr Kurve", ctx);

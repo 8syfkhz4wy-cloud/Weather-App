@@ -91,6 +91,7 @@ class ParisMeldungen(unittest.TestCase):
             ("Paris. À l’Opéra, la grève éclaire les métiers de l’ombre", 1, u),
             ("Silvester in Paris: die schönsten Hotels", 1, u),
             ("Schnellere Bahn nach Paris: Städte drängen auf Ausbau im Pfälzerwald", 1, u),
+            ("Mannheim fordert schnellere Bahnverbindung zwischen Paris und Frankfurt", 1, u),
             ("Paris: Flughafen Orly gesperrt", 1, "javascript:x"))
         data = self.run_main(lambda url: rss)
         self.assertEqual([(i["title"], i["category"]) for i in data["items"]], [
@@ -304,6 +305,33 @@ class FcbFeeds(unittest.TestCase):
             items = f.feed_items("https://news.google.com/rss/test", None)
         self.assertEqual([(i["title"], i["source"]) for i in items], [("Okoroji erlief sich eine Bestmarke", "kicker.ch")])
 
+    def test_news_ohne_einerlei_und_echte_geruechte(self):
+        f = load("fcb")
+        def item(title, url="https://a.example/x"):
+            return {"title": title, "url": url + str(len(title)), "source": "Blick", "published": "2026-12-28T10:00:00+00:00"}
+        direct = [item("Ein Lehrer mit Bananen-Tick soll den FCB retten", "https://a.example/christian-eichner-lehrer"),
+                  item("Christian Eichner ist da: Der FC Basel hat einen neuen Trainer"),
+                  item("Nach Jokanovic-Aus: FC Basel setzt auf Eichner"),
+                  item("Christian Eichner wird neuer Cheftrainer des FCB"),
+                  item("Der FCB hat seinen neuen Trainer gefunden")]
+        google = [item("Shaqiri im grossen Interview: So plant der FCB-Captain"), item("FCB vor Winterumbau auf dem Transfermarkt")]
+        with mock.patch.object(f, "fcb_items", side_effect=lambda *a, minimum=3, **k: direct + (google if minimum > 10 else [])):
+            news = f.load_news()
+        titles = [n["title"] for n in news]
+        self.assertEqual(titles, [d["title"] for d in direct[:3]] + [google[0]["title"]])
+        # Gerüchteküche: nichts rund um den Trainer, auch wenn nur sein Name dasteht
+        pool = google + [item("Trainerwechsel beim FCB: Basel trennt sich von Jokanovic"),
+                         item("Exklusiv: KSC-Vertrag aufgelöst – Eichner mit FC Basel einig")]
+        with mock.patch.object(f, "fcb_items", side_effect=lambda *a, extra=None, **k: [i for i in pool if extra(i)]):
+            self.assertEqual([r["title"] for r in f.load_rumors({"groups": []}, news)], [google[1]["title"]])
+
+    def test_kurve_ohne_vergangene_termine(self):
+        f = load("fcb")
+        old = format_datetime(datetime.now(timezone.utc) - timedelta(days=12))
+        rss = f"<rss><channel><item><title>SION USSWÄRTS</title><link>https://a.example</link><pubDate>{old}</pubDate><description>Alli mit!</description></item></channel></rss>"
+        with mock.patch.object(f, "fetch", side_effect=[rss.encode(), b""]):
+            self.assertEqual(f.load_kurve(), [])
+
     def test_kurve_ohne_anhang(self):
         f = load("fcb")
         now = format_datetime(datetime.now(timezone.utc))
@@ -316,6 +344,37 @@ class FcbFeeds(unittest.TestCase):
         self.assertEqual(items["Sion Usswärts"], "Alli uff Sion!")
         self.assertLessEqual(len(items["Heimspiel"]), 222)
         self.assertRegex(items["Heimspiel"], r"\w …$")
+
+
+class GtaTipp(unittest.TestCase):
+    """Der Tipp des Tages bleibt gleich, ausser er passte nur als Ersatz nicht zum Schwerpunkt."""
+    def run_day(self, prev_url):
+        g = load("gta6_news")
+        now = datetime.now(timezone.utc)
+        today = now.astimezone(g.TZ).date()
+        focus = g.ROTATION[today.toordinal() % len(g.ROTATION)]
+        other = next(k for k in g.ROTATION if k != focus)
+        def art(cat, n, strength=1.0):
+            return {"title": f"GTA 6 {cat} {n}", "teaser": "", "url": f"https://a.example/{cat}{n}", "source": "Blatt", "lang": "de", "weight": 1.0,
+                    "rank": n, "published": now, "cat": cat, "strength": strength, "guide": True}
+        items = [art(other, 1), art(focus, 1), art(focus, 2, 0.9)]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(g, "load_items", return_value=items):
+            Path(d, "prev.json").write_text(json.dumps({"day": today.isoformat(), "top": {"url": prev_url.format(focus=focus, other=other)}}))
+            g.main(f"{d}/out.json", f"{d}/prev.json")
+            top = json.loads(Path(d, "out.json").read_text())["top"]["url"]
+        return top.replace(focus, "FOKUS")
+
+    def test_schwerpunkt(self):
+        self.assertEqual(self.run_day("https://a.example/{other}1"), "https://a.example/FOKUS1")
+        self.assertEqual(self.run_day("https://a.example/{focus}2"), "https://a.example/FOKUS2")
+
+
+class FussballTop(unittest.TestCase):
+    def test_keine_sendungen_und_noten(self):
+        n = load("fussball_news")
+        for t in ("A point for Palace as Arsenal plod on | Football Weekly – video", "Palace v Arsenal ratings"):
+            self.assertRegex(t, n.SKIP)
+        self.assertNotRegex("Manchester United verlässt Tabellenende – Arsenal patzt", n.SKIP)
 
 
 class PsalmenBauen(unittest.TestCase):

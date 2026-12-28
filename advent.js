@@ -107,11 +107,11 @@ const Advent = (() => {
       topic: "boerse",
       title: "ETF oder Einzelaktie?",
       text: [
-        "Eine Einzelaktie ist ein Stück eines Unternehmens – läuft es schlecht, trifft es dich voll. Ein ETF ist ein börsengehandelter Fonds, der einen ganzen Index nachbildet, zum Beispiel den MSCI World mit rund 1'400 Firmen aus Industrieländern.",
+        "Eine Einzelaktie ist ein Stück eines Unternehmens – läuft es schlecht, trifft es dich voll. Ein ETF ist ein börsengehandelter Fonds, der einen ganzen Index nachbildet, zum Beispiel den MSCI World mit rund 1'300 Firmen aus Industrieländern.",
         "Damit verteilst du das Risiko auf viele Schultern. Achte auf die Gebühren (TER): Schon 0,5 % Unterschied pro Jahr machen über Jahrzehnte viel Geld aus.",
       ],
       fact: "Diversifikation gilt als das einzige «Gratis-Mittagessen» an der Börse: weniger Risiko, ohne auf Rendite verzichten zu müssen.",
-      challenge: "Such dir einen Welt-ETF heraus und finde seine TER heraus.",
+      challenge: "Such dir einen Welt-ETF und finde seine TER heraus.",
       note: NO_ADVICE,
     },
     {
