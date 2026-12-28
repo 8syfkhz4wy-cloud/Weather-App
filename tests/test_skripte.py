@@ -83,6 +83,7 @@ class ParisMeldungen(unittest.TestCase):
             ("Streik bei der Metro in Paris angekündigt: das ist bekannt", 3, u),
             ("PSG gewinnt in Paris unter Polizeischutz", 1, u),
             ("Paris: Demonstration vor dem Louvre", 5, u),
+            ("Brand bei der Pariser Metro fordert Verletzte", 7, u),
             ("Berlin: Demonstration am Abend", 1, u),
             ("Paris: Feuerwerk an Silvester 2023", 1, u),
             ("Paris: Silvester auf den Champs-Élysées mit Feuerwerk", 90, u),
@@ -95,7 +96,8 @@ class ParisMeldungen(unittest.TestCase):
             ("Paris: Flughafen Orly gesperrt", 1, "javascript:x"))
         data = self.run_main(lambda url: rss)
         self.assertEqual([(i["title"], i["category"]) for i in data["items"]], [
-            ("Streik bei der Metro in Paris angekündigt", "verkehr"), ("Paris: Demonstration vor dem Louvre", "sicherheit")])
+            ("Streik bei der Metro in Paris angekündigt", "verkehr"), ("Paris: Demonstration vor dem Louvre", "sicherheit"),
+            ("Brand bei der Pariser Metro fordert Verletzte", "verkehr")])
         self.assertEqual(data["updated"], "2026-12-28T12:00+00:00")
 
     def test_ausfall_und_ende(self):
@@ -309,21 +311,22 @@ class FcbFeeds(unittest.TestCase):
         f = load("fcb")
         def item(title, url="https://a.example/x"):
             return {"title": title, "url": url + str(len(title)), "source": "Blick", "published": "2026-12-28T10:00:00+00:00"}
+        # Google News liefert den ersten Artikel noch einmal mit eigener Adresse: nicht doppelt zeigen
         direct = [item("Ein Lehrer mit Bananen-Tick soll den FCB retten", "https://a.example/christian-eichner-lehrer"),
                   item("Christian Eichner ist da: Der FC Basel hat einen neuen Trainer"),
                   item("Nach Jokanovic-Aus: FC Basel setzt auf Eichner"),
                   item("Christian Eichner wird neuer Cheftrainer des FCB"),
                   item("Der FCB hat seinen neuen Trainer gefunden")]
-        google = [item("Shaqiri im grossen Interview: So plant der FCB-Captain"), item("FCB vor Winterumbau auf dem Transfermarkt")]
+        google = [item(direct[0]["title"], "https://news.google.com/rss/articles/abc"), item("Shaqiri im grossen Interview: So plant der FCB-Captain"), item("FCB vor Winterumbau auf dem Transfermarkt")]
         with mock.patch.object(f, "fcb_items", side_effect=lambda *a, minimum=3, **k: direct + (google if minimum > 10 else [])):
             news = f.load_news()
         titles = [n["title"] for n in news]
-        self.assertEqual(titles, [d["title"] for d in direct[:3]] + [google[0]["title"]])
+        self.assertEqual(titles, [d["title"] for d in direct[:3]] + [google[1]["title"]])
         # Gerüchteküche: nichts rund um den Trainer, auch wenn nur sein Name dasteht
         pool = google + [item("Trainerwechsel beim FCB: Basel trennt sich von Jokanovic"),
                          item("Exklusiv: KSC-Vertrag aufgelöst – Eichner mit FC Basel einig")]
         with mock.patch.object(f, "fcb_items", side_effect=lambda *a, extra=None, **k: [i for i in pool if extra(i)]):
-            self.assertEqual([r["title"] for r in f.load_rumors({"groups": []}, news)], [google[1]["title"]])
+            self.assertEqual([r["title"] for r in f.load_rumors({"groups": []}, news)], [google[2]["title"]])
 
     def test_kurve_ohne_vergangene_termine(self):
         f = load("fcb")

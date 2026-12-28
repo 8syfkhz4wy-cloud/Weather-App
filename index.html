@@ -24,7 +24,7 @@
        darunter die Reiterleiste wie im Pausenmenü -->
   <header class="topbar">
     <div class="hud-row">
-      <div class="loc" id="loc" role="button" tabindex="0" aria-label="Ort wechseln">
+      <div class="loc" id="loc" role="button" tabindex="0" title="Ort wechseln">
         <div id="place" class="loc-name">Wetter</div>
         <div id="updated" class="loc-meta mono">Verbinde …</div>
       </div>
@@ -93,9 +93,9 @@
           <p class="paris-wx" id="paris-wx" hidden></p>
         </div>
         <div class="paris-sos">
-          <a href="tel:112" aria-label="Notruf 112 anrufen"><b>112</b><span>Notruf</span></a>
-          <a href="tel:+41584653333" aria-label="Helpline EDA anrufen, Hilfe für Schweizer im Ausland"><b>EDA</b><span>Helpline Schweiz</span></a>
-          <button type="button" id="paris-go" aria-label="Wetter für Paris anzeigen"><b>Wetter</b><span>für Paris zeigen</span></button>
+          <a href="tel:112"><b>112</b> <span>Notruf</span></a>
+          <a href="tel:+41584653333"><b>EDA</b> <span>Helpline Schweiz</span></a>
+          <button type="button" id="paris-go"><b>Wetter</b> <span>für Paris zeigen</span></button>
         </div>
         <p class="paris-tip"><b>Tipp für heute</b><span id="paris-tip"></span></p>
         <div class="paris-news" id="paris-news" hidden>
@@ -151,19 +151,19 @@
           <div id="gstats-list" class="gstats-list"></div>
         </details>
         <details class="wxg panel" data-k="wind">
-          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-wind"/></svg></span><span class="wxg-t">Wind & Druck</span><span class="wxg-v" id="sum-wind"></span></summary>
+          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-wind"/></svg></span><span class="wxg-t">Wind &amp; Druck</span><span class="wxg-v" id="sum-wind"></span></summary>
           <div class="tiles" id="grp-wind"></div>
         </details>
         <details class="wxg panel" data-k="feuchte">
-          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-drizzle"/></svg></span><span class="wxg-t">Feuchte & Sicht</span><span class="wxg-v" id="sum-feuchte"></span></summary>
+          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-drizzle"/></svg></span><span class="wxg-t">Feuchte &amp; Sicht</span><span class="wxg-v" id="sum-feuchte"></span></summary>
           <div class="tiles" id="grp-feuchte"></div>
         </details>
         <details class="wxg panel" data-k="sonne">
-          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-sun"/></svg></span><span class="wxg-t">Sonne & Mond</span><span class="wxg-v" id="sum-sonne"></span></summary>
+          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-sun"/></svg></span><span class="wxg-t">Sonne &amp; Mond</span><span class="wxg-v" id="sum-sonne"></span></summary>
           <div class="tiles" id="grp-sonne"></div>
         </details>
         <details class="wxg panel" data-k="luft">
-          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-fog"/></svg></span><span class="wxg-t">Luft & Pollen</span><span class="wxg-v" id="sum-luft"></span></summary>
+          <summary><span class="wxg-ico"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><use href="#wi-fog"/></svg></span><span class="wxg-t">Luft &amp; Pollen</span><span class="wxg-v" id="sum-luft"></span></summary>
           <div class="tiles" id="grp-luft"></div>
         </details>
       </div>
@@ -185,7 +185,7 @@
           </div>
         </div>
         <div id="chart" class="chart"></div>
-        <div id="hourly" class="hourly"></div>
+        <div id="hourly" class="hourly" role="region" aria-label="Stündliche Vorhersage" tabindex="0"></div>
       </details>
 
       <button class="panel verse" id="verse-card">
@@ -296,8 +296,8 @@
         <div class="panel-head">
           <span class="tag">PSALM DES TAGES</span>
           <div class="seg">
-            <button id="font-down" aria-label="Schrift kleiner">A−</button>
-            <button id="font-up" aria-label="Schrift grösser">A+</button>
+            <button id="font-down" aria-label="A− Schrift kleiner">A−</button>
+            <button id="font-up" aria-label="A+ Schrift grösser">A+</button>
           </div>
         </div>
         <div id="psalm-date" class="psalm-date mono"></div>
@@ -370,7 +370,7 @@
 
         <div class="panel" id="table-card" hidden>
           <div class="panel-head"><span class="tag">// TABELLE SUPER LEAGUE</span></div>
-          <table class="sl-table"><thead><tr><th></th><th>Team</th><th>Sp</th><th>Tore</th><th>Pkt</th></tr></thead><tbody id="sl-table"></tbody></table>
+          <table class="sl-table"><thead><tr><th>#</th><th>Team</th><th>Sp</th><th>Tore</th><th>Pkt</th></tr></thead><tbody id="sl-table"></tbody></table>
         </div>
 
         <div class="panel ticker">
@@ -461,7 +461,7 @@
   </main>
 
 
-  <dialog id="search-dialog" class="sheet">
+  <dialog id="search-dialog" class="sheet" aria-label="Ort suchen">
     <form method="dialog" class="sheet-head">
       <input id="search-input" type="search" placeholder="Stadt oder Ort suchen" autocomplete="off" enterkeyhint="search">
       <button class="link-btn" value="cancel">Fertig</button>
@@ -493,7 +493,7 @@
 
   <dialog id="game-dialog" class="game" aria-label="Neon Escape – Mini-Game">
     <div class="game-head">
-      <span class="game-stars mono" id="game-stars" aria-label="Fahndungsstufe">★☆☆☆☆</span>
+      <span class="game-stars mono" id="game-stars" role="img" aria-label="Fahndungsstufe">★☆☆☆☆</span>
       <span class="game-dist mono" id="game-dist">0 m</span>
       <button class="game-close" id="game-pause" type="button" aria-label="Pause">❚❚</button>
       <button class="game-close" id="game-close" type="button" aria-label="Spiel schliessen">✕</button>

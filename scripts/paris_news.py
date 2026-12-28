@@ -51,7 +51,7 @@ SKIP = re.compile(r"\bpsg\b|paris saint-germain|paris fc|ligue 1|champions leagu
                   r"handball|basket|\bmatch\b|\bmode\b|fashion|horoscope|horoskop|recette|rezept|\bbörse|\bbourse\b|cac 40|aktie|"
                   r"podcast|\bquiz\b|\bfilm\b|kino|cinéma|\bserie\b|\bsérie\b|paris hilton|texas|municipales|procès|prozess|"
                   r"soir[ée]e|dansant|clubbing|concert|konzert|spectacle|th[ée][âa]tre|l.op[ée]ra\b|\boper\b|restaurant|\bmenus?\b|"
-                  r"\bausbau|pfälz|\bfordert|\bplanung|bahnverbindung|liveticker|bildergalerie|promo\b|bon plan|jackpot|loto\b|"
+                  r"\bausbau|pfälz|bahnverbindung|schnellbahn|neubaustrecke|liveticker|bildergalerie|promo\b|bon plan|jackpot|loto\b|"
                   r"\b(19\d\d|20[01]\d|202[0-5])\b", re.I)
 
 

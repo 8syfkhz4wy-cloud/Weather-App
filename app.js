@@ -2026,6 +2026,7 @@ function openChat() {
     const typing = el("p", "typing");
     typing.append(el("i"), el("i"), el("i"));
     typing.id = "chat-typing";
+    typing.setAttribute("role", "img");
     typing.setAttribute("aria-label", "Dani schreibt");
     typing.hidden = true;
     $("#chat-log").replaceChildren(...chat.log.map((m) => el("p", m.me ? "me" : null, m.text)), typing);

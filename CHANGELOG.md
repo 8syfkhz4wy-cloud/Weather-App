@@ -10,6 +10,7 @@
 - **Breaking News Fussball:** Video-Sendungen und Spielernoten verfälschen die Auswahl nicht mehr
 - «Aktuell in Paris» ohne Meldungen zu geplanten Bahnstrecken, «Aktuell bei PSG» ohne automatisch erzeugte Gerüchte
 - Kleinigkeiten: «vor 4 Tagen» statt «vor 4 Tg.», alte Meldungen heissen offline nicht mehr «Breaking», Angaben im Adventskalender nachgeführt
+- VoiceOver und Sprachsteuerung nennen Ort, Notruf-Knöpfe und Suche jetzt richtig
 
 ## v3.15.1
 

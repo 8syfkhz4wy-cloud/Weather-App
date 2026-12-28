@@ -164,7 +164,8 @@ const DaniChat = (() => {
   }
 
   // Bei Fragen zum Trainer zuerst die neueste Schlagzeile dazu, damit die Antwort stimmt
-  function trainerNow(ctx) {
+  function trainerNow(ctx, q) {
+    if (!/trainer|coach/.test(q)) return []; // nur nach der Taktik gefragt
     const n = ((ctx && ctx.fcb && ctx.fcb.news) || []).find((x) => /trainer|coach/i.test(x.title));
     return n ? [`S Neischte zum Trainer: «${n.title}» (${n.source || "Medie"}).`] : [];
   }
@@ -336,7 +337,7 @@ const DaniChat = (() => {
       "VAR, Linie, Standbild – ych drey dure! Früener het me aifach gjublet, hüt mues me zerscht drüü Minute warte, öb me darf!",
       "Pfiff gege uns sinn immer falsch, Pfiff für uns immer korräkt. Das isch kai Mainig, das isch Physik!",
     ])]],
-    [/trainer|coach|taktik|system|aufstellen/, (q, ctx) => [...trainerNow(ctx), "Taktik? Elf Maa, wo renne und kämpfe, und e Kurve, wo brüelt. Dr Räscht isch Gschnorr vo Lüt mit Laptop!"]],
+    [/trainer|coach|taktik|system|aufstellen/, (q, ctx) => [...trainerNow(ctx, q), "Taktik? Elf Maa, wo renne und kämpfe, und e Kurve, wo brüelt. Dr Räscht isch Gschnorr vo Lüt mit Laptop!"]],
     // Basel und das Leben
     [/bier|trinken|suufe|saufen|durst|stange|prost|zum wohl/, () => [pick([
       "E Stange vor em Match, eini in dr Pause, eini drnoch – das isch kai Suufe, das isch Tradition! Proscht!",
@@ -518,7 +519,7 @@ const DaniChat = (() => {
     if (!rule) return null;
     if (!banter) return rule[1](q, ctx);
     // Aus den Sprüchen der Regel und den zusätzlichen wählen, gewichtet nach Anzahl
-    return Math.random() < rule.more.length / (rule.more.length + 2) ? [...(rule.facts ? rule.facts(ctx) : []), pick(rule.more)] : rule[1](q, ctx);
+    return Math.random() < rule.more.length / (rule.more.length + 2) ? [...(rule.facts ? rule.facts(ctx, q) : []), pick(rule.more)] : rule[1](q, ctx);
   }
 
   function reply(text, ctx = {}) {

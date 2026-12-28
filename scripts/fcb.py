@@ -189,6 +189,11 @@ def feed_items(url, source):
     return items
 
 
+def title_key(it):
+    """Gleiche Schlagzeile = gleiche Meldung, auch wenn Google News eine andere Adresse liefert."""
+    return re.sub(r"\W+", "", it["title"].lower())[:40]
+
+
 def fcb_items(max_age, extra=None, google_query=None, minimum=3):
     """FCB-Meldungen (Männer) aus den direkten Feeds; Google News nur, wenn zu wenig da ist."""
     now = datetime.now(timezone.utc)
@@ -214,7 +219,7 @@ def fcb_items(max_age, extra=None, google_query=None, minimum=3):
         items += collect([(f"https://news.google.com/rss/search?q={q}&hl=de&gl=CH&ceid=CH:de", None)], False)
     seen, unique = set(), []
     for it in sorted(items, key=lambda x: x["published"], reverse=True):
-        key = re.sub(r"\W+", "", it["title"].lower())[:40]
+        key = title_key(it)
         if key not in seen:
             seen.add(key)
             unique.append({**it, "published": it["published"].isoformat()})
@@ -262,10 +267,10 @@ def load_news():
     age, query = timedelta(days=5), '"FC Basel" when:5d'
     items = fcb_items(age, google_query=query, minimum=4)
     if len(vary(items, 3)) < 6:  # ein Thema beherrscht die Feeds: mit anderen Meldungen auffüllen
-        known = {it["url"] for it in items}
+        known = {title_key(it) for it in items}
         # Gerüchte bleiben in der Gerüchteküche
         items += [it for it in fcb_items(age, google_query=query, minimum=99)
-                  if it["url"] not in known and not RUMOR.search(it["title"])]
+                  if title_key(it) not in known and not RUMOR.search(it["title"])]
     items = sorted(vary(items, 3)[:10], key=lambda x: x["published"], reverse=True)
     return [{k: it[k] for k in ("title", "source", "url", "published")} for it in items]
 
