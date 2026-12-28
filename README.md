@@ -68,6 +68,7 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   Neon Escape mit einem Streckenziel.
 - **Paris-Special** (`paris.js`): nur vom 27. Dezember 2026 bis 1. Januar 2027 ganz oben im
   Wetter-Bereich – Notrufnummern, Sicherheitstipps, Tickets, Romantisches zu zweit, Silvester und Wissenswertes für Timos Reise,
+  dazu das PSG-Special (Spiel, Tabelle, Stars, Shop, Stadiontour, Meldungen),
   mit Tipp des Tages und Wetter in Paris; die Texte gehen auch offline. `scripts/paris_news.py` sammelt
   bei jeder Veröffentlichung aktuelle Meldungen (`paris.json`)
 - **Silvester-Special** (`silvester.js`): vom 30. Dezember bis 1. Januar ganz oben im

@@ -1,5 +1,5 @@
 // Offline-Unterstützung: App-Dateien und Psalmen werden zwischengespeichert.
-const CACHE = "wetter-psalm-v56";
+const CACHE = "wetter-psalm-v57";
 const ASSETS = [
   "./",
   "index.html",
@@ -40,26 +40,37 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  // Wetter-APIs nicht abfangen – die App speichert die letzten Daten selbst.
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+// Die Dateien der App selbst (ohne Suchteil), dazu die Startadresse
+const APP_FILES = new Set(ASSETS.map((url) => new URL(url, self.location).href));
 
-  // Netzwerk zuerst (für Updates), bei Offline aus dem Cache. "no-cache" fragt den Server
-  // jedes Mal, ob es eine neuere Version gibt (sonst bis zu 10 Minuten alte Dateien).
-  // Kommt bei schlechtem Empfang 5 Sekunden lang keine Antwort, startet die App aus dem Cache.
-  const cached = () => caches.match(event.request, { ignoreSearch: true });
-  const network = fetch(event.request, { cache: "no-cache" })
-    .then((res) => {
-      // Fehlerseiten (z. B. 404) nicht speichern, sonst ersetzen sie offline die letzte gute Version
-      if (res.ok) {
-        const copy = res.clone();
-        event.waitUntil(caches.open(CACHE).then((c) => c.put(event.request, copy)));
-      }
-      return res;
-    })
-    .catch(() => cached().then((hit) => hit || Response.error()));
-  const slow = new Promise((resolve) => setTimeout(resolve, 5000)).then(cached).then((hit) => hit || network);
-  event.waitUntil(network);
-  event.respondWith(Promise.race([network, slow]));
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  // Wetter-APIs nicht abfangen – die App speichert die letzten Daten selbst.
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  const cached = () => caches.open(CACHE).then((c) => c.match(request, { ignoreSearch: true }));
+  // "no-cache" fragt den Server jedes Mal, ob es eine neuere Fassung gibt (sonst bis zu 10 Minuten alte Dateien)
+  const network = fetch(request, { cache: "no-cache" }).then((res) => {
+    // Fehlerseiten (z. B. 404) nicht speichern, sonst ersetzen sie offline die letzte gute Version
+    if (res.ok) {
+      const copy = res.clone();
+      event.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)));
+    }
+    return res;
+  });
+  event.waitUntil(network.catch(() => {}));
+
+  // App-Dateien: sofort vom Gerät, damit die App auch bei schlechtem Empfang ohne Warten startet; im
+  // Hintergrund wird trotzdem nachgeschaut. Eine neue Version bringt der neue Service Worker (install),
+  // danach lädt app.js die Seite einmal neu.
+  if (APP_FILES.has(url.origin + url.pathname)) {
+    event.respondWith(cached().then((hit) => hit || network));
+    return;
+  }
+
+  // Daten (News, Meldungen …): Netzwerk zuerst, ohne Netz oder nach 5 Sekunden Warten der letzte Stand
+  const fallback = network.catch(() => cached().then((hit) => hit || Response.error()));
+  const slow = new Promise((resolve) => setTimeout(resolve, 5000)).then(cached).then((hit) => hit || fallback);
+  event.respondWith(Promise.race([fallback, slow]));
 });

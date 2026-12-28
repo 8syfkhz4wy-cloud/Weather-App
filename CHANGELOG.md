@@ -1,5 +1,15 @@
 # Versionen
 
+## v3.15.0
+
+- **PSG-Special für Timo:** neue Kategorie in der Paris-Karte bis und mit 1. Januar 2027, in Blau und Rot mit Stadion bei Nacht – nächstes Spiel, Tabelle, Titel, Stars, Shop, Stadiontour und Schlachtrufe auf Französisch
+- **Aktuell bei PSG:** die neuesten Schlagzeilen zur Mannschaft, etwa alle zwei Stunden neu gesammelt
+- **Startet sofort, auch bei schlechtem Empfang:** die App öffnet sich vom Gerät und aktualisiert sich im Hintergrund; vorher wartete sie bei langsamem Netz mehrere Sekunden
+- Eine neue Version lädt nicht mehr mitten in einem Spiel, sondern erst danach
+- Weniger Akku: der ruhige Himmel im Hintergrund zeichnet halb so oft
+- **Bessere Auswahl:** keine anderen Sportarten mehr in den FCB-News und keine Bahnausbau-Themen unter «Aktuell in Paris»
+- Radar-Schieber und Quellen-Links lassen sich leichter antippen
+
 ## v3.14.0
 
 - **Animiertes Feuerwerk an Silvester:** in der Countdown-Karte steigen vom 30. Dezember bis 1. Januar laufend Raketen über einer Neon-Skyline, am 31. Dezember und 1. Januar auch dezent hinter der ganzen App – je näher Mitternacht, desto mehr

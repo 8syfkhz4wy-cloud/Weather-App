@@ -309,8 +309,10 @@ const WeatherFx = (() => {
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min((now - last) / 1000, 0.05);
-    if (now - last < 30) return; // höchstens ~30 Bilder pro Sekunde, schont den Akku
+    // Höchstens ~30 Bilder pro Sekunde, schont den Akku; ziehen nur Wolken, Nebel und Sterne, reichen ~15
+    const calm = !parts.length && kind(cfg.code) !== "storm";
+    if (now - last < (calm ? 64 : 30)) return;
+    const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     if (document.querySelector("dialog.game[open]")) return; // hinter einem Spiel sieht man den Himmel nicht
     t += dt;

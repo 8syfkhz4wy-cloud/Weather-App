@@ -268,8 +268,10 @@ test("Paris-Special: nur 27. Dezember 2026 bis 1. Januar 2027, jeden Tag ein Tip
   assert.equal(new Date(2026, 11, 28).getDay(), 1);
   assert.match(P.tip(new Date(2026, 11, 29)), /^Dienstag/);
   for (const [number, href] of P.CALLS) assert.equal(href.replace(/^(tel|sms):/, ""), number.replace(/ /g, ""));
-  assert.deepEqual(P.CHAPTERS.map((c) => c[1]), ["Notfall", "Sicherheit", "Unterwegs", "Zu zweit", "Silvester", "Wissenswertes"]);
+  assert.deepEqual(P.CHAPTERS.map((c) => c[1]), ["PSG-Special", "Notfall", "Sicherheit", "Unterwegs", "Zu zweit", "Silvester", "Wissenswertes"]);
   assert.doesNotMatch(JSON.stringify(P.CHAPTERS), /ß/);
+  // PSG: Tage bis zum nächsten Spiel nach Kalender, nicht nach Stunden
+  assert.deepEqual([[11, 28, 23], [0, 1, 0], [0, 2, 23], [0, 3, 9], [0, 4, 9]].map(([m, d, h]) => P.matchIn(new Date(m ? 2026 : 2027, m, d, h))), ["in 6 Tagen", "in 2 Tagen", "morgen", "heute", ""]);
 });
 
 test("Adventskalender: 24 Türen, alle Themen, gemischte Anordnung, nur 1.–24. Dezember", () => {

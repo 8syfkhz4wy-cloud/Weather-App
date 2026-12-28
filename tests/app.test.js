@@ -1109,6 +1109,35 @@ test("Offline: die App startet aus dem Zwischenspeicher des Service Workers", as
   await ctx.close();
 });
 
+test("Schlechter Empfang: die App startet sofort vom Gerät; neue Version lädt nicht mitten im Spiel", async () => {
+  const slow = await startServer();
+  const ctx = await browser.newContext({ ...devices["iPhone 13"], locale: "de-CH", timezoneId: "Europe/Zurich" });
+  const page = await ctx.newPage();
+  await mockNetwork(page);
+  await page.goto(slow.url);
+  await page.waitForFunction(async () => (await navigator.serviceWorker.ready) && navigator.serviceWorker.controller !== null);
+  slow.server.lost = true;
+  const t = Date.now();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => typeof WeatherFx !== "undefined" && document.querySelector("#paris"));
+  assert.ok(Date.now() - t < 4000, `Start nach ${Date.now() - t} ms`);
+  slow.server.lost = false;
+  // Neue Version: erst nach dem Spiel neu laden
+  await page.waitForFunction(() => !document.querySelector(".intro"));
+  await page.evaluate(() => {
+    window.__same = true;
+    GtaGame.open();
+    navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
+  });
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => window.__same), true);
+  await page.evaluate(() => document.querySelector("dialog[open]").close());
+  await page.waitForFunction(() => !window.__same);
+  await ctx.close();
+  slow.server.closeAllConnections();
+  slow.server.close();
+});
+
 test("Paris-Special: Notruf, Tipp, Wetter, Kapitel und Ortswahl; danach verschwunden", async () => {
   const paris = {
     updated: "2026-12-31T08:23:00+00:00",
@@ -1116,6 +1145,10 @@ test("Paris-Special: Notruf, Tipp, Wetter, Kapitel und Ortswahl; danach verschwu
       { title: "RATP: Metrolinie 1 nach Verkehrsunterbrechungen wieder in Betrieb", url: "https://example.org/a", category: "verkehr", label: "Verkehr", source: "Testblatt (Französisch)", published: "2026-12-31T07:00:00+00:00" },
       { title: "Zu alt", url: "https://example.org/b", category: "verkehr", label: "Verkehr", source: "Testblatt", published: "2026-12-25T07:00:00+00:00" },
       { title: "Kein Link", url: "javascript:alert(1)", category: "verkehr", label: "Verkehr", source: "Testblatt", published: "2026-12-31T07:00:00+00:00" },
+    ],
+    psg: [
+      { title: "PSG startet nach der Winterpause in Lens", url: "https://example.org/p", category: "psg", label: "", source: "Testblatt", published: "2026-12-31T06:00:00+00:00" },
+      { title: "PSG: zu alt", url: "https://example.org/q", category: "psg", label: "", source: "Testblatt", published: "2026-12-20T06:00:00+00:00" },
     ],
   };
   for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
@@ -1128,15 +1161,21 @@ test("Paris-Special: Notruf, Tipp, Wetter, Kapitel und Ortswahl; danach verschwu
     // Karte steht über dem Silvester-Countdown, ihr Kopf ist so breit wie sie selbst
     assert.ok(await page.evaluate(() => document.querySelector(".paris-top").offsetWidth <= document.querySelector("#paris").offsetWidth));
     assert.ok(await page.evaluate(() => document.querySelector("#paris").getBoundingClientRect().bottom < document.querySelector("#silvester").getBoundingClientRect().top));
-    for (const name of ["Notfall", "Sicherheit", "Unterwegs", "Zu zweit", "Silvester", "Wissenswertes"]) {
+    for (const name of ["PSG-Special", "Notfall", "Sicherheit", "Unterwegs", "Zu zweit", "Silvester", "Wissenswertes"]) {
       await page.click(`.paris-ch summary:has-text("${name}")`);
       await page.waitForFunction((n) => {
         const open = [...document.querySelectorAll(".paris-ch[open]")];
         return open.length === 1 && open[0].textContent.includes(n);
       }, name);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
-        && [...document.querySelectorAll(".paris-ch[open] .paris-body *")].every((n) => n.getBoundingClientRect().right <= innerWidth - 16)), `${name} ragt hinaus bei ${viewport.width}`);
+        && [...document.querySelectorAll(".paris-ch[open] .paris-body *:not(svg *)")].every((n) => n.getBoundingClientRect().right <= innerWidth - 16)), `${name} ragt hinaus bei ${viewport.width}`);
     }
+    // PSG-Special: nächstes Spiel, Zahlen und nur frische Meldungen
+    await page.click('.paris-ch summary:has-text("PSG-Special")');
+    assert.equal(await text(page, ".psg-next"), "Nächstes Spiel in 3 Tagen");
+    assert.equal(await page.locator(".psg-stats p").count(), 3);
+    assert.equal(await page.locator(".psg-news a").count(), 1);
+    assert.equal(await page.locator(".psg-news").isVisible(), true);
     // Nur frische Meldungen mit echtem Link, dazu der Zeitpunkt der letzten Suche
     assert.equal(await page.locator("#paris-news-list a").count(), 1);
     assert.match(await text(page, "#paris-news-list small"), /Testblatt \(Französisch\) · vor \d/);

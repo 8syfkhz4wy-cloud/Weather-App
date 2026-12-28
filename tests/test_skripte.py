@@ -48,6 +48,24 @@ class ParisMeldungen(unittest.TestCase):
             f"<pubDate>{format_datetime(self.now - timedelta(hours=h))}</pubDate></item>" for t, h, url in items)
         return f"<rss><channel>{rows}</channel></rss>".encode()
 
+    def test_psg(self):
+        u = "https://news.google.com/x"
+        rss = self.feed(
+            ("PSG verlängert mit Vitinha", 2, u),
+            ("PSG verlängert mit Vitinha bis 2031", 3, u),
+            ("Paris Saint-Germain: Luis Enrique plant den Januar", 5, u),
+            ("PSG – Lens: Wett-Tipps und Quoten", 1, u),
+            ("PSG Handball gewinnt in Kielce", 1, u),
+            ("PSG: sur quelle chaîne voir le match ?", 1, u),
+            ("PSG-Frauen holen Stürmerin", 1, u),
+            ("Marseille verpflichtet Verteidiger", 1, u),
+            ("PSG: Rückblick auf 2020", 1, u),
+            ("PSG trainiert wieder", 80, u))
+        data = self.run_main(lambda url: rss)
+        self.assertEqual([i["title"] for i in data["psg"]], [
+            "PSG verlängert mit Vitinha", "Paris Saint-Germain: Luis Enrique plant den Januar"])
+        self.assertEqual(data["items"], [])
+
     def run_main(self, feed, now=None):
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "paris.json")
@@ -69,6 +87,7 @@ class ParisMeldungen(unittest.TestCase):
             ("Nouvel an 2027 à Paris : la soirée dansante du réveillon", 1, u),
             ("Paris. À l’Opéra, la grève éclaire les métiers de l’ombre", 1, u),
             ("Silvester in Paris: die schönsten Hotels", 1, u),
+            ("Schnellere Bahn nach Paris: Städte drängen auf Ausbau im Pfälzerwald", 1, u),
             ("Paris: Flughafen Orly gesperrt", 1, "javascript:x"))
         data = self.run_main(lambda url: rss)
         self.assertEqual([(i["title"], i["category"]) for i in data["items"]], [

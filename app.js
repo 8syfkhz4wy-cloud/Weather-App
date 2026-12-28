@@ -2434,10 +2434,15 @@ if ("serviceWorker" in navigator) {
   // Sobald eine neue Version aktiv wird, einmal neu laden, damit sie sofort sichtbar ist
   const hadController = Boolean(navigator.serviceWorker.controller);
   let reloaded = false;
+  const reloadOnce = () => {
+    // Nicht mitten in einem Spiel oder offenen Fenster: dann erst, wenn es zu ist
+    if (reloaded || document.querySelector("dialog[open]")) return;
+    reloaded = true;
+    location.reload();
+  };
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hadController && !reloaded) {
-      reloaded = true;
-      location.reload();
-    }
+    if (!hadController) return;
+    document.addEventListener("close", () => setTimeout(reloadOnce, 300), true); // "close" steigt nicht auf, darum Capture
+    reloadOnce();
   });
 }

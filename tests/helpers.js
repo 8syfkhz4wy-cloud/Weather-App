@@ -15,6 +15,7 @@ const TYPES = {
 // Liefert die Dateien des Repositorys aus (wie GitHub Pages)
 function startServer() {
   const server = http.createServer((req, res) => {
+    if (server.lost) return; // schlechter Empfang: Anfragen bleiben ohne Antwort hängen
     let file = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (file.endsWith("/")) file += "index.html";
     const full = path.join(ROOT, path.normalize(file));
