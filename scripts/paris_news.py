@@ -12,6 +12,7 @@ import html
 import json
 import re
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -121,6 +122,28 @@ def words(title):
     return {w for w in re.findall(r"\w{4,}", title.lower())}
 
 
+# Wörter, die in fast jeder PSG-Meldung stehen und darum kein gemeinsames Thema bedeuten
+PSG_COMMON = {"paris", "saint", "germain", "pariser", "saintgermain", "luis", "enrique", "gegen", "nach", "champions", "league", "ligue"}
+
+
+def topic(title):
+    """Namen und Stichwörter einer PSG-Meldung, ohne Akzente (Yıldız = Yildiz)."""
+    plain = unicodedata.normalize("NFKD", title.replace("ı", "i")).encode("ascii", "ignore").decode()
+    return {w.lower() for w in re.findall(r"\b[A-Z][A-Za-z]{3,}", plain)} - PSG_COMMON
+
+
+def pick_psg(items, now):
+    """Vier PSG-Meldungen zu verschiedenen Themen: kein Name kommt zweimal vor."""
+    chosen, seen = [], set()
+    for it in pick(items, now, len(items), len(items)):
+        t = topic(it["title"])
+        if t & seen:
+            continue
+        seen |= t
+        chosen.append(it)
+    return chosen[:MAX_PSG]
+
+
 def pick(items, now, most=MAX_ITEMS, per_category=MAX_PER_CATEGORY):
     """Das Neueste zuerst, Deutsch bevorzugt, kein Thema doppelt und nur wenige pro Bereich."""
     def age(it):
@@ -171,7 +194,7 @@ def main(out_file, now=None):
     if not reached:
         raise SystemExit("Keine Quelle erreichbar")
     chosen = pick(items, now)
-    psg = pick(collect(PSG_QUERIES, now, is_psg)[0], now, MAX_PSG, MAX_PSG)
+    psg = pick_psg(collect(PSG_QUERIES, now, is_psg)[0], now)
     data = {
         "updated": now.isoformat(timespec="minutes"),
         "items": [entry(it) for it in chosen],

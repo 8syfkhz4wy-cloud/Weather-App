@@ -54,6 +54,8 @@ class ParisMeldungen(unittest.TestCase):
             ("PSG verlängert mit Vitinha", 2, u),
             ("PSG verlängert mit Vitinha bis 2031", 3, u),
             ("Paris Saint-Germain: Luis Enrique plant den Januar", 5, u),
+            ("Kenan Yildiz: PSG könnte am Montag das erste Angebot abgeben", 6, u),
+            ("PSG kennt die Bedingungen für Yıldız", 7, u),
             ("PSG – Lens: Wett-Tipps und Quoten", 1, u),
             ("PSG Handball gewinnt in Kielce", 1, u),
             ("PSG: sur quelle chaîne voir le match ?", 1, u),
@@ -63,7 +65,8 @@ class ParisMeldungen(unittest.TestCase):
             ("PSG trainiert wieder", 80, u))
         data = self.run_main(lambda url: rss)
         self.assertEqual([i["title"] for i in data["psg"]], [
-            "PSG verlängert mit Vitinha", "Paris Saint-Germain: Luis Enrique plant den Januar"])
+            "PSG verlängert mit Vitinha", "Paris Saint-Germain: Luis Enrique plant den Januar",
+            "Kenan Yildiz: PSG könnte am Montag das erste Angebot abgeben"])
         self.assertEqual(data["items"], [])
 
     def run_main(self, feed, now=None):

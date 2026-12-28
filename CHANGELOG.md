@@ -1,5 +1,11 @@
 # Versionen
 
+## v3.15.1
+
+- **Silvester in Paris, neuster Stand:** Programm auf den Champs-Élysées und genaue Schliesszeiten der Metro-Stationen
+- **Flughafen:** Hinweis auf die Bauarbeiten beim RER B am späten Abend
+- «Aktuell bei PSG» zeigt vier verschiedene Themen statt mehrmals dasselbe Gerücht
+
 ## v3.15.0
 
 - **PSG-Special für Timo:** neue Kategorie in der Paris-Karte bis und mit 1. Januar 2027, in Blau und Rot mit Stadion bei Nacht – nächstes Spiel, Tabelle, Titel, Stars, Shop, Stadiontour und Schlachtrufe auf Französisch
