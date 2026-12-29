@@ -279,6 +279,24 @@ test("Silvester: Countdown mit Wetter, Feuerwerk um Mitternacht nur einmal, ab 2
   await ctx.close();
 });
 
+test("Silvester: Countdown erscheint am 29. Dezember um 18 Uhr von selbst, auch auf kleinen iPhones", async () => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    const { ctx, page, errors } = await openApp({ viewport, clock: new Date("2026-12-29T17:59:58+01:00") });
+    await page.waitForFunction(() => !document.querySelector(".intro"));
+    assert.equal(await page.locator("#silvester").isVisible(), false);
+    await page.clock.setFixedTime(new Date("2026-12-29T18:00:00+01:00"));
+    await page.waitForSelector("#silvester", { state: "visible", timeout: 5000 });
+    assert.equal(await text(page, "#silvester-title"), "Countdown 2027");
+    assert.equal(await text(page, "#silvester-h") + (await text(page, "#silvester-m")) + (await text(page, "#silvester-s")), "540000");
+    assert.equal(await text(page, "#silvester-sub"), "Schon was vor an Silvester, Timo?");
+    assert.match(await text(page, "#silvester-wx"), /^Wetter um Mitternacht: -?\d+°, \S+/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.equal(await page.locator(".silvester-sky, .fireworks").count(), 0);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 test("Silvester: Wetter um Mitternacht, kein Feuerwerk bei «Bewegung reduzieren»", async () => {
   const net = { weather: { cold: -2 } };
   let { ctx, page, errors } = await openApp({ clock: new Date("2026-12-30T10:00:00+01:00"), net });

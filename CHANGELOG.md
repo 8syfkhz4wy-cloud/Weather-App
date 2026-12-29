@@ -1,5 +1,9 @@
 # Versionen
 
+## v3.15.5
+
+- **Silvester-Countdown** startet schon am 29. Dezember um 18 Uhr und zählt 54 Stunden bis Mitternacht
+
 ## v3.15.4
 
 - **FCB-News:** Der aktuelle Trainer hat Vorrang vor früheren Trainern

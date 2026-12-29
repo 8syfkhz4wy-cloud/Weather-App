@@ -1266,8 +1266,8 @@ function renderUpdated(t, live) {
 // Silvester-Karte: Wetter um Mitternacht aus der Stundenvorhersage (nur wenn sie schon so weit reicht)
 function renderSilvester(w) {
   if (typeof Silvester === "undefined") return;
-  const { phase, year } = Silvester.phaseOf();
-  const i = phase === "count" ? w.hourly.time.indexOf(`${year}-01-01T00:00`) : -1;
+  // Auch schon vor dem Countdown, damit das Wetter von Anfang an dasteht
+  const i = Silvester.phaseOf().phase === "new" ? -1 : w.hourly.time.indexOf(`${new Date().getFullYear() + 1}-01-01T00:00`);
   const temp = i < 0 ? null : w.hourly.temperature_2m[i];
   if (temp == null) return Silvester.setWeather("");
   const { text } = wmo(w.hourly.weather_code[i], false);

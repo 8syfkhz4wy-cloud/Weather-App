@@ -240,17 +240,22 @@ test("Silvester: Feuerwerk hinter der App nur am 31. Dezember und 1. Januar, um 
   assert.ok(gap(2026, 11, 31, 23, 55) < gap(2026, 11, 31, 20) && gap(2026, 11, 31, 20) < gap(2026, 11, 31, 9));
   assert.equal(gap(2027, 0, 1, 0, 20), gap(2026, 11, 31, 23, 55));
   assert.equal(gap(2027, 0, 1, 14), gap(2026, 11, 30, 23, 55)); // tagsüber und am 30. ruhig
+  assert.equal(gap(2026, 11, 29, 18), gap(2026, 11, 30, 23, 55));
 });
 
-test("Silvester: Countdown vom 30. Dezember bis Mitternacht, Neujahr am 1. Januar", () => {
+test("Silvester: Countdown vom 29. Dezember, 18 Uhr, bis Mitternacht, Neujahr am 1. Januar", () => {
   const S = require("../silvester.js");
-  assert.equal(S.phaseOf(new Date(2026, 11, 29, 23, 59)).phase, "");
+  assert.equal(S.phaseOf(new Date(2026, 11, 29, 17, 59, 59)).phase, "");
+  assert.deepEqual(S.phaseOf(new Date(2026, 11, 29, 18)), { phase: "count", year: 2027 });
   assert.deepEqual(S.phaseOf(new Date(2026, 11, 30)), { phase: "count", year: 2027 });
   assert.deepEqual(S.phaseOf(new Date(2026, 11, 31, 23, 59, 59)), { phase: "count", year: 2027 });
   assert.deepEqual(S.phaseOf(new Date(2027, 0, 1)), { phase: "new", year: 2027 });
   assert.equal(S.phaseOf(new Date(2027, 0, 2)).phase, "");
   assert.deepEqual(S.phaseOf(new Date(2027, 11, 31)), { phase: "count", year: 2028 }); // jedes Jahr
+  assert.deepEqual(S.remaining(new Date(2026, 11, 29, 18), 2027), { total: 194400, h: 54, m: 0, s: 0 });
   assert.deepEqual(S.remaining(new Date(2026, 11, 30), 2027), { total: 172800, h: 48, m: 0, s: 0 });
+  assert.match(S.subline(48 * 3600 + 1), /an Silvester/); // am 29. wäre «morgen Nacht» falsch
+  assert.match(S.subline(48 * 3600), /morgen Nacht/);
   assert.deepEqual(S.remaining(new Date(2026, 11, 31, 22, 58, 57), 2027), { total: 3663, h: 1, m: 1, s: 3 });
   assert.equal(S.remaining(new Date(2026, 11, 31, 23, 59, 59, 400), 2027).total, 1);
   assert.equal(S.remaining(new Date(2027, 0, 1), 2027).total, 0);

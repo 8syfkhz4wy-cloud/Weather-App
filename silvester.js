@@ -1,6 +1,6 @@
 "use strict";
 
-// Silvester-Special: jedes Jahr vom 30. Dezember bis und mit 1. Januar ganz oben im Wetter-Bereich.
+// Silvester-Special: jedes Jahr vom 29. Dezember, 18 Uhr, bis und mit 1. Januar ganz oben im Wetter-Bereich.
 // Bis Mitternacht läuft ein Countdown (mit dem Wetter um Mitternacht), am 1. Januar steht dort der
 // Neujahrsgruss. Um Punkt Mitternacht – oder beim ersten Öffnen am 1. Januar – startet einmal pro
 // Jahr ein grosses Feuerwerk über der ganzen App. Per Knopf lässt es sich jederzeit zünden.
@@ -9,11 +9,11 @@
 const Silvester = (() => {
   const COLORS = ["#ff3d8b", "#3ddcff", "#ffd34d", "#b14dff", "#7dff8a", "#ff8a3d", "#ffffff"];
 
-  // Phase: "count" (30./31. Dezember), "new" (1. Januar) oder "" – year ist das neue Jahr
+  // Phase: "count" (29. Dezember ab 18 Uhr bis Mitternacht an Silvester), "new" (1. Januar) oder "" – year ist das neue Jahr
   function phaseOf(now = new Date()) {
     const m = now.getMonth();
     const d = now.getDate();
-    if (m === 11 && d >= 30) return { phase: "count", year: now.getFullYear() + 1 };
+    if (m === 11 && (d >= 30 || (d === 29 && now.getHours() >= 18))) return { phase: "count", year: now.getFullYear() + 1 };
     if (m === 0 && d === 1) return { phase: "new", year: now.getFullYear() };
     return { phase: "", year: 0 };
   }
@@ -29,7 +29,8 @@ const Silvester = (() => {
     if (total <= 600) return "Gläser bereit, Timo – gleich knallt's!";
     if (total <= 6 * 3600) return "Letzte Mission des Jahres: Feiern!";
     if (total <= 24 * 3600) return "Heute Nacht wird gefeiert, Timo!";
-    return "Schon was vor morgen Nacht, Timo?";
+    if (total <= 48 * 3600) return "Schon was vor morgen Nacht, Timo?";
+    return "Schon was vor an Silvester, Timo?";
   }
 
   const $ = (sel) => document.querySelector(sel);
@@ -430,10 +431,10 @@ const Silvester = (() => {
       markShown(year);
       fire(9, year);
     }
-    // Im Hintergrund ruht die Uhr. Sonst jede Sekunde genau zum Sekundenwechsel, ausserhalb der Tage jede Minute.
+    // Im Hintergrund ruht die Uhr. Sonst jede Sekunde genau zum Sekundenwechsel, ausserhalb der Tage zu jeder vollen Minute.
     if (document.hidden) return;
     const everySecond = phase === "count" || (phase === "new" && !wasShown(year));
-    timer = setTimeout(tick, everySecond ? 1005 - (now.getTime() % 1000) : 60 * 1000);
+    timer = setTimeout(tick, everySecond ? 1005 - (now.getTime() % 1000) : 60005 - (now.getTime() % 60000));
   }
 
   function init() {
