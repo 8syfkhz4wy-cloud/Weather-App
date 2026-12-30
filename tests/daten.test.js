@@ -72,6 +72,7 @@ test("Service Worker: Offline-Liste vollständig und vorhanden", () => {
     assert.ok(assets.includes(f), `${f} fehlt in der Offline-Liste von sw.js`);
   }
   assert.ok(assets.includes("psalms.json"));
+  assert.ok(assets.includes("warnungen/orte.json"));
 });
 
 test("Veröffentlichung: pages.yml kopiert alle Dateien der App", () => {

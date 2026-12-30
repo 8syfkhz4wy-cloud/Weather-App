@@ -33,7 +33,8 @@ const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 // Open-Meteo-Antwort mit 7 Tagen, relativ zur aktuellen Uhrzeit.
-// opts: temp (Verschiebung), storm, hail, gust (Böen in km/h), snow (cm pro Stunde), cold (Temperatur fix)
+// opts: temp (Verschiebung), storm, hail, gust (Böen in km/h), snow (cm pro Stunde), cold (Temperatur fix),
+// polar: "night" (Polarnacht) oder "day" (Mitternachtssonne)
 function weather(opts = {}) {
   const now = new Date();
   now.setSeconds(0, 0);
@@ -76,15 +77,27 @@ function weather(opts = {}) {
     const date = iso(new Date(day0.getTime() + i * 86400e3)).slice(0, 10);
     d.time.push(date);
     d.weather_code.push(3);
-    d.temperature_2m_max.push(11 + shift);
-    d.temperature_2m_min.push(-1 + shift);
+    const bump = opts.varyDays ? i : 0;
+    d.temperature_2m_max.push(11 + shift + bump);
+    d.temperature_2m_min.push(-1 + shift + bump);
     d.precipitation_probability_max.push(40);
     d.precipitation_sum.push(2);
-    d.sunrise.push(`${date}T07:40`);
-    d.sunset.push(`${date}T16:45`);
+    if (opts.polar === "night") {
+      d.sunrise.push(`${date}T00:00`);
+      d.sunset.push(`${date}T00:00`);
+      d.daylight_duration.push(0);
+    } else if (opts.polar === "day") {
+      const next = iso(new Date(day0.getTime() + (i + 1) * 86400e3)).slice(0, 10);
+      d.sunrise.push(`${date}T00:00`);
+      d.sunset.push(`${next}T00:00`);
+      d.daylight_duration.push(86400);
+    } else {
+      d.sunrise.push(`${date}T07:40`);
+      d.sunset.push(`${date}T16:45`);
+      d.daylight_duration.push(9 * 3600 - 1); // 8 h 59,98 min: früher als "8 h 60 min" angezeigt
+    }
     d.uv_index_max.push(1.2);
     d.wind_gusts_10m_max.push(36);
-    d.daylight_duration.push(9 * 3600 - 1); // 8 h 59,98 min: früher als "8 h 60 min" angezeigt
   }
   return {
     current: {
@@ -163,10 +176,10 @@ async function mockNetwork(page, opts = {}) {
   // Karten und Radar: nicht nötig für die Tests, also ablehnen (die App muss damit umgehen)
   await page.route(/cdnjs\.cloudflare\.com|openstreetmap\.org|geo\.admin\.ch|dwd\.de|rainviewer\.com/, (r) => r.abort());
   // Dateien, die erst beim Veröffentlichen entstehen
-  await page.route(/\/news\.json/, (r) => r.fulfill({ json: NEWS }));
-  await page.route(/\/gta6\.json/, (r) => r.fulfill({ json: GTA }));
+  await page.route(/\/news\.json/, (r) => r.fulfill({ json: opts.news || NEWS }));
+  await page.route(/\/gta6\.json/, (r) => r.fulfill({ json: opts.gta || GTA }));
   await page.route(/\/paris\.json/, (r) => (opts.paris ? r.fulfill({ json: opts.paris }) : r.fulfill({ status: 404, body: "" })));
-  await page.route(/\/fcb\.json/, (r) => r.fulfill({ json: FCB }));
+  await page.route(/\/fcb\.json/, (r) => r.fulfill({ json: opts.fcb || FCB }));
   await page.route(/\/version\.json/, (r) => r.fulfill({ json: { version: "v9.9.9", date: new Date().toISOString(), title: "Testversion [ohne Nachricht] (#9)" } }));
   return ctl;
 }

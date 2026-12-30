@@ -185,7 +185,7 @@ def feed_items(url, source):
             title = title.split(" – ", 1)[1]
         title = title.lstrip("–—-·• ").strip()  # z. B. watson: «– Last-Minute-Punkt …»
         title = re.sub(r"\s*\((?:b\+|abo|plus)\)$", "", title, flags=re.I)  # Hinweis auf die Bezahlschranke
-        if title and link and not NO_NEWS.search(title):
+        if title and link.startswith("https://") and not NO_NEWS.search(title):
             items.append({"title": title, "desc": desc[:220], "url": link, "source": src, "published": published})
     _feed_cache[url] = items
     return items
@@ -324,8 +324,11 @@ def load_kurve():
             text = re.sub(r"\s*The post .*$", "", clean(it.findtext("description")))
             if VIOLENCE.search(title + " " + text):
                 continue
+            link = (it.findtext("link") or "").strip()
+            if not link.startswith("https://"):
+                continue
             items.append({"title": title.title() if title.isupper() else title, "text": shorten(text),
-                          "url": (it.findtext("link") or "").strip(), "source": "muttenzerkurve.ch",
+                          "url": link, "source": "muttenzerkurve.ch",
                           "published": published.isoformat()})
     except Exception as err:
         print(f"Kurven-Website nicht erreichbar: {err}")

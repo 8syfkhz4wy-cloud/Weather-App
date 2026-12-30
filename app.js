@@ -54,9 +54,30 @@ function html(tag, cls, markup) {
 }
 
 const round = (n) => Math.round(n);
-const fmtTime = (iso) => iso.slice(11, 16);
-const parseLocal = (iso) => new Date(iso.length === 10 ? `${iso}T00:00` : iso);
+const fmtTime = (iso) => (typeof iso === "string" && iso.length >= 16 ? iso.slice(11, 16) : "–");
+const parseLocal = (iso) => new Date(typeof iso === "string" ? (iso.length === 10 ? `${iso}T00:00` : iso) : NaN);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Nur echte Web-Adressen als Link zulassen (News, GTA, FCB). javascript: und data: wären sonst ausführbar.
+function safeUrl(url) {
+  if (typeof url !== "string" || !url) return "";
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+  } catch {
+    return "";
+  }
+}
+
+// Open-Meteo liefert in der Polarnacht und bei Mitternachtssonne Auf- und Untergang um 00:00.
+function polarSun(daylight) {
+  if (!(daylight > 0)) return "Polarnacht";
+  if (daylight >= 86000) return "Mitternachtssonne";
+  return "";
+}
+function sunClock(iso, daylight) {
+  return polarSun(daylight) ? "–" : fmtTime(iso);
+}
 // Sekunden -> [Stunden, Minuten], gerundet auf ganze Minuten (nie "8 h 60 min")
 const hoursMinutes = (sec) => {
   const total = Math.round((sec || 0) / 60);
@@ -261,8 +282,11 @@ function setFontSize(delta) {
 }
 
 async function loadPsalms() {
-  const res = await fetch("psalms.json");
-  psalm.data = await res.json();
+  const res = await fetchT("psalms.json", 10000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data || !Array.isArray(data.readings) || !data.readings.length) throw new Error("Psalmen fehlen");
+  psalm.data = data;
   renderPsalm();
   renderVerse();
 }
@@ -357,13 +381,14 @@ function timeAgo(iso) {
 }
 
 async function loadNews() {
-  const res = await fetch("news.json", { cache: "no-cache" });
+  const res = await fetchT("news.json", 10000, "no-cache");
   if (!res.ok) return;
   const n = await res.json();
   if (!n.title) return;
   const accent = NEWS_ACCENTS[n.topic] || "#ffd34d";
   const card = $("#news-card");
-  if (n.url) card.href = n.url;
+  const newsUrl = safeUrl(n.url);
+  if (newsUrl) card.href = newsUrl;
   else card.removeAttribute("href");
   card.style.setProperty("--news-accent", accent);
   $("#news-art").innerHTML = newsArtSvg(accent);
@@ -396,6 +421,8 @@ const GTA_CATS = [
 ];
 
 const gta = { data: null, sel: "heute" };
+// Feed-Titel beginnen oft mit «[Guide]» – das ist ein internes Rubrik-Kürzel, kein Teil der Schlagzeile
+const gtaTitle = (title) => String(title || "").replace(/^\[[^\]]+\]\s*/, "").trim();
 const gtaColor = (key) => (GTA_CATS.find((c) => c[0] === key) || [])[3] || "#ff3d8b";
 // Neon-Symbol eines Themas (Sprite aus gta-art.js), unbekannte Themen bekommen den Stern
 const gtaIcon = (key) => {
@@ -407,13 +434,14 @@ const gtaLabel = (key, text) => [gtaIcon(key), document.createTextNode(text)];
 
 function gtaLink(m) {
   const a = el("a");
-  a.href = m.url;
+  const href = safeUrl(m.url);
+  if (href) a.href = href;
   a.target = "_blank";
   a.rel = "noopener";
   a.style.setProperty("--c", gtaColor(m.category));
   const label = el("span", "gta-more-cat");
   label.append(...gtaLabel(m.category, m.label || "GTA 6"));
-  a.append(label, el("span", "gta-more-title", m.title), el("span", "gta-more-src mono", m.source));
+  a.append(label, el("span", "gta-more-title", gtaTitle(m.title)), el("span", "gta-more-src mono", m.source));
   const li = el("li");
   li.append(a);
   return li;
@@ -442,10 +470,12 @@ function renderGta() {
 
   const link = $("#gta-link");
   if (t) {
-    link.href = t.url;
+    const topUrl = safeUrl(t.url);
+    if (topUrl) link.href = topUrl;
+    else link.removeAttribute("href");
     link.classList.remove("empty");
     $("#gta-topic").replaceChildren(...gtaLabel(list ? gta.sel : t.category, t.label || "News"));
-    $("#gta-title").textContent = t.title;
+    $("#gta-title").textContent = gtaTitle(t.title);
     $("#gta-teaser").textContent = t.teaser || "";
     $("#gta-teaser").hidden = !t.teaser;
     $("#gta-source").textContent = `Quelle: ${t.source}`;
@@ -482,7 +512,7 @@ function selectGta(key) {
 }
 
 async function loadGta() {
-  const res = await fetch("gta6.json", { cache: "no-cache" });
+  const res = await fetchT("gta6.json", 10000, "no-cache");
   if (!res.ok) return;
   const d = await res.json();
   if (!d.top || !d.top.title) return;
@@ -553,11 +583,11 @@ const POLLEN = {
 };
 
 // fetch mit Zeitlimit, damit die App bei schlechtem Netz nicht endlos lädt
-function fetchT(url, ms = 15000) {
+function fetchT(url, ms = 15000, cache = "no-store") {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   // "no-store": nie eine alte Antwort aus dem Zwischenspeicher des Browsers (iOS hält sie sonst teils fest)
-  return fetch(url, { cache: "no-store", signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  return fetch(url, { cache, signal: ctrl.signal }).finally(() => clearTimeout(timer));
 }
 
 async function fetchWeather(place) {
@@ -1052,14 +1082,15 @@ function renderDaily(w) {
       row.append(el("span", "n", name), html("span", "i", wiSvg(info.wi, info.text)), el("span", "p", p >= 20 ? `${p}%` : ""), range);
 
       const [hours, mins] = hoursMinutes(d.daylight_duration[i]);
+      const polar = polarSun(d.daylight_duration[i]);
       const detail = el("div", "day-detail");
       detail.hidden = true;
       [
         ["WETTER", info.text],
         ["REGEN", `${(d.precipitation_sum[i] ?? 0).toFixed(1)} mm`],
         ["BÖEN", `${round(d.wind_gusts_10m_max[i] ?? 0)} km/h`],
-        ["SONNE ↑", fmtTime(d.sunrise[i])],
-        ["SONNE ↓", fmtTime(d.sunset[i])],
+        ["SONNE ↑", polar || sunClock(d.sunrise[i], d.daylight_duration[i])],
+        ["SONNE ↓", polar || sunClock(d.sunset[i], d.daylight_duration[i])],
         ["TAG / UV", `${hours}h${String(mins).padStart(2, "0")} · ${round(d.uv_index_max[i] ?? 0)}`],
       ].forEach(([k, v]) => {
         const c = el("div");
@@ -1115,8 +1146,12 @@ function sunArcSvg(w) {
   const now = parseLocal(w.current.time);
   const rise = parseLocal(w.daily.sunrise[0]);
   const set = parseLocal(w.daily.sunset[0]);
-  const t = clamp((now - rise) / (set - rise), 0, 1);
-  const up = now >= rise && now <= set;
+  const daylight = w.daily.daylight_duration[0] ?? 0;
+  const polar = polarSun(daylight);
+  const span = set - rise;
+  const t = polar === "Mitternachtssonne" ? clamp((now - parseLocal(`${w.current.time.slice(0, 10)}T00:00`)) / 86400000, 0, 1)
+    : polar || !(span > 0) ? 0 : clamp((now - rise) / span, 0, 1);
+  const up = polar === "Mitternachtssonne" || (!polar && now >= rise && now <= set);
   const a = Math.PI * (1 - t);
   const cx = 150 + 130 * Math.cos(a);
   const cy = 64 - 54 * Math.sin(a);
@@ -1204,7 +1239,10 @@ function renderTiles(w, air) {
   const sun = tile("SONNE", "wide");
   sun.append(html("div", null, sunArcSvg(w)));
   const [dlH, dlM] = hoursMinutes(d.daylight_duration[0]);
-  sun.append(html("div", "kv", `<span>Aufgang</span><b>${fmtTime(d.sunrise[0])}</b><span>Untergang</span><b>${fmtTime(d.sunset[0])}</b><span>Tageslänge</span><b>${dlH} h ${dlM} min</b>`));
+  const polar = polarSun(d.daylight_duration[0]);
+  sun.append(html("div", "kv", polar
+    ? `<span>Sonne</span><b>${polar}</b><span>Tageslänge</span><b>${dlH} h ${dlM} min</b>`
+    : `<span>Aufgang</span><b>${sunClock(d.sunrise[0], d.daylight_duration[0])}</b><span>Untergang</span><b>${sunClock(d.sunset[0], d.daylight_duration[0])}</b><span>Tageslänge</span><b>${dlH} h ${dlM} min</b>`));
   put("sonne", sun);
 
   // Luftqualität & Pollen
@@ -1253,7 +1291,7 @@ function renderTiles(w, air) {
   const sum = (k, text) => ($(`#sum-${k}`).textContent = text);
   sum("wind", `${round(cur.wind_speed_10m)} km/h · ${round(cur.pressure_msl)} hPa`);
   sum("feuchte", `${cur.relative_humidity_2m} %${visM != null ? ` · ${round(visM / 1000)} km` : ""}`);
-  sum("sonne", `UV ${uvNow.toFixed(1)} · ↓ ${fmtTime(d.sunset[0])}`);
+  sum("sonne", `UV ${uvNow.toFixed(1)} · ${polarSun(d.daylight_duration[0]) || `↓ ${sunClock(d.sunset[0], d.daylight_duration[0])}`}`);
   sum("luft", aqiNow != null ? `AQI ${round(aqiNow)}` : "");
 }
 
@@ -1480,9 +1518,16 @@ function loadLeaflet() {
   document.head.append(css);
   return new Promise((resolve, reject) => {
     const js = document.createElement("script");
+    const timer = setTimeout(() => reject(new Error("Leaflet timeout")), 12000);
     js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
-    js.onload = resolve;
-    js.onerror = reject;
+    js.onload = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    js.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error("Leaflet"));
+    };
     document.head.append(js);
   });
 }
@@ -1876,7 +1921,8 @@ function renderFcb(d) {
       ? news.map((n) => {
           const li = el("li");
           const a = el("a");
-          a.href = n.url;
+          const href = safeUrl(n.url);
+          if (href) a.href = href;
           a.target = "_blank";
           a.rel = "noopener";
           a.append(el("b", null, n.title), el("small", null, [n.source || "Quelle", timeAgo(n.published)].filter(Boolean).join(" · ")));
@@ -1891,7 +1937,9 @@ function renderFcb(d) {
   if (squad) {
     $("#fcb-sub").textContent = `Männer · Super League${squad.season ? ` · ${squad.season}` : ""}`;
     $("#fcb-kader-meta").textContent = squad.stand ? `Stand ${squad.stand}` : "";
-    $("#fcb-kader-src").href = squad.url;
+    const wiki = safeUrl(squad.url);
+    if (wiki) $("#fcb-kader-src").href = wiki;
+    else $("#fcb-kader-src").removeAttribute("href");
     const parts = [];
     for (const g of squad.groups) {
       parts.push(el("div", "kader-group", `${g.group} (${g.players.length})`));
@@ -1918,7 +1966,8 @@ function renderFcb(d) {
       ? ticker.map((t) => {
           const li = el("li");
           const a = el("a");
-          a.href = t.url;
+          const href = safeUrl(t.url);
+          if (href) a.href = href;
           a.target = "_blank";
           a.rel = "noopener";
           const text = el("div");
@@ -1938,7 +1987,8 @@ function renderFcb(d) {
       ...items.map((n) => {
         const li = el("li");
         const link = el("a");
-        link.href = n.url;
+        const href = safeUrl(n.url);
+        if (href) link.href = href;
         link.target = "_blank";
         link.rel = "noopener";
         link.append(el("b", null, n.title), el("small", null, [n.source || "Quelle", timeAgo(n.published)].filter(Boolean).join(" · ")));
@@ -1966,7 +2016,7 @@ function renderKurveLage() {
 }
 
 async function loadFcb() {
-  const res = await fetch("fcb.json", { cache: "no-cache" });
+  const res = await fetchT("fcb.json", 10000, "no-cache");
   if (!res.ok) throw new Error(res.status);
   renderFcb(await res.json());
 }
@@ -2197,7 +2247,8 @@ async function copyTopic(topic, btn) {
 }
 
 async function loadAlerts() {
-  const res = await fetch("warnungen/orte.json");
+  const res = await fetchT("warnungen/orte.json", 8000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const { orte } = await res.json();
   if (!orte.length) return;
   $("#alerts-list").replaceChildren(
@@ -2365,12 +2416,16 @@ loadFeeds();
 liveTick(); // Spielstand auch ausserhalb des FCB-Tabs im Blick behalten
 $$("#fcb-seg button").forEach((b) => b.addEventListener("click", () => setFcbSection(b.dataset.s)));
 setFcbSection(store("fcbSection") || "news");
-fetch("version.json")
-  .then((res) => res.json())
+fetchT("version.json", 8000)
+  .then((res) => (res.ok ? res.json() : Promise.reject()))
   .then((v) => {
     const date = new Date(v.date).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
-    // Interne Vermerke der Commit-Zeile nicht anzeigen: "[ohne Nachricht]", Nummer des Pull Requests "(#8)"
-    const title = String(v.title || "").replace(/\s*\[ohne Nachricht\]/gi, "").replace(/\s*\(#\d+\)\s*$/, "").trim();
+    // Interne Vermerke der Commit-Zeile nicht anzeigen: "[ohne Nachricht]", Nummer des Pull Requests "(#8)", Versionspräfix
+    const title = String(v.title || "")
+      .replace(/\s*\[ohne Nachricht\]/gi, "")
+      .replace(/\s*\(#\d+\)\s*$/, "")
+      .replace(/^v?\d+\.\d+\.\d+\s*:\s*/i, "")
+      .trim();
     $("#version").textContent = `${v.version ? `Version ${v.version.replace(/^v/, "")} · ` : ""}Stand ${date}${title ? ` · Neu: ${title}` : ""}`;
     $("#version").hidden = false;
   })

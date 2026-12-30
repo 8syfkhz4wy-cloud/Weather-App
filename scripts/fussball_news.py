@@ -166,7 +166,7 @@ def load_items():
                     published = published.replace(tzinfo=timezone.utc)
             except Exception:
                 continue
-            if not title or not link or now - published > MAX_AGE:
+            if not title or not link.startswith("https://") or now - published > MAX_AGE:
                 continue
             full = f"{title} {desc}"
             if SKIP.search(title) or LOWER_LEAGUES.search(full):

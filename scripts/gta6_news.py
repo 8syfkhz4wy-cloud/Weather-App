@@ -145,7 +145,7 @@ def parse_feed(data, name, weight, lang, now):
             if source != name and title.endswith(" - " + source):
                 title = title[: -len(source) - 3]
             teaser = ""  # Anrisstext ist bei Google News nur die wiederholte Schlagzeile
-        if not title or not link.startswith("http") or not published or now - published > MAX_AGE:
+        if not title or not link.startswith("https://") or not published or now - published > MAX_AGE:
             continue
         if not GTA6.search(f"{title} {teaser}") or SKIP.search(title):
             continue

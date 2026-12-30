@@ -311,13 +311,13 @@ const Paris = (() => {
   }
   function showWx() {
     const node = document.querySelector("#paris-wx");
-    const day = wx && new Date().toLocaleDateString("sv"); // JJJJ-MM-TT
+    const day = wx && new Date().toLocaleDateString("sv", { timeZone: "Europe/Paris" }); // JJJJ-MM-TT in Paris
     const i = wx ? wx.daily.time.indexOf(day) : -1;
     node.hidden = i < 0;
     if (i < 0) return;
     const d = wx.daily;
     const parts = [`${Math.round(d.temperature_2m_min[i])}° bis ${Math.round(d.temperature_2m_max[i])}°`, wmo(d.weather_code[i], true).text];
-    if (d.precipitation_probability_max[i] != null) parts.push(`Regen ${d.precipitation_probability_max[i]} %`);
+    if (d.precipitation_probability_max[i] != null) parts.push(`Regen ${d.precipitation_probability_max[i]}%`);
     node.textContent = `Heute in Paris: ${parts.join(" · ")}`;
   }
   async function loadWx() {
@@ -360,7 +360,7 @@ const Paris = (() => {
     if (Date.now() - newsAt < 10 * 60e3) return;
     newsAt = Date.now();
     try {
-      const res = await fetch("paris.json", { cache: "no-cache" });
+      const res = await fetchT("paris.json", 10000, "no-cache");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       const fresh = (list) => (list || []).filter((n) => n.title && /^https:\/\//.test(n.url) && Date.now() - Date.parse(n.published) < 3 * 86400e3);

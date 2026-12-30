@@ -1243,3 +1243,96 @@ test("Spiele: Seite dahinter ruht und kommt zurück, zweiter Finger verreisst da
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test("News, GTA und FCB übernehmen keine javascript:-Links", async () => {
+  const bad = "javascript:alert(1)";
+  const { ctx, page, errors } = await openApp({
+    net: {
+      news: { title: "Hack", url: bad, topic: "WM", source: "X", published: new Date().toISOString() },
+      gta: {
+        focus: "tipps",
+        top: { title: "Unsicher", url: bad, category: "tipps", label: "Tipps", source: "X", published: new Date().toISOString() },
+        more: [{ title: "Auch unsicher", url: bad, category: "tipps", label: "Tipps", source: "X" }],
+        cats: { tipps: [{ title: "Unsicher", url: bad, category: "tipps", label: "Tipps", source: "X" }] },
+      },
+      fcb: {
+        news: [{ title: "FCB", url: bad, source: "X" }],
+        squad: { url: bad, groups: [] },
+        ticker: [{ title: "Spiel", url: bad, source: "X" }],
+        kurve: [{ title: "Kurve", url: bad, source: "X" }],
+        rumors: [{ title: "Gerücht", url: bad, source: "X" }],
+      },
+    },
+  });
+  await page.waitForSelector("#news-card", { state: "visible" });
+  await page.waitForSelector("#gta-card", { state: "visible" });
+  assert.equal(await page.locator("#news-card").getAttribute("href"), null);
+  assert.equal(await page.locator("#gta-link").getAttribute("href"), null);
+  assert.equal(await page.locator("#gta-more a").first().getAttribute("href"), null);
+  await page.click(".tabbar [data-tab=fcb]");
+  assert.equal(await page.locator("#fcb-news-list a").first().getAttribute("href"), null);
+  await page.click("#fcb-seg [data-s=kader]");
+  assert.equal(await page.locator("#fcb-kader-src").getAttribute("href"), null);
+  await page.click("#fcb-seg [data-s=ticker]");
+  assert.equal(await page.locator("#ticker-list a").first().getAttribute("href"), null);
+  await page.click("#fcb-seg [data-s=kurve]");
+  assert.equal(await page.locator("#kurve-feed a").first().getAttribute("href"), null);
+  assert.equal(await page.locator("#rumor-feed a").first().getAttribute("href"), null);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Polarnacht und Mitternachtssonne zeigen keine Uhrzeit 00:00", async () => {
+  for (const [polar, label] of [["night", "Polarnacht"], ["day", "Mitternachtssonne"]]) {
+    const { ctx, page, errors } = await openApp({ net: { weather: { polar } } });
+    assert.match(await text(page, "#sum-sonne"), new RegExp(label));
+    await page.click('.wxg[data-k="sonne"] summary');
+    assert.match(await page.locator("#grp-sonne").innerText(), new RegExp(label));
+    assert.doesNotMatch(await page.locator("#grp-sonne").innerText(), /00:00/);
+    await page.click('.wxg[data-k="tage"] summary');
+    await page.locator("#daily .day-row").first().click();
+    assert.match(await page.locator("#daily .day-detail").first().innerText(), new RegExp(label));
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test("GTA-Titel ohne Rubrik-Kürzel, Versionszeile ohne doppelte Nummer", async () => {
+  const { ctx, page, errors } = await openApp({
+    net: {
+      gta: {
+        focus: "tipps",
+        top: { title: "[Guide] GTA 6: Meditation freischalten", url: "https://example.org/gta", category: "tipps", label: "Tipps", source: "Blatt", published: new Date().toISOString() },
+        more: [{ title: "[Guide] Weiterer Tipp", url: "https://example.org/gta2", category: "tipps", label: "Tipps", source: "Blatt" }],
+        cats: {},
+      },
+    },
+  });
+  await page.waitForSelector("#gta-card", { state: "visible" });
+  assert.equal(await text(page, "#gta-title"), "GTA 6: Meditation freischalten");
+  assert.equal(await text(page, "#gta-more .gta-more-title"), "Weiterer Tipp");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Paris-Wetter folgt dem Kalendertag in Paris, nicht der Geräte-Zeitzone", async () => {
+  const { ctx, page, errors } = await openApp({
+    timezoneId: "Pacific/Auckland",
+    clock: new Date("2026-12-30T12:30:00+01:00"), // in Auckland schon 31. Dezember
+    net: { weather: { varyDays: true } },
+  });
+  await page.waitForSelector("#paris-wx", { state: "visible" });
+  const shown = await text(page, "#paris-wx");
+  const expect = await page.evaluate(() => {
+    const wx = JSON.parse(localStorage.getItem("parisWx"));
+    const paris = new Date().toLocaleDateString("sv", { timeZone: "Europe/Paris" });
+    const device = new Date().toLocaleDateString("sv");
+    const i = wx.daily.time.indexOf(paris);
+    return { paris, device, line: `${Math.round(wx.daily.temperature_2m_min[i])}° bis ${Math.round(wx.daily.temperature_2m_max[i])}°` };
+  });
+  assert.notEqual(expect.paris, expect.device);
+  assert.match(shown, new RegExp(`^Heute in Paris: ${expect.line}`));
+  assert.equal(await page.locator("#search-input").getAttribute("aria-label"), "Stadt oder Ort suchen");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
