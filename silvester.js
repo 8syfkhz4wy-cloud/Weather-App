@@ -9,18 +9,40 @@
 const Silvester = (() => {
   const COLORS = ["#ff3d8b", "#3ddcff", "#ffd34d", "#b14dff", "#7dff8a", "#ff8a3d", "#ffffff"];
 
-  // Phase: "count" (30./31. Dezember), "new" (1. Januar) oder "" – year ist das neue Jahr
+  const TZ = "Europe/Zurich";
+  const zurichFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
+  });
+
+  function zurichParts(date) {
+    const p = Object.fromEntries(zurichFmt.formatToParts(date).map((x) => [x.type, +x.value]));
+    return { y: p.year, mo: p.month - 1, d: p.day, h: p.hour % 24, mi: p.minute };
+  }
+
+  // Schweizer Mitternacht, auch über die Zeitumstellung hinweg
+  function zurichDate(y, mo, d, h, mi) {
+    const wall = Date.UTC(y, mo, d, h, mi);
+    const offset = (t) => {
+      const p = zurichParts(new Date(t));
+      return Date.UTC(p.y, p.mo, p.d, p.h, p.mi) - t;
+    };
+    let t = wall - offset(wall);
+    t = wall - offset(t);
+    return new Date(t);
+  }
+
+  // Phase: "count" (30./31. Dezember), "new" (1. Januar) oder "" – year ist das neue Jahr.
+  // Massgeblich ist der Schweizer Kalendertag, nicht die Zeitzone des Handys.
   function phaseOf(now = new Date()) {
-    const m = now.getMonth();
-    const d = now.getDate();
-    if (m === 11 && d >= 30) return { phase: "count", year: now.getFullYear() + 1 };
-    if (m === 0 && d === 1) return { phase: "new", year: now.getFullYear() };
+    const z = zurichParts(now);
+    if (z.mo === 11 && z.d >= 30) return { phase: "count", year: z.y + 1 };
+    if (z.mo === 0 && z.d === 1) return { phase: "new", year: z.y };
     return { phase: "", year: 0 };
   }
 
-  // Zeit bis Mitternacht des neuen Jahres; angebrochene Sekunden zählen noch
+  // Zeit bis 00:00 Schweizer Zeit am 1. Januar; angebrochene Sekunden zählen noch
   function remaining(now, year) {
-    const total = Math.max(0, Math.ceil((new Date(year, 0, 1) - now) / 1000));
+    const total = Math.max(0, Math.ceil((zurichDate(year, 0, 1, 0, 0) - now) / 1000));
     return { total, h: Math.floor(total / 3600), m: Math.floor(total / 60) % 60, s: total % 60 };
   }
 
@@ -253,11 +275,15 @@ const Silvester = (() => {
   // ---------- Dauerfeuerwerk: in der Karte und an Silvester/Neujahr dezent hinter der ganzen App ----------
 
   // Hinter der App nur am 31. Dezember und 1. Januar
-  const skyOn = (now) => (now.getMonth() === 11 && now.getDate() === 31) || (now.getMonth() === 0 && now.getDate() === 1);
+  const skyOn = (now) => {
+    const z = zurichParts(now);
+    return (z.mo === 11 && z.d === 31) || (z.mo === 0 && z.d === 1);
+  };
 
   // Pause zwischen zwei Raketen in Sekunden: rund um Mitternacht viel dichter
   function gapOf(now) {
-    const minutes = (now.getMonth() ? 1440 : 0) - (now.getHours() * 60 + now.getMinutes()); // bis (+) oder seit (−) Mitternacht
+    const z = zurichParts(now);
+    const minutes = (z.mo ? 1440 : 0) - (z.h * 60 + z.mi); // bis (+) oder seit (−) Mitternacht, Schweizer Zeit
     if (skyOn(now) && minutes <= 10 && minutes >= -30) return 0.45;
     return skyOn(now) && minutes <= 360 && minutes >= -120 ? 1 : 1.7;
   }
@@ -451,7 +477,7 @@ const Silvester = (() => {
     else init();
   }
 
-  return { phaseOf, remaining, subline, gapOf, skyOn, setWeather };
+  return { phaseOf, remaining, subline, gapOf, skyOn, setWeather, zurichParts };
 })();
 
 if (typeof module !== "undefined") module.exports = Silvester;

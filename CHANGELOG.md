@@ -1,5 +1,10 @@
 # Versionen
 
+## v3.16.0
+
+- **Geburtstag von Emil:** am 31. Dezember steht ganz oben ein festlicher Glückwunsch, ohne Altersangabe
+- **Silvester-Countdown** folgt direkt darunter und rechnet bis Mitternacht Schweizer Zeit
+
 ## v3.15.5
 
 - **Sichere Links:** News, GTA-Tipps und FCB-Meldungen öffnen nur echte Web-Adressen

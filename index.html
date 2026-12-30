@@ -71,6 +71,22 @@
   <main>
     <!-- ===== Wetter ===== -->
     <section class="view" id="view-wetter">
+      <!-- Geburtstag von Emil: nur am 31. Dezember Schweizer Zeit (geburtstag.js) -->
+      <section class="geburtstag" id="geburtstag" aria-labelledby="geburtstag-title" hidden></section>
+
+      <!-- Silvester-Special: nur vom 30. Dezember bis 1. Januar sichtbar (silvester.js) -->
+      <section class="silvester" id="silvester" aria-labelledby="silvester-title" hidden>
+        <h2 class="silvester-title" id="silvester-title"></h2>
+        <div class="silvester-clock mono" id="silvester-clock" role="timer">
+          <span><b id="silvester-h">00</b><small>Std</small></span><i aria-hidden="true">:</i>
+          <span><b id="silvester-m">00</b><small>Min</small></span><i aria-hidden="true">:</i>
+          <span><b id="silvester-s">00</b><small>Sek</small></span>
+        </div>
+        <p class="silvester-sub" id="silvester-sub"></p>
+        <p class="silvester-wx" id="silvester-wx" hidden></p>
+        <button class="silvester-fire" id="silvester-fire" type="button">🎆 Feuerwerk zünden</button>
+      </section>
+
       <!-- Adventskalender für Timo: nur vom 1. bis 24. Dezember sichtbar (advent.js) -->
       <section class="advent" id="advent" hidden>
         <div class="advent-head">
@@ -105,19 +121,6 @@
         </div>
         <div class="paris-chapters" id="paris-chapters"></div>
         <p class="paris-note">Ratgeber geprüft am 28. Dezember 2026. Zeiten und Preise können sich ändern. Er geht auch ohne Internet.</p>
-      </section>
-
-      <!-- Silvester-Special: nur vom 30. Dezember bis 1. Januar sichtbar (silvester.js) -->
-      <section class="silvester" id="silvester" aria-labelledby="silvester-title" hidden>
-        <h2 class="silvester-title" id="silvester-title"></h2>
-        <div class="silvester-clock mono" id="silvester-clock" role="timer">
-          <span><b id="silvester-h">00</b><small>Std</small></span><i aria-hidden="true">:</i>
-          <span><b id="silvester-m">00</b><small>Min</small></span><i aria-hidden="true">:</i>
-          <span><b id="silvester-s">00</b><small>Sek</small></span>
-        </div>
-        <p class="silvester-sub" id="silvester-sub"></p>
-        <p class="silvester-wx" id="silvester-wx" hidden></p>
-        <button class="silvester-fire" id="silvester-fire" type="button">🎆 Feuerwerk zünden</button>
       </section>
 
       <div class="hero panel">
@@ -573,6 +576,7 @@
   <script src="jump-game.js"></script>
   <script src="blocks-game.js"></script>
   <script src="advent.js"></script>
+  <script src="geburtstag.js"></script>
   <script src="silvester.js"></script>
   <script src="paris.js"></script>
   <script src="app.js"></script>

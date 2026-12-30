@@ -41,7 +41,7 @@ jobs:
       - name: Webseite zusammenstellen
         run: |
           mkdir _site
-          cp -r index.html styles.css app.js weather-fx.js fcb-live.js dani-chat.js gta-art.js gta-game.js chess-game.js arcade.js heist-game.js jump-game.js blocks-game.js advent.js silvester.js paris.js sound.js sw.js psalms.json manifest.webmanifest icons warnungen _site/
+          cp -r index.html styles.css app.js weather-fx.js fcb-live.js dani-chat.js gta-art.js gta-game.js chess-game.js arcade.js heist-game.js jump-game.js blocks-game.js advent.js geburtstag.js silvester.js paris.js sound.js sw.js psalms.json manifest.webmanifest icons warnungen _site/
           # Prüfsumme der App im Namen des Offline-Speichers: ändert sich eine Datei, holt der Service Worker alles neu
           HASH="$(cd _site && find . -type f ! -name sw.js | sort | xargs sha256sum | sha256sum | cut -c1-10)"
           sed -i -E "s/(wetter-psalm-v[0-9]+)/\\1-$HASH/" _site/sw.js
@@ -94,7 +94,7 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           if git cat-file -e "$BEFORE^{commit}" 2>/dev/null && \
-             git diff --quiet "$BEFORE" HEAD -- index.html styles.css app.js weather-fx.js fcb-live.js dani-chat.js gta-art.js gta-game.js chess-game.js arcade.js heist-game.js jump-game.js blocks-game.js advent.js silvester.js paris.js sound.js sw.js psalms.json manifest.webmanifest icons; then
+             git diff --quiet "$BEFORE" HEAD -- index.html styles.css app.js weather-fx.js fcb-live.js dani-chat.js gta-art.js gta-game.js chess-game.js arcade.js heist-game.js jump-game.js blocks-game.js advent.js geburtstag.js silvester.js paris.js sound.js sw.js psalms.json manifest.webmanifest icons; then
             echo "Keine Änderung an der App – keine Nachricht."
           else
             python3 scripts/update_nachricht.py warnungen/orte.json "$COMMIT_MESSAGE"

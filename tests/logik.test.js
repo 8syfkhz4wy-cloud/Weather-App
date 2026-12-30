@@ -235,25 +235,30 @@ test("GTA-Weihnachts-Look: jedes Jahr vom 12. bis und mit 25. Dezember", () => {
 
 test("Silvester: Feuerwerk hinter der App nur am 31. Dezember und 1. Januar, um Mitternacht am dichtesten", () => {
   const S = require("../silvester.js");
-  assert.deepEqual([[11, 30], [11, 31], [0, 1], [0, 2]].map(([m, d]) => S.skyOn(new Date(m ? 2026 : 2027, m, d, 12))), [false, true, true, false]);
-  const gap = (...a) => S.gapOf(new Date(...a));
-  assert.ok(gap(2026, 11, 31, 23, 55) < gap(2026, 11, 31, 20) && gap(2026, 11, 31, 20) < gap(2026, 11, 31, 9));
-  assert.equal(gap(2027, 0, 1, 0, 20), gap(2026, 11, 31, 23, 55));
-  assert.equal(gap(2027, 0, 1, 14), gap(2026, 11, 30, 23, 55)); // tagsüber und am 30. ruhig
+  const z = (iso) => new Date(iso);
+  assert.deepEqual(["2026-12-30T12:00:00+01:00", "2026-12-31T12:00:00+01:00", "2027-01-01T12:00:00+01:00", "2027-01-02T12:00:00+01:00"].map((iso) => S.skyOn(z(iso))), [false, true, true, false]);
+  const gap = (iso) => S.gapOf(z(iso));
+  assert.ok(gap("2026-12-31T23:55:00+01:00") < gap("2026-12-31T20:00:00+01:00") && gap("2026-12-31T20:00:00+01:00") < gap("2026-12-31T09:00:00+01:00"));
+  assert.equal(gap("2027-01-01T00:20:00+01:00"), gap("2026-12-31T23:55:00+01:00"));
+  assert.equal(gap("2027-01-01T14:00:00+01:00"), gap("2026-12-30T23:55:00+01:00")); // tagsüber und am 30. ruhig
 });
 
 test("Silvester: Countdown vom 30. Dezember bis Mitternacht, Neujahr am 1. Januar", () => {
   const S = require("../silvester.js");
-  assert.equal(S.phaseOf(new Date(2026, 11, 29, 23, 59)).phase, "");
-  assert.deepEqual(S.phaseOf(new Date(2026, 11, 30)), { phase: "count", year: 2027 });
-  assert.deepEqual(S.phaseOf(new Date(2026, 11, 31, 23, 59, 59)), { phase: "count", year: 2027 });
-  assert.deepEqual(S.phaseOf(new Date(2027, 0, 1)), { phase: "new", year: 2027 });
-  assert.equal(S.phaseOf(new Date(2027, 0, 2)).phase, "");
-  assert.deepEqual(S.phaseOf(new Date(2027, 11, 31)), { phase: "count", year: 2028 }); // jedes Jahr
-  assert.deepEqual(S.remaining(new Date(2026, 11, 30), 2027), { total: 172800, h: 48, m: 0, s: 0 });
-  assert.deepEqual(S.remaining(new Date(2026, 11, 31, 22, 58, 57), 2027), { total: 3663, h: 1, m: 1, s: 3 });
-  assert.equal(S.remaining(new Date(2026, 11, 31, 23, 59, 59, 400), 2027).total, 1);
-  assert.equal(S.remaining(new Date(2027, 0, 1), 2027).total, 0);
+  const z = (iso) => new Date(iso);
+  assert.equal(S.phaseOf(z("2026-12-29T23:59:00+01:00")).phase, "");
+  assert.deepEqual(S.phaseOf(z("2026-12-30T00:00:00+01:00")), { phase: "count", year: 2027 });
+  assert.deepEqual(S.phaseOf(z("2026-12-31T23:59:59+01:00")), { phase: "count", year: 2027 });
+  assert.deepEqual(S.phaseOf(z("2027-01-01T00:00:00+01:00")), { phase: "new", year: 2027 });
+  assert.equal(S.phaseOf(z("2027-01-02T00:00:00+01:00")).phase, "");
+  assert.deepEqual(S.phaseOf(z("2027-12-31T12:00:00+01:00")), { phase: "count", year: 2028 }); // jedes Jahr
+  // Handy in Tokio: in der Schweiz ist noch 31. Dezember, dort schon 1. Januar
+  assert.equal(S.phaseOf(z("2026-12-31T16:30:00Z")).phase, "count");
+  assert.equal(S.phaseOf(z("2026-12-31T23:30:00Z")).phase, "new");
+  assert.deepEqual(S.remaining(z("2026-12-30T00:00:00+01:00"), 2027), { total: 172800, h: 48, m: 0, s: 0 });
+  assert.deepEqual(S.remaining(z("2026-12-31T22:58:57+01:00"), 2027), { total: 3663, h: 1, m: 1, s: 3 });
+  assert.equal(S.remaining(z("2026-12-31T23:59:59.400+01:00"), 2027).total, 1);
+  assert.equal(S.remaining(z("2027-01-01T00:00:00+01:00"), 2027).total, 0);
   // GTA-Bild: gleiche Tage, nie zusammen mit Weihnachten
   for (const [d, on] of [[new Date(2026, 11, 29), false], [new Date(2026, 11, 30), true], [new Date(2027, 0, 1, 23, 59), true], [new Date(2027, 0, 2), false], [new Date(2026, 11, 20), false]]) {
     assert.equal(GtaArt.silvester(d), on, String(d));
@@ -261,6 +266,21 @@ test("Silvester: Countdown vom 30. Dezember bis Mitternacht, Neujahr am 1. Janua
     assert.equal(/ga-partyhat/.test(GtaArt.svg("#ff3d8b", "heute", d)), on);
     if (on) assert.doesNotMatch(GtaArt.svg("#ff3d8b", "heute", d), /ga-hat|ga-xmas/);
   }
+});
+
+test("Geburtstag: Banner nur am 31. Dezember Schweizer Zeit, ohne Altersangabe", () => {
+  const B = require("../geburtstag.js");
+  assert.equal(B.CONFIG.name, "Emil");
+  assert.equal(B.CONFIG.month, 12);
+  assert.equal(B.CONFIG.day, 31);
+  assert.equal(B.active(new Date("2026-12-30T23:59:00+01:00")), false);
+  assert.equal(B.active(new Date("2026-12-31T00:00:00+01:00")), true);
+  assert.equal(B.active(new Date("2026-12-31T23:59:00+01:00")), true);
+  assert.equal(B.active(new Date("2027-01-01T00:00:00+01:00")), false);
+  // In Tokio ist es schon 1. Januar, in der Schweiz noch der 31. Dezember
+  assert.equal(B.active(new Date("2026-12-31T16:30:00Z")), true);
+  assert.equal(B.active(new Date("2026-12-31T23:30:00Z")), false);
+  assert.equal(B.active(new Date("2027-12-31T12:00:00+01:00")), true); // jedes Jahr
 });
 
 test("Paris-Special: nur 27. Dezember 2026 bis 1. Januar 2027, jeden Tag ein Tipp, Nummern stimmen mit den Links überein", () => {

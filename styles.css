@@ -760,7 +760,49 @@ body[data-sky^="storm"] .hero-icon { animation: float 5s ease-in-out infinite, z
   .advent::before, .advent-door.today, .advent-door.shake, .advent-sheet[open] { animation: none; }
 }
 
-/* Silvester-Special (silvester.js): 30. Dezember bis 1. Januar ganz oben */
+/* Geburtstag von Emil: nur am 31. Dezember, über dem Silvester-Countdown */
+.geburtstag {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 12px;
+  padding: 14px 16px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  text-align: center;
+  background:
+    radial-gradient(90% 80% at 50% 0%, rgba(255, 143, 200, 0.28), transparent 70%) padding-box,
+    linear-gradient(170deg, #3a1048, #12081c 78%) padding-box,
+    linear-gradient(135deg, #ffd34d, #ff3d8b 45%, #3ddcff) border-box;
+  box-shadow: 0 0 28px -8px #ff3d8b;
+}
+.geburtstag[hidden] { display: none; }
+.bday-art { display: block; width: 100%; height: 78px; margin: 0 0 4px; }
+.bday-kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd98a; }
+.bday-title {
+  margin: 4px 0 8px;
+  font-family: var(--display);
+  font-size: 28px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.12;
+  color: #fff;
+  text-shadow: 0 0 16px rgba(255, 61, 139, 0.55);
+}
+.bday-wish { margin: 0 auto; max-width: 28em; font-size: 15px; line-height: 1.45; color: #f6e9ff; }
+.geburtstag:not(.calm) .bday-balloons { animation: bdayfloat 3.6s ease-in-out infinite; }
+.geburtstag:not(.calm) .bday-confetti { animation: bdayfall 2.8s ease-in-out infinite; }
+@keyframes bdayfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes bdayfall { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(4px); opacity: 0.75; } }
+@media (max-width: 380px) {
+  .bday-title { font-size: 24px; }
+  .bday-wish { font-size: 14px; }
+  .bday-art { height: 68px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .geburtstag .bday-balloons, .geburtstag .bday-confetti { animation: none; }
+}
+
+/* Silvester-Special (silvester.js): 30. Dezember bis 1. Januar, am 31. direkt unter dem Geburtstag */
 .silvester {
   position: relative;
   overflow: hidden;
