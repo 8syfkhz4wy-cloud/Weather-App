@@ -1,5 +1,14 @@
 # Versionen
 
+## v3.15.5
+
+- **Sichere Links:** News, GTA-Tipps und FCB-Meldungen öffnen nur echte Web-Adressen
+- **Polarnacht und Mitternachtssonne:** statt Aufgang und Untergang um 00:00 steht der richtige Hinweis
+- **Paris-Wetter:** «Heute in Paris» folgt dem Kalendertag in Paris, auch wenn das Handy in einer anderen Zeitzone steht
+- **Laden:** hängende Abrufe brechen nach kurzer Zeit ab; die Warn-Orte gehen auch offline
+- **Texte:** GTA-Titel ohne «[Guide]», Versionszeile ohne doppelte Versionsnummer, klarere Wind-Schwelle
+- Kleine Handys: Paris-Wetter und Psalm-Datum besser lesbar; Suche und Knöpfe mit sichtbarem Tastaturfokus
+
 ## v3.15.4
 
 - **FCB-News:** Der aktuelle Trainer hat Vorrang vor früheren Trainern

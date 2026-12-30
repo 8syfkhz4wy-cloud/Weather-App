@@ -39,6 +39,10 @@ body {
 }
 
 button { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #ff8fc8;
+  outline-offset: 2px;
+}
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 
@@ -1987,6 +1991,10 @@ body:not([data-tab="fcb"]) .radar-ctl input { accent-color: #ff3d8b; }
 
 /* Psalm: Überschrift im Sonnenuntergangs-Verlauf, Text bleibt gut lesbar in Serifen */
 body:not([data-tab="fcb"]) .psalm-date { font-family: var(--display); font-size: 14px; font-style: italic; font-weight: 800; letter-spacing: 0.08em; color: #ff8fc8; }
+@media (max-width: 360px) {
+  body:not([data-tab="fcb"]) .psalm-date { font-size: 12px; letter-spacing: 0.04em; }
+  body:not([data-tab="fcb"]) .psalm-ref { font-size: 32px; }
+}
 body:not([data-tab="fcb"]) .psalm-ref {
   padding-right: 8px;
   font-family: var(--display);
@@ -2657,9 +2665,9 @@ body:has(> dialog.game[open]) > :not(dialog) *::before, body:has(> dialog.game[o
 .paris-note { margin: 4px 12px 12px; font-size: 12px; line-height: 1.4; color: #aeb8d8; }
 @media (min-width: 431px) { .paris-top { aspect-ratio: 390 / 150; } }
 @media (max-width: 380px) {
-  .paris-top { padding-right: 98px; }
+  .paris-top { padding-right: 86px; }
   .paris-art svg { transform: translateX(36px); } /* Turm weiter rechts, frei vom Text */
-  .paris-wx { font-size: 13px; }
+  .paris-wx { font-size: 12px; line-height: 1.35; }
   .paris-kicker { font-size: 12px; }
   .paris-title { font-size: 22px; }
   .paris-sos span { font-size: 11px; }
