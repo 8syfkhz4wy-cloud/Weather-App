@@ -545,7 +545,7 @@ if ("IntersectionObserver" in window) {
     (entries) => entries.forEach((e) => e.target.classList.toggle("offscreen", !e.isIntersecting)),
     { rootMargin: "80px 0px" }
   );
-  ["#gta-card", "#news-card", "#advent", "#paris", "#silvester", ".hero"].forEach((sel) => {
+  ["#gta-card", "#news-card", "#advent", "#geburtstag", "#paris", "#silvester", ".hero"].forEach((sel) => {
     const node = $(sel);
     if (node) io.observe(node);
   });

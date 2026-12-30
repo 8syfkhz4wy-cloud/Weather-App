@@ -1158,9 +1158,17 @@ test("Paris-Special: Notruf, Tipp, Wetter, Kapitel und Ortswahl; danach verschwu
     assert.match(await text(page, "#paris-wx"), /^Heute in Paris: -?\d+° bis -?\d+° · \S+/);
     assert.match(await text(page, "#paris-tip"), /17 Uhr/);
     assert.equal(await page.getAttribute(".paris-sos a", "href"), "tel:112");
-    // Karte steht über dem Silvester-Countdown, ihr Kopf ist so breit wie sie selbst
+    // Am 31. Dezember: Geburtstag ganz oben, Countdown direkt darunter, Paris danach
+    assert.equal(await page.locator("#geburtstag").isVisible(), true);
+    assert.match(await text(page, "#geburtstag-title"), /Alles Gute zum Geburtstag, Emil!/);
+    assert.doesNotMatch(await page.locator("#geburtstag").innerText(), /\d+\s*Jahr/);
     assert.ok(await page.evaluate(() => document.querySelector(".paris-top").offsetWidth <= document.querySelector("#paris").offsetWidth));
-    assert.ok(await page.evaluate(() => document.querySelector("#paris").getBoundingClientRect().bottom < document.querySelector("#silvester").getBoundingClientRect().top));
+    assert.ok(await page.evaluate(() => {
+      const b = document.querySelector("#geburtstag").getBoundingClientRect();
+      const s = document.querySelector("#silvester").getBoundingClientRect();
+      const p = document.querySelector("#paris").getBoundingClientRect();
+      return b.bottom <= s.top + 1 && s.bottom <= p.top + 1;
+    }));
     for (const name of ["PSG-Special", "Notfall", "Sicherheit", "Unterwegs", "Zu zweit", "Silvester", "Wissenswertes"]) {
       await page.click(`.paris-ch summary:has-text("${name}")`);
       await page.waitForFunction((n) => {
@@ -1333,6 +1341,44 @@ test("Paris-Wetter folgt dem Kalendertag in Paris, nicht der Geräte-Zeitzone", 
   assert.notEqual(expect.paris, expect.device);
   assert.match(shown, new RegExp(`^Heute in Paris: ${expect.line}`));
   assert.equal(await page.locator("#search-input").getAttribute("aria-label"), "Stadt oder Ort suchen");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Geburtstag und Countdown: nur am 31. Dezember, Countdown bis Mitternacht, danach Neujahrsgruss", async () => {
+  let { ctx, page, errors } = await openApp({ clock: new Date("2026-12-30T18:00:00+01:00") });
+  assert.equal(await page.locator("#geburtstag").isVisible(), false);
+  assert.equal(await page.locator("#silvester").isVisible(), true);
+  await ctx.close();
+
+  ({ ctx, page, errors } = await openApp({
+    timezoneId: "Asia/Tokyo",
+    clock: new Date("2026-12-31T16:30:00Z"), // Tokio schon 1. Januar, Schweiz noch 31. Dezember 17:30
+  }));
+  await page.waitForSelector("#geburtstag", { state: "visible" });
+  assert.match(await text(page, "#geburtstag-title"), /^Alles Gute zum Geburtstag, Emil!$/);
+  assert.match(await text(page, "#geburtstag"), /Freude, Gesundheit/);
+  assert.equal(await text(page, "#silvester-title"), "Countdown 2027");
+  assert.ok(await page.evaluate(() => document.querySelector("#geburtstag").getBoundingClientRect().bottom <= document.querySelector("#silvester").getBoundingClientRect().top + 1));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+
+  ({ ctx, page, errors } = await openApp({ clock: new Date("2026-12-31T23:59:50+01:00") }));
+  await page.clock.setFixedTime(new Date("2027-01-01T00:00:00+01:00"));
+  await page.waitForFunction(() => document.querySelector("#geburtstag").hidden);
+  await page.waitForFunction(() => document.querySelector("#silvester-title").textContent === "Frohes neues Jahr 2027!");
+  assert.equal(await text(page, "#silvester-title"), "Frohes neues Jahr 2027!");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+
+  ({ ctx, page, errors } = await openApp({
+    device: { ...devices["iPhone SE"], reducedMotion: "reduce" },
+    clock: new Date("2026-12-31T10:00:00+01:00"),
+  }));
+  await page.waitForSelector("#geburtstag", { state: "visible" });
+  assert.equal(await page.locator("#geburtstag").evaluate((n) => n.classList.contains("calm")), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

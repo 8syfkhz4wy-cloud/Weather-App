@@ -71,8 +71,10 @@ Fünf Bereiche über die Tab-Leiste (Wetter, Radar, Psalm, FCB, Warnungen):
   dazu das PSG-Special (Spiel, Tabelle, Stars, Shop, Stadiontour, Meldungen),
   mit Tipp des Tages und Wetter in Paris; die Texte gehen auch offline. `scripts/paris_news.py` sammelt
   bei jeder Veröffentlichung aktuelle Meldungen (`paris.json`)
-- **Silvester-Special** (`silvester.js`): vom 30. Dezember bis 1. Januar ganz oben im
-  Wetter-Bereich. Countdown bis Mitternacht mit dem Wetter um Mitternacht, dann einmal pro Jahr ein
+- **Geburtstag von Emil** (`geburtstag.js`): am 31. Dezember (Schweizer Zeit) ganz oben auf der
+  Startseite, mit Glückwunsch, Ballonen und Konfetti. Ohne Altersangabe, geht auch offline.
+- **Silvester-Special** (`silvester.js`): vom 30. Dezember bis 1. Januar im
+  Wetter-Bereich, am 31. Dezember direkt unter dem Geburtstagsbanner. Countdown bis Mitternacht mit dem Wetter um Mitternacht, dann einmal pro Jahr ein
   Feuerwerk mit Neujahrsgruss über der ganzen App (bei «Bewegung reduzieren» nur der Gruss in der Karte).
   In der Karte steigen laufend Raketen, am 31. Dezember und 1. Januar auch dezent hinter der App;
   die letzten zehn Sekunden zählt eine grosse Zahl herunter.
