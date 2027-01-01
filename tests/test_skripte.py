@@ -364,6 +364,8 @@ class FcbFeeds(unittest.TestCase):
                        f"<source url='x'>{s}</source></item>" for i, (t, s) in enumerate([
                            ("Sport-News aus der Schweiz und der Welt – aktuell im Ticker", "Schweiz heute"),
                            ("Cyberangriff auf die Uni Basel", "Basler Zeitung"),
+                           ("Nach Suizidversuch: Ex-FCB-Chef geht es besser", "Blick"),
+                           ("Spielinfo | SV Elversberg - FC Basel", "Portal"),
                            ("Okoroji erlief sich eine Bestmarke", "https://www.kicker.ch/")]))
         with mock.patch.object(f, "fetch", return_value=f"<rss><channel>{rows}</channel></rss>".encode()):
             items = f.feed_items("https://news.google.com/rss/test", None)

@@ -129,10 +129,11 @@ FEEDS = [
     ("https://partner-feeds.20min.ch/rss/20minuten/sport", "20 Minuten"),
 ]
 ABOUT_FCB = re.compile(r"\bFCB\b|FC Basel|\bBasel\b|Basler|Rotblau", re.I)
-# Leere Portal-Überschriften und Basler Themen ohne Fussball, die Google News mitliefert
+# Leere Portal-Überschriften und Basler Themen ohne Fussball, die Google News mitliefert; dazu Suizid-Meldungen
 NO_NEWS = re.compile(r"aktuell im ticker|^sport-news\b|^spielinfo\b|\buni(versität)? basel|cyber|hacker|"
                      r"\behc\b|\bkids\b|\bcamps?\b|melde dich|gewinnspiel|fanshop|"
-                     r"schwimm|\w*hockey|handball|volleyball|basketball|\btennis|swiss indoors", re.I)
+                     r"schwimm|\w*hockey|handball|volleyball|basketball|\btennis|swiss indoors|"
+                     r"suizid|selbstmord|selbsttötung|freitod", re.I)
 _feed_cache = {}
 
 
