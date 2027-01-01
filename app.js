@@ -587,7 +587,10 @@ function fetchT(url, ms = 15000, cache = "no-store") {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   // "no-store": nie eine alte Antwort aus dem Zwischenspeicher des Browsers (iOS hält sie sonst teils fest)
-  return fetch(url, { cache, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  return fetch(url, { cache, signal: ctrl.signal }).finally(() => clearTimeout(timer)).then((res) => {
+    setTimeout(() => ctrl.abort(), ms); // auch der Inhalt darf nicht endlos hängen; ist er schon da, passiert nichts
+    return res;
+  });
 }
 
 async function fetchWeather(place) {

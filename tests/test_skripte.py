@@ -139,6 +139,13 @@ class Warnungen(unittest.TestCase):
         self.assertEqual(self.labels(temp=-1, code=73, snow=0.5), ["Glättegefahr", "Starker Schneefall"])
         self.assertEqual(self.labels(temp=0, code=67, rain=1), ["Glatteis"])
 
+    def test_luecke_in_den_daten(self):
+        # Ein fehlender Wert darf die anderen Warnungen nicht verhindern
+        fc = forecast(gust=80)
+        i = next(i for i, t in enumerate(fc["hourly"]["time"]) if t > fc["current"]["time"]) + 2
+        fc["hourly"]["temperature_2m"][i] = fc["hourly"]["weather_code"][i + 1] = None
+        self.assertEqual([w["label"] for w in self.w.find_warnings(fc)], ["Sturmböen"])
+
     def test_ueberfrierende_naesse(self):
         # Regen bis 13 Uhr bei +3 °C, danach Frost: nasse Strassen frieren um 14 Uhr
         fc = forecast(temp=3.0)
@@ -188,6 +195,11 @@ class FcbLive(unittest.TestCase):
         fx = self.f.fixture(["FUSSBALL 18.11.26 10:00 (21.-23.11.) Lugano - Basel SO 16.30 Uhr"])
         self.assertEqual(fx["kickoff"], datetime(2026, 11, 22, 16, 30, tzinfo=self.f.TZ))
         self.assertFalse(fx["basel_home"])
+
+    def test_dezember_runde_auf_januar_seite(self):
+        for day, want in [("MI", (2026, 12, 30)), ("SA", (2027, 1, 2))]:
+            fx = self.f.fixture([f"FUSSBALL 01.01.27 10:00 (29.12.-2.1.) Basel - Sion {day} 18.00 Uhr"])
+            self.assertEqual(fx["kickoff"], datetime(*want, 18, 0, tzinfo=self.f.TZ))
 
     def simulate(self, scored):
         """Spieltag ab 16:20 durchspielen, Anpfiff 16:30; optional 1:0 ab 17:00."""
@@ -279,6 +291,52 @@ class DaniKommentar(unittest.TestCase):
         for answer in topics[0]["answers"]:
             self.assertIn("(Blick, Di 24.11.)", answer)
             self.assertFalse(any(k in answer for k in self.f.KAFKA))
+
+
+class DaniTakt(unittest.TestCase):
+    """Dani macht keine Sprüche über Tod, Krankheit und Gewalt und deutet Schlagzeilen richtig."""
+    def setUp(self):
+        self.f = load("fcb")
+
+    def test_schweigt_bei_schweren_themen(self):
+        from datetime import date
+        for t in ["Nach Suizidversuch: Ex-FCB-Chef geht es besser", "FCB trauert um Klublegende", "Früherer Basler Goalie gestorben",
+                  "Ex-Basler an Krebs erkrankt", "Tödlicher Unfall: Fan stirbt"]:
+            self.assertTrue(self.f.off_limits(t), t)
+            item = {"title": t + " Shaqiri", "source": "Blick", "published": "2026-12-30T10:00:00+00:00"}
+            lines = self.f.expert_comment([item], date(2026, 12, 30), [], [], [item])["lines"]
+            self.assertFalse(any(t in l for l in lines), t)
+            squad = {"groups": [{"players": [{"name": "Xherdan Shaqiri"}]}]}
+            self.assertEqual(self.f.chat_topics([item], [item], squad, date(2026, 12, 30)), [])
+        for t in ["FCB krebst im Tabellenkeller", "Trauerspiel in Thun", "Totomat: FCB siegt", "Shaqiri trifft doppelt"]:
+            self.assertFalse(self.f.off_limits(t), t)
+
+    def test_meldung_bleibt_in_den_news(self):
+        items = [{"title": t, "url": f"https://a.example/{i}", "source": "Blick", "published": "2026-12-28T10:00:00+00:00"}
+                 for i, t in enumerate(["FCB trauert um Klublegende", "Shaqiri trifft"])]
+        with mock.patch.object(self.f, "fcb_items", return_value=items):
+            self.assertEqual([(n["title"], n.get("serious", False)) for n in self.f.load_news()],
+                             [("FCB trauert um Klublegende", True), ("Shaqiri trifft", False)])
+
+    def test_stimmung_nach_ganzen_woertern(self):
+        import re
+        def first(title):
+            return next((mood for pattern, mood, _ in self.f.REACTIONS if re.search(pattern, title, re.I)), "–")
+        for t in ["Navarro beim FCB", "Brot und Spiele", "Der Höhepunkt der Hinrunde", "Zeitpunkt noch offen", "Deal besiegelt", "Eichner beeindruckt"]:
+            self.assertEqual(first(t), "–", t)
+        for t, mood in [("Heimsieg gegen Lugano", "gut"), ("Basel besiegt Sion", "gut"), ("FCB bleibt sieglos", "schlecht"),
+                        ("Last-Minute-Punkt in Thun", "schlecht"), ("Gelb-Rot gegen Ajeti", "schlecht"), ("VAR-Ärger", "schlecht")]:
+            self.assertEqual(first(t), mood, t)
+        self.assertFalse(self.f.MATCH.search("Der Höhepunkt des Jahres"))
+        self.assertTrue(self.f.MATCH.search("Nach 2:0-Führung nur ein Punkt"))
+
+    def test_gegner_als_ganzes_wort(self):
+        from datetime import date
+        def words(title):
+            topics = self.f.chat_topics([{"title": title, "source": "SRF", "published": "2026-12-30T10:00:00+00:00"}], [], {}, date(2026, 12, 30))
+            return topics[0]["words"] if topics else []
+        self.assertEqual(words("Diskussion um den FCB"), [])
+        self.assertEqual(words("FCB reist nach Sion"), ["sion"])
 
 
 class FcbFeeds(unittest.TestCase):

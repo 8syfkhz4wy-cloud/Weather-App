@@ -69,7 +69,11 @@ def find_warnings(forecast):
     # für die vorausgehende Stunde, der Wert um 15:00 also für 14–15 Uhr.
     now = forecast["current"]["time"]
     start = next((i for i, t in enumerate(h["time"]) if t > now), len(h["time"]) - 1)
-    hours = range(start, min(start + HOURS_AHEAD, len(h["time"])))
+    # Stunden ohne Temperatur oder Wettercode auslassen, statt an der Lücke alle Warnungen zu verlieren
+    hours = [i for i in range(start, min(start + HOURS_AHEAD, len(h["time"])))
+             if h["temperature_2m"][i] is not None and h["weather_code"][i] is not None]
+    if not hours:
+        raise ValueError("keine Stundenwerte")
 
     def first(pred):
         return next((h["time"][i] for i in hours if pred(i)), None)

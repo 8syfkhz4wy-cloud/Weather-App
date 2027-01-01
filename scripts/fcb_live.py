@@ -60,7 +60,8 @@ def kickoff_date(text, base, weekday, hh, mm):
     r = re.search(r"\((\d{1,2})\.(?:(\d{1,2})\.)?\s*-\s*(\d{1,2})\.(\d{1,2})\.\)", text)
     if r:
         month = int(r[2] or r[4])
-        year = base.year + (1 if month < base.month - 6 else 0)
+        # Runde im neuen Jahr, oder Runde vom Dezember auf einer Seite vom Januar
+        year = base.year + (1 if month < base.month - 6 else -1 if month > base.month + 6 else 0)
         d = datetime(year, month, int(r[1]), hh, mm, tzinfo=TZ)
         for _ in range(10):
             if d.weekday() == weekday:

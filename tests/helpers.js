@@ -6,6 +6,10 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
+// Die Testseiten laufen in Schweizer Zeit. Das nachgebaute Wetter muss denselben Kalendertag haben,
+// auch wenn der Rechner (GitHub: UTC) zwischen 23 und 24 Uhr noch beim Vortag ist
+process.env.TZ = "Europe/Zurich";
+
 const ROOT = path.join(__dirname, "..");
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -32,11 +36,11 @@ function startServer() {
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-// Open-Meteo-Antwort mit 7 Tagen, relativ zur aktuellen Uhrzeit.
+// Open-Meteo-Antwort mit 7 Tagen, relativ zur aktuellen Uhrzeit oder zu opts.now (gestellte Uhr des Tests).
 // opts: temp (Verschiebung), storm, hail, gust (Böen in km/h), snow (cm pro Stunde), cold (Temperatur fix),
 // polar: "night" (Polarnacht) oder "day" (Mitternachtssonne)
 function weather(opts = {}) {
-  const now = new Date();
+  const now = opts.now ? new Date(opts.now) : new Date();
   now.setSeconds(0, 0);
   now.setMinutes(Math.floor(now.getMinutes() / 15) * 15);
   const day0 = new Date(now);
@@ -156,7 +160,7 @@ const TELETEXT = {
 
 // Alle externen Anfragen auf nachgebaute Antworten lenken. Gibt Zähler und Schalter zurück.
 async function mockNetwork(page, opts = {}) {
-  const ctl = { forecastCalls: 0, failForecast: false, weather: opts.weather || {}, geocode: opts.geocode };
+  const ctl = { forecastCalls: 0, failForecast: false, weather: { now: opts.clock, ...opts.weather }, geocode: opts.geocode };
   await page.route(/api\.open-meteo\.com\/v1\/forecast/, (r) => {
     // Kurzabfrage des Paris-Specials (paris.js) nicht mitzählen
     if (!/[?&]current=/.test(r.request().url())) return ctl.failForecast ? r.abort() : r.fulfill({ json: weather(ctl.weather) });

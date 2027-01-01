@@ -47,6 +47,7 @@ const FcbLive = (() => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
     const res = await fetch(`${API}${n}`, { cache: "no-store", signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    setTimeout(() => ctrl.abort(), 12000); // bleibt der Inhalt hängen, sonst stünde der Ticker still
     if (!res.ok) throw new Error(`Teletext ${n}: ${res.status}`);
     const d = await res.json();
     return (d.subpages || []).map((s) => (s.ep1Info && s.ep1Info.contentText) || "");
@@ -71,7 +72,8 @@ const FcbLive = (() => {
     if (r) {
       const endMonth = +r[4] - 1;
       const startMonth = r[2] ? +r[2] - 1 : endMonth;
-      const year = b.y + (startMonth < b.mo - 6 ? 1 : 0); // Runde im neuen Jahr
+      // Runde im neuen Jahr, oder Runde vom Dezember auf einer Seite vom Januar
+      const year = b.y + (startMonth < b.mo - 6 ? 1 : startMonth > b.mo + 6 ? -1 : 0);
       for (let i = 0; i < 10; i++) {
         if (weekdayOf(year, startMonth, +r[1] + i) === weekday) return at(year, startMonth, +r[1], i);
       }

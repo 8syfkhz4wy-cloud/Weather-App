@@ -1,5 +1,13 @@
 # Versionen
 
+## v3.16.1
+
+- **Dani versteht besser:** «Wer spielt im Sturm?», «Wie alt ist der FCB?» oder «Ich bin FCZ-Fan» bekommen die passende Antwort, und «Schade» ist kein Abschied mehr
+- **Keine Sprüche bei ernsten Themen:** Meldungen über Tod, schwere Krankheit oder Gewalt stehen weiter in den News, Dani lässt sie weg
+- **Spielplan über Neujahr:** Spiele Ende Dezember bekommen auch im Januar das richtige Jahr
+- **Schlechter Empfang:** Bleibt eine Antwort mitten im Laden hängen, bricht die App ab und versucht es später wieder, statt den Liveticker anzuhalten
+- **Wetterwarnungen:** Ein fehlender Wert in der Vorhersage verhindert nicht mehr alle Warnungen für den Ort
+
 ## v3.16.0
 
 - **Geburtstag von Emil:** am 31. Dezember steht ganz oben ein festlicher Glückwunsch, ohne Altersangabe
