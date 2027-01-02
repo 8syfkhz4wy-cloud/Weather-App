@@ -113,7 +113,7 @@ GUIDE = re.compile(r"how to|where to (find|get)|locations?\b|guide|\btips?\b|tri
 # Meldungen über Entwicklung, Verkauf und Streit sind keine Tipps
 NEWS_ONLY = re.compile(r"\b(says|said|reveals?|confirms?|interview|lawsuit|klage|shitstorm|sales|verkauf|"
                        r"verkauft|umsatz|aktie|share price|leak|gerücht|rumou?r|delay|verschieb|trailer|"
-                       r"review|test:|wertung|cut from|gestrichen|developers?|entwickler|ki-)", re.I)
+                       r"review|test:|wertung|cut from|gestrichen|developers?|entwickler|youtubers?|ki-)", re.I)
 
 
 def categorize(title, teaser):

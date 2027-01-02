@@ -5,6 +5,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
+const http = require("node:http");
 const path = require("node:path");
 const { chromium, devices } = require("playwright");
 const { startServer, weather, mockNetwork, watchErrors, ttStamp, ROOT } = require("./helpers.js");
@@ -39,7 +40,7 @@ async function openApp({ device = devices["iPhone 13"], viewport, storage, net, 
   });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  const ctl = await mockNetwork(page, net);
+  const ctl = await mockNetwork(page, { clock, ...net });
   if (clock) await page.clock.setFixedTime(clock);
   await page.goto(srv.url);
   if (wait) await page.waitForFunction(() => document.querySelector("#temp").textContent !== "--°" && document.querySelectorAll("#daily li").length === 7);
@@ -792,6 +793,23 @@ test("Start mit gespeichertem Standort: nur ein Wetterabruf, gespeicherter Tab b
   await page.click("#btn-refresh");
   await page.waitForTimeout(1500);
   assert.equal(ctl.forecastCalls, 2);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Antwort bleibt mitten im Inhalt hängen: Abbruch nach dem Zeitlimit", async () => {
+  // Kopfzeilen und Anfang kommen an, der Rest nie (schlechter Empfang)
+  const stuck = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+    res.write('{"a":');
+  });
+  await new Promise((resolve) => stuck.listen(0, "127.0.0.1", resolve));
+  const { ctx, page, errors } = await openApp();
+  const load = page.evaluate((url) => fetchT(url, 500).then((r) => r.json()).then(() => "geladen", () => "abgebrochen"), `http://127.0.0.1:${stuck.address().port}/`);
+  const result = await Promise.race([load, new Promise((resolve) => setTimeout(resolve, 8000, "hängt"))]);
+  stuck.closeAllConnections();
+  stuck.close();
+  assert.equal(result, "abgebrochen");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -118,8 +118,8 @@ const DaniChat = (() => {
 
   // Wie man im Chat nach einem Team fragt → Name in der Teletext-Tabelle
   const TABLE_TEAMS = [
-    [/\bgc\b|grasshopper|hoppers/, "GC"], [/\byb\b|young boys|bern|bärn/, "YB"], [/fcz|zürich|züri|zuerich/, "Zürich"],
-    [/st\.? ?gallen|sanggalle/, "St.Gallen"], [/luzern|luzärn/, "Luzern"], [/lugano/, "Lugano"], [/sion|sitten/, "Sion"],
+    [/\bgc\b|grasshopper|hoppers/, "GC"], [/\byb\b|young boys|\bbern(er)?\b|bärn/, "YB"], [/fcz|zürich|züri|zuerich/, "Zürich"],
+    [/st\.? ?gallen|sanggalle/, "St.Gallen"], [/luzern|luzärn/, "Luzern"], [/lugano/, "Lugano"], [/\bsion\b|sitten/, "Sion"],
     [/thun/, "Thun"], [/lausanne/, "Lausanne"], [/servette|genf/, "Servette"], [/winterthur|winti/, "Winterthur"], [/vaduz/, "Vaduz"],
   ];
 
@@ -166,7 +166,7 @@ const DaniChat = (() => {
   // Bei Fragen zum Trainer zuerst die neueste Schlagzeile dazu, damit die Antwort stimmt
   function trainerNow(ctx, q) {
     if (!/trainer|coach/.test(q)) return []; // nur nach der Taktik gefragt
-    const n = ((ctx && ctx.fcb && ctx.fcb.news) || []).find((x) => /trainer|coach/i.test(x.title));
+    const n = ((ctx && ctx.fcb && ctx.fcb.news) || []).find((x) => !x.serious && /trainer|coach/i.test(x.title));
     return n ? [`S Neischte zum Trainer: «${n.title}» (${n.source || "Medie"}).`] : [];
   }
 
@@ -177,7 +177,7 @@ const DaniChat = (() => {
   }
 
   function news(ctx) {
-    const items = (ctx.fcb && ctx.fcb.news) || [];
+    const items = ((ctx.fcb && ctx.fcb.news) || []).filter((n) => !n.serious); // Gewalt, Tod, Krankheit: nichts für Dani
     if (!items.length) return ["Hüt isch s ruhig um dr FCB. Viel z ruhig – ych bruuch Fuessball, gopferdammi!"];
     return [`S Neischte: «${items[0].title}» (${items[0].source || "Medie"}).`, items[1] ? `Und no das: «${items[1].title}». Dr Räscht stoht bi de News, lueg sälber!` : "Meh stoht bi de News, lueg sälber!"];
   }
@@ -213,7 +213,7 @@ const DaniChat = (() => {
   function squad(ctx, q) {
     const all = players(ctx);
     if (!all.length) return ["Dr Kader han ych grad nit im Grind – lueg unter «Kader», dört stoht jede einzelne."];
-    const wanted = /goalie|torh|tor(wart|hüter)|kasten/.test(q) ? /tor/i : /abwehr|verteidig/.test(q) ? /abwehr|verteid/i : /mittelfeld/.test(q) ? /mittelfeld/i : /sturm|stürm|angriff/.test(q) ? /sturm|angriff/i : null;
+    const wanted = /goalie|torh|tor(wart|hüter)|kasten/.test(q) ? /tor/i : /abwehr|verteidig/.test(q) ? /abwehr|verteid/i : /mittelfeld/.test(q) ? /mittelfeld/i : /sturm|stürm|angriff/.test(q) ? /sturm|stürm|angriff/i : null;
     const list = wanted ? all.filter((p) => wanted.test(p.group)) : [];
     if (list.length) return [`${list[0].group}: ${list.map((p) => p.name).join(", ")}. Alles Rotblaui, alles unseri Jungs!`];
     return [`${all.length} Maa stöhn im Kader. Alli Näme und Nummere findsch unter «Kader» – oder frog mi noch eim, zum Bispil noch em Goalie.`];
@@ -285,20 +285,28 @@ const DaniChat = (() => {
       "Ych waiss: s nögschte Spiel, dr Spielstand, d Tabälle, d News, d Grüchtchuchi, dr Kader und s Wätter für an Match.",
       "Und susch schwätz ych über s Joggeli, d Kurve, Basel, Fasnacht, Bier und die andere Vereinli. Tipp aifach druff los!",
     ]],
-    [/wie alt|dein alter|di alter|geburtstag/, () => ["Alt gnueg, zum mi an s alte Joggeli z erinnere, und jung gnueg, zum nünzig Minute z hüpfe. Meh verrot ych nit!"]],
+    [/wie alt( (bist|bisch|ist dani|isch dr dani)|$)|dein alter|di alter|geburtstag/, () => ["Alt gnueg, zum mi an s alte Joggeli z erinnere, und jung gnueg, zum nünzig Minute z hüpfe. Meh verrot ych nit!"]],
     [/prognose|tipp|tippsch|tippst|wie geht.*aus|wie goht.*us|wer gewinnt|wär gwünnt|gewinnen wir|gwünne mir/, (q, ctx) => tip(ctx)],
     [/wie geht|wie gohts|wie goht s|wie gots|alles klar|was machst|was machsch|was lauft|was läuft bei dir/, () => [
       pick(["Wie s am ene Rotblaue halt goht: Härzrase vo Mäntig bis Sunntig!", "Guet! Ych ha e Kaffi, e Gipfeli und dr FCB im Grind. Meh bruucht s nit.", "Verchateret, heiser und glügglig. Also wie immer."]),
     ]],
     // Daten
     [/us dr kurve|aus der kurve|kurve.*(neu|news|los|lauft|läuft|termin|ankünd|plant)|extrazug|auswärtsfahrt|usswärtsfahrt|fanmarsch|treffpunkt/, (q, ctx) => kurveNews(ctx)],
-    [/wetter|wätter|regen|räge|regnet|schifft|schnee|schneit|kalt|warm|heiss\b|sonne|temperatur|schirm|jacke/, (q, ctx) => weather(ctx, q)],
+    [/wetter|wätter|\bregen|\bräge|regnet|schifft|schnee|schneit|kalt|warm|heiss\b|sonne|temperatur|schirm|jacke/, (q, ctx) => weather(ctx, q)],
     [/\blive\b|spielstand|wie stehts|wie steht es|wie stoht|resultat|ergebnis|gewonnen|verloren|gwunne|verlore|hän mir|haben wir|tore heute|letztes spiel|letscht/, (q, ctx) => score(ctx)],
     [/nächst|nögscht|naechst|wann spiel|wenn spiel|gegen wen|gege wär|gegner|anpfiff|spieltag|match|heimspiel|auswärts|usswärts|wie lange noch|wie lang no|countdown/, (q, ctx) => nextMatch(ctx)],
     [/tabelle|tabälle|\bplatz\b|\brang\b|punkte|pünkt|leader|tabellen|wo stehen|wo stöhn|wo steht|wo stoht|rückstand|vorsprung|meister werden|maischter wärde/, (q, ctx) => table(ctx, q)],
     [/gerücht|grücht|transfer|wechsel|verpflicht|neuzugang|zugang|abgang/, (q, ctx) => rumors(ctx)],
     [/news|neues|neuigkeit|neis|schlagzeile|was gibts|was git s|was gits|was ist los|was isch los|aktuell/, (q, ctx) => news(ctx)],
     [/kader|mannschaft|spieler|goalie|torh|torwart|abwehr|verteidig|mittelfeld|sturm|stürmer|angriff|aufstellung|wer spielt/, squadRule],
+    [/super ?league/, (q, ctx) => table(ctx, q)],
+    // Wer es mit den anderen hält oder schimpft: vor den Sprüchen zu den einzelnen Vereinen
+    [/^(?!.*\b(kein|keine|kai|nicht|nit|nie)\b).*(\b(ich|ych|i) bin? (\S+ ){0,3}((fcz|gc|yb|bayern|zürich|züri|bern)[- ]?fan|(zürcher|berner|bärner)(in)?\b|für (den |dr |de )?(fcz|gc|yb|bayern)\b)|fan vo(n|m)? (zürich|züri|fcz|gc|yb|bern|bayern)\b)/, () => ["Oha. Mi Byleid, ohni Seich. Aber s isch nie z spoot: D Türe vom Joggeli stöhn offe, und e Schal han ych no eine übrig!"]],
+    [/((fcb|basel|dani|du) (ist|isch|bist|bisch|sind|sinn)|(bist|bisch) du) .*(scheisse|schiss|schlecht|blöd|bled|dumm|doof|peinlich|kacke)|halts maul|halt d schnure|idiot|trottel|depp|arschloch|lappi/, () => [pick([
+      "Hösch, hösch! So schwätzt me nit mit em Dani. Chumm, mir trinke eis, und denn sing mer zämme. HOPP FCB!",
+      "Jo spinnsch? Dä Satz hesch sicher in Züri glehrt. Ych nimm s dir nit übel – ych bi z guet ufgleggt.",
+      "Brüel du numme. Ych bi sit 1998 in dr Kurve, mi bringt nyt meh us dr Rueh. Usser e Gegetor in dr 93.",
+    ])]],
     // Die anderen
     [/fcz|zürich|züri|zuerich|letzigrund/, () => [pick([
       "ZÜRI?! Do kunnt mir grad dr Kaffi obsi! E Stadt, wo dr See brucht, will si kai rächte Fluss het.",
@@ -306,12 +314,12 @@ const DaniChat = (() => {
       "Züri isch scho rächt – zum Durefahre. Die Pünkt nämme mir mit, dr Räscht chönne si bhalte!",
     ])]],
     [/\bgc\b|grasshopper|hoppers/, () => ["GC? Git s die no? Die hän meh Trainer gha als Zueschauer, gopfertelli! Aber e Sieg gege si schmeggt glych jedes Mol wie Wiehnachte."]],
-    [/\byb\b|young boys|bern|bärn|wankdorf/, () => [pick([
+    [/\byb\b|young boys|\bbern(er)?\b|bärn|wankdorf/, () => [pick([
       "YB! Die spile uf Plastiggras, das isch doch kai Fuessball, das isch Minigolf!",
       "D Bärner sinn scho rächt, numme e bitz langsam. Bis die «Goal» gsait hän, hän mir scho s zwaite gmacht!",
     ])]],
     [/st\.? ?gallen|sanggalle|espen/, () => ["Sanggalle? Gueti Brotwurscht, das mues me ne lo. Aber wär Sänf verbietet, dä het au susch e Problem. D Pünkt kömme mit uf Basel!"]],
-    [/luzern|luzärn|servette|genf|lausanne|lugano|sion|sitten|winterthur|thun|vaduz|aarau/, () => ["Alles nätti Vereinli, ohni Seich. Aber wenn si ins Joggeli kömme, git s nyt z hole usser e Wurscht und e langi Heimreis!"]],
+    [/luzern|luzärn|servette|genf|lausanne|lugano|\bsion\b|sitten|winterthur|thun|vaduz|aarau/, () => ["Alles nätti Vereinli, ohni Seich. Aber wenn si ins Joggeli kömme, git s nyt z hole usser e Wurscht und e langi Heimreis!"]],
     [/bayern|münchen|barcelona|barça|barca/, () => ["Halt, halt! Dr ainzig FCB, wo zellt, spilt am Rhy und treit ROT und BLAU. Alli andere hän d Buechstabe numme usglehnt!"]],
     [/champions league|europa|königsklasse|conference|europacup/, () => ["Europa-Nächt im Joggeli – do stöhn mir d Hoor uf, wenn ych numme dra dängg! Fluetliecht, Hymne, Gänsehut. Dört ghöre mir ane, jedes Johr!"]],
     [/nati|nationalmannschaft|schweiz|\bwm\b|\bem\b/, () => ["D Nati lueg ych au, klar. Aber ohni Seich: Mi Härz het numme Platz für ei Mannschaft, und die isch rotblau."]],
@@ -325,12 +333,12 @@ const DaniChat = (() => {
       "E Choreo isch Handwärk, Kolleeg: wuchelang mole, schnyde, chläbe – und denn drüü Minute Gänsehut. Jede Pinselstrich wärt!",
       "In dr Kurve bisch nie ellai. Linggs e Brueder, rächts e Schwöschter, vorne dr FCB. Was «Us dr Kurve» grad lauft, gsehsch unter «Kurve».",
     ])]],
-    [/sing|lied|gesang|fangesang|hymne|chant|anfeuern/, () => [pick([
+    [/sing|\blied|gesang|fangesang|hymne|chant|anfeuern/, () => [pick([
       "🎶 «Rotblau isch unseri Farb, rotblau bis ins Grab – hopp FCB, hopp FCB, mir gänn di nie meh ab!» 🎶",
       "🎶 «Vom Rhy bis ins Joggeli, do tönt s us jedem Huus: Dr FCB, dr FCB, dä stirbt bi uns nie us!» 🎶",
       "🎶 «Olééé, olé olé olééé – FC Basel, FCB!» 🎶 Jetzt du, aber LUT!",
     ]), "Sälber dichtet, hösch. Dr Grammy kunnt no."]],
-    [/gegründet|gründung|1893|geschichte|gschicht|tradition|wie alt ist der|seit wann gibt/, () => ["1893 gründet, Kolleeg! Sit do rot und blau. Dr FCB isch älter als dyni Urgrossmuetter und het meh erläbt als mir alli zämme."]],
+    [/gegründet|gründung|1893|geschichte|gschicht|tradition|wie alt (ist|isch) (der |dr )?(fc|club|klub|verein)|seit wann gibt/, () => ["1893 gründet, Kolleeg! Sit do rot und blau. Dr FCB isch älter als dyni Urgrossmuetter und het meh erläbt als mir alli zämme."]],
     [/titel|meister|maischter|pokal|cup|double|erfolg/, () => ["Über zwanzig Mol Schwyzer Maischter und e ganze Schrank voll Cup-Pokal! Dr Platz in dr Vitrine wird knapp, aber für eine meh hän mir immer Platz."]],
     [/legende|bester spieler|beschte spieler|lieblingsspieler|idol/, () => ["Mi Lieblingsspieler isch immer dä, wo sich für s Lybli verrysst. Näme kömme und gönn, Rotblau blybt!"]],
     [/schiri|schiedsrichter|\bvar\b|penalty|elfmeter|abseits|offside/, () => [pick([
@@ -347,24 +355,17 @@ const DaniChat = (() => {
     [/fasnacht|morgestraich|morgenstreich|gugge|larve|räppli|schnitzelbank|schnitzelbangg/, () => ["Fasnacht! Die drei schönschte Dääg! Am Mäntig am vieri Morgestraich, und wenn dr FCB no am glyche Wuchenänd gwünnt, bruuch ych e Wuche Ferie."]],
     [/basel|rhein|rhy\b|bebbi|münster|kleinbasel|glaibasel/, () => ["Basel isch kai Stadt, Basel isch e Gfühl! Im Summer in Rhy gumpe, im Winter ins Joggeli – meh bruucht e Mensch nit."]],
     [/psalm|bibel|beten|bäte|gott|kirche|amen/, () => ["Ych bät vor jedem Penalty, das chasch mir glaube! Dr Psalm vom Daag findsch im Tab «Psalm» – schadet nie, grad vor eme Derby."]],
-    [/frau|freundin|familie|kinder|mamme|mutter|hund/, () => ["D Mamme sait, ych syg nit ganz bache. Dr Hund verschlüfft sich unters Sofa, wenn ych brüel. Aber beidi hän e rotblaue Schal, do lueg ych druff!"]],
+    [/frau|freundin|familie|kinder|mamme|mutter|\bhund\b/, () => ["D Mamme sait, ych syg nit ganz bache. Dr Hund verschlüfft sich unters Sofa, wenn ych brüel. Aber beidi hän e rotblaue Schal, do lueg ych druff!"]],
     [/arbeit|job|beruf|schaffe|büro|chef/, () => ["Schaffe tue ych vo Mäntig bis Frytig, läbe am Wuchenänd im Stadion. Und am Mäntig bin ych heiser, das waiss dr Chef."]],
     [/witz|lustig|bring mich zum lachen|joke/, () => [pick([
       "Was isch dr Unterschid zwüsche Züri und eme Joghurt? S Joghurt het e läbigi Kultur. 😄",
       "Wieso nämme d Bärner e Leitere mit ins Stadion? Will s heisst, d Tabälle göng obsi. 😄",
       "Was macht e Zürcher, wenn dr FCZ Maischter wird? D Playstation abstelle. 😄",
     ])]],
-    // Wer es mit den anderen hält
-    [/ich bin .*(fcz|zürcher|gc|yb|berner|bayern)|fan vo(n|m)? (zürich|fcz|gc|yb|bern|bayern)/, () => ["Oha. Mi Byleid, ohni Seich. Aber s isch nie z spoot: D Türe vom Joggeli stöhn offe, und e Schal han ych no eine übrig!"]],
-    [/(fcb|basel|dani|du) (ist|isch|bist|bisch|sind|sinn) .*(scheisse|schiss|schlecht|blöd|bled|dumm|doof|peinlich|kacke)|halts maul|halt d schnure|idiot|trottel|depp|arschloch|lappi/, () => [pick([
-      "Hösch, hösch! So schwätzt me nit mit em Dani. Chumm, mir trinke eis, und denn sing mer zämme. HOPP FCB!",
-      "Jo spinnsch? Dä Satz hesch sicher in Züri glehrt. Ych nimm s dir nit übel – ych bi z guet ufgleggt.",
-      "Brüel du numme. Ych bi sit 1998 in dr Kurve, mi bringt nyt meh us dr Rueh. Usser e Gegetor in dr 93.",
-    ])]],
     [/hopp|allez|forza|rotblau|olé|ole ole/, () => [pick(["HOPP FCB!!! So gfallsch mir, Kolleeg! ❤️💙", "ALLEZ, ALLEZ, ALLEZ! Lüter, ych ghör di nit! ❤️💙", "ROTBLAU BIS IN TOD! Du bisch e Guete! ❤️💙"])]],
-    [/liebe dich|lieb di|hab dich gern|ha di gärn|bester|beschte|cool|geil|super|stark|gut gemacht/, () => ["Jetzt wird ych grad rot – und blau drzue! Du bisch au e Guete. Mir gsehn is in dr Kurve!"]],
+    [/liebe dich|lieb di|hab dich gern|ha di gärn|bester|beschte|cool|geil|super(?! ?league)|stark|gut gemacht/, () => ["Jetzt wird ych grad rot – und blau drzue! Du bisch au e Guete. Mir gsehn is in dr Kurve!"]],
     [/danke|merci|dangge|dankschön/, () => [pick(["Gärn gscheh, Kolleeg! Für Rotblaui immer.", "Kai Ursach! Und jetzt: Schal um und HOPP FCB!"])]],
-    [/tschüss|tschau|ciao|adieu|bis bald|bis später|gute nacht|guet nacht|ade\b|uf wiederluege/, () => [`Mach s guet, Kolleeg! ${pick(OUT)}`]],
+    [/tschüss|tschau|ciao|adieu|bis bald|bis später|gute nacht|guet nacht|\bade\b|uf wiederluege/, () => [`Mach s guet, Kolleeg! ${pick(OUT)}`]],
     [/^(hoi|hey|hallo|sali|salü|salli|hi|hello|servus|grüezi|grüessech|guten (morgen|tag|abend)|guete (morge|daag|obe)|moin|tach|hösch)\b/, () => [
       pick(["Sali, du Bebbi! Dr Dani isch do. Was wotsch wüsse?", "HÖSCH! Schön, dass verby luegsch. Schal scho um?", "Sali zämme! Ych ha grad e Kaffi gmacht und bi parat. Schiess los!"]),
     ]],

@@ -129,10 +129,11 @@ FEEDS = [
     ("https://partner-feeds.20min.ch/rss/20minuten/sport", "20 Minuten"),
 ]
 ABOUT_FCB = re.compile(r"\bFCB\b|FC Basel|\bBasel\b|Basler|Rotblau", re.I)
-# Leere Portal-Überschriften und Basler Themen ohne Fussball, die Google News mitliefert
-NO_NEWS = re.compile(r"aktuell im ticker|^sport-news\b|\buni(versität)? basel|cyber|hacker|"
+# Leere Portal-Überschriften und Basler Themen ohne Fussball, die Google News mitliefert; dazu Suizid-Meldungen
+NO_NEWS = re.compile(r"aktuell im ticker|^sport-news\b|^spielinfo\b|\buni(versität)? basel|cyber|hacker|"
                      r"\behc\b|\bkids\b|\bcamps?\b|melde dich|gewinnspiel|fanshop|"
-                     r"schwimm|\w*hockey|handball|volleyball|basketball|\btennis|swiss indoors", re.I)
+                     r"schwimm|\w*hockey|handball|volleyball|basketball|\btennis|swiss indoors|"
+                     r"suizid|selbstmord|selbsttötung|freitod", re.I)
 _feed_cache = {}
 
 
@@ -292,7 +293,8 @@ def load_news(squad=None):
                   if title_key(it) not in known and not RUMOR.search(it["title"])]
     chosen = vary(coach_first(items, squad), 3, squad)[:10]
     items = sorted([it for it in items if it in chosen], key=lambda x: x["published"], reverse=True)
-    return [{k: it[k] for k in ("title", "source", "url", "published")} for it in items]
+    return [{**{k: it[k] for k in ("title", "source", "url", "published")},
+             **({"serious": True} if off_limits(it["title"]) else {})} for it in items]
 
 
 # ---------- Us dr Kurve & Gerüchteküche ----------
@@ -301,6 +303,18 @@ def load_news(squad=None):
 VIOLENCE = re.compile(r"krawall|ausschreitung|gewalt|polizei|festnahme|verhaft|hooligan|schläger|prügel|"
                       r"angriff|attack|verletzte fans|pyro|feuerwerk|petarde|stadionverbot|randal|sachschaden",
                       re.I)
+# Tod, Suizid, schwere Krankheit: Die Meldung bleibt in den News, aber Dani macht dazu keine Sprüche
+SERIOUS = re.compile(r"suizid|selbstmord|selbsttötung|freitod|trauer(?!spiel)|gestorben|verstorben|\bstirbt\b|\bstarb\b|"
+                     r"\btot\b|\btod\b|todesfall|todesopfer|tödlich|ums leben|lebensgefahr|beerdig|abdankung|"
+                     r"\bkrebs(?!t|en\b)|\bkoma\b|herzinfarkt|herzstillstand|hirnblutung|schlaganfall|intensivstation|"
+                     r"missbrauch|vergewaltig|\bunfall", re.I)
+
+
+def off_limits(title):
+    """Themen, zu denen Dani nichts sagt: Gewalt, Tod und schwere Schicksale."""
+    return bool(VIOLENCE.search(title) or SERIOUS.search(title))
+
+
 RUMOR = re.compile(r"gerücht|interess|könnte|offenbar|angeblich|vor dem wechsel|wechsel|transfer|"
                    r"abgang|verlässt|lockt|buhlt|im visier|angebot|millionen|poker|verpflicht|vertrag", re.I)
 
@@ -364,14 +378,14 @@ def load_kurve():
 
 
 MATCH = re.compile(r"\b\d{1,2}\s?:\s?\d{1,2}\b|halbzeit|endstand|abpfiff|schlusspfiff|\btor\b|tore\b|ausgleich|"
-                   r"führung|gewinnt|verliert|remis|unentschieden|siegt|sieg\b|niederlage|spielbericht|"
+                   r"\bführung|gewinnt|verliert|remis|unentschieden|siegt|sieg\b|niederlage|spielbericht|"
                    r"telegramm|aufstellung|startelf|liveticker|eigentor|penalty|platzverweis|vergeigt|"
-                   r"begnügen|punkt", re.I)
+                   r"begnügen|\bpunkt", re.I)
 
 
 def load_ticker():
     """Spielberichte zum FCB: Meldungen mit Resultat oder Spielbezug, mit direkten Links."""
-    items = fcb_items(timedelta(days=6), extra=lambda it: MATCH.search(it["title"]) and not VIOLENCE.search(it["title"]),
+    items = fcb_items(timedelta(days=6), extra=lambda it: MATCH.search(it["title"]) and not off_limits(it["title"]),
                       minimum=0)
     out = []
     for it in items[:6]:
@@ -395,7 +409,7 @@ def load_rumors(squad, news=()):
         about = ABOUT_FCB.search(t) or any(n in t for n in players)
         if about_coach(it, coaches) or t in shown:
             return False
-        return about and RUMOR.search(t) and not VIOLENCE.search(t)
+        return about and RUMOR.search(t) and not off_limits(t)
 
     items = fcb_items(timedelta(days=7), extra=is_rumor, minimum=2,
                       google_query='"FC Basel" (Transfer OR Gerücht OR Interesse OR Wechsel OR Angebot) when:7d')
@@ -481,22 +495,22 @@ REACTIONS = [
         "Ych ha grad mi Bier umgschüttet vor Ärger! Wieso immer mir, gopferdammi?! Chumm schnäll zrugg, Brueder!",
         "D Lazarett-Lischte isch lenger als d Schlange vor em Fasnachtsbändeli-Stand! Schissdräck!",
     ]),
-    (r"sieg|gewinnt|gewonnen|siegt|schlägt|triumph|dreier|dreht", "gut", [
+    (r"siege?\b|siegt\b|siegers?\b|gewinnt|gewonnen|schlägt|triumph|dreier|dreht", "gut", [
         "DRÜÜ PÜNKT!!! Ych ha brüelt wie e Gstörte und e wildfrömde Typ abgschmützlet! HUERE GEIL!",
         "SO WÄMMERS HA, GOPFERDAMMI! Das isch Basel – Härz, Bluet und Tor! Ych bi fix und fertig vor Glügg!",
         "Mir sinn wieder wär, ihr Lappi! Ych tanz grad uf em Chuchitisch – d Nochbere chönne mi mol!",
     ]),
-    (r"niederlage|verliert|verloren|pleite|blamage|unterliegt|kassiert", "schlecht", [
+    (r"sieglos|niederlage|verliert|verloren|pleite|blamage|unterliegt|kassiert", "schlecht", [
         "Was isch DAS für e Schofseggel-Spiel gsi?! Ych ha dr Grind uf d Tischplatte ghaue! Aber mir stöhn hinter dene Jungs – grad jetzt, verreckt nomol!",
         "Ych chönnt grad d Wand uffelaufe, so e Chäs! Aber am Samschtig sinn mir wieder do – lüter als je!",
         "Verlore?! VERLORE?! Ych bruuch e Schnaps und e Rueh. Und denn wird wieder gsunge, gopferdammi!",
     ]),
-    (r"remis|unentschieden|punkt|torlos|1:1|2:2|3:3|0:0|begnügen", "schlecht", [
+    (r"remis|unentschieden|\bpunkt|torlos|1:1|2:2|3:3|0:0|begnügen", "schlecht", [
         "E Pünktli?! E PÜNKTLI?! Das isch wie Bier ohni Schuum, gopfertelli! Mir wänn Dreier, kai lauwarme Seich!",
         "Unentschiede … ych bi so hässig, dass ych hüt nyt meh iss – usser e Wurscht. Oder zwai.",
         "Gopferdammi, so knapp! Ych ha mir d Hoor usgrisse – und ych ha sowiso scho kaini meh!",
     ]),
-    (r"schiri|schiedsrichter|var|elfmeter|penalty|rot\b|platzverweis|eigentor", "schlecht", [
+    (r"schiri|schiedsrichter|\bvar\b|elfmeter|penalty|\brot\b|rote karte|platzverweis|eigentor", "schlecht", [
         "Dr Schiri?! Dä het sy Brülle dehai im Nachttischli vergässe! Ych explodier grad im Sässel!",
         "VAR, Pfiff, Chabis – alles e huere Seich! Mi Bluetdruck isch uf zwaihundert, ohni Witz!",
         "Ych ha so lut brüelt, dass dr ganzi Sektor gmeint het, ych syg dr Stadionspeaker!",
@@ -513,7 +527,7 @@ REACTIONS = [
         "D Kurve isch unser Wohnstube, gopferdammi! Lut, rotblau und mit Härz – so mues es sy!",
         "Wenn s Joggeli bebt, zitter ych am ganze Lyb. Das verstoht kai Mensch, wo nit dört gstande isch!",
     ]),
-    (r"krise|problem|kritik|sorge|druck|unruhe|baustelle|fehlstart|tiefpunkt|pfiffe|debatte", "schlecht", [
+    (r"krise|problem|kritik|sorge|\bdruck|unruhe|baustelle|fehlstart|tiefpunkt|pfiffe|debatte", "schlecht", [
         "KRISE?! Ych ha kai Krise, ych ha Bluethochdruck, gopferdammi! Aber wär jetzt dr Schal an Nagel hänkt, isch kai Rotblaue!",
         "Alli schwätze, kaine schafft – Herrgottsakramänt, das macht mi wahnsinnig! Uf em Platz mues es brenne, nit in de Kommentarspalte!",
         "Ych ha das glääse und mi Kaffi isch vo sälber kalt worde, so frostig isch d Lag! Jetzt erscht rächt: alli is Joggeli!",
@@ -602,7 +616,7 @@ def facts(item):
 def expert_comment(news, today, kurve=(), rumors=(), ticker=()):
     rnd = random.Random(today.isoformat())  # gleicher Kommentar den ganzen Tag
     lines = [rnd.choice(INTROS)]
-    news = [n for n in news if not VIOLENCE.search(n["title"])]
+    news = [n for n in news if not off_limits(n["title"])]
     used = set()
 
     def fresh_choice(pool):
@@ -612,7 +626,7 @@ def expert_comment(news, today, kurve=(), rumors=(), ticker=()):
         return choice
 
     # Letztes Resultat aus den Spielberichten: mit Quelle und Datum, emotional kommentiert
-    for item in [t for t in ticker if not VIOLENCE.search(t["title"])][:1]:
+    for item in [t for t in ticker if not off_limits(t["title"])][:1]:
         mood, pool = next(((m, r) for pattern, m, r in REACTIONS if re.search(pattern, item["title"], re.I)),
                           ("neutral", GENERIC))
         lines.append(f"⚽ Letschts Resultat{facts(item)}: {quoted(item['title'])} – {shout(fresh_choice(pool), rnd)}")
@@ -672,12 +686,12 @@ def chat_topics(news, rumors, squad, today):
     seen = set()
     for item, rumor in [(n, False) for n in news[:5]] + [(r, True) for r in list(rumors)[:3]]:
         title = item["title"]
-        if VIOLENCE.search(title) or title in seen:
+        if off_limits(title) or title in seen:
             continue
         seen.add(title)
         low = title.lower()
         words = [w for w in surnames if re.search(rf"\b{re.escape(w)}\b", low)]
-        words += [short for name, short in CLUBS.items() if name in low and short not in words]
+        words += [short for name, short in CLUBS.items() if re.search(rf"\b{re.escape(name)}", low) and short not in words]
         if not words:
             continue
         if rumor:

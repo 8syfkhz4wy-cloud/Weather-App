@@ -32,6 +32,13 @@ test("Teletext: Runde im neuen Jahr (Seite noch vom Dezember)", () => {
   assert.deepEqual(swiss(fx.kickoff), { y: 2027, mo: 0, d: 30, h: 18, mi: 0 }); // Samstag, 30.1.2027
 });
 
+test("Teletext: Runde vom Dezember, Seite schon vom Januar", () => {
+  for (const [day, want] of [["MI", { y: 2026, mo: 11, d: 30, h: 18, mi: 0 }], ["SA", { y: 2027, mo: 0, d: 2, h: 18, mi: 0 }]]) {
+    const fx = FcbLive.parseFixture(`FUSSBALL 01.01.27 10:00 Super League (29.12.-2.1.) Basel - Sion ${day} 18.00 Uhr`);
+    assert.deepEqual(swiss(fx.kickoff), want);
+  }
+});
+
 test("Teletext: Anpfiff am Tag der Umstellung auf Sommerzeit", () => {
   const fx = FcbLive.parseFixture("FUSSBALL 27.03.27 12:00 Super League Basel - GC SO 16.30 Uhr");
   assert.equal(fx.kickoff.toISOString(), "2027-03-28T14:30:00.000Z"); // 16:30 MESZ
@@ -164,6 +171,42 @@ test("Dani: Tabelle, Spieler, Wetter und Schutzregeln", () => {
   assert.match(DaniChat.reply("was hältst du von ajeti", { fcb }).join(" "), /Albian Ajeti/);
   const w = { current: { temperature_2m: 2.4, weather_code: 61 } };
   assert.match(DaniChat.reply("wie ist das wetter", { w, place: { name: "Basel" } })[0], /z Basel 2 Grad und es schifft/);
+});
+
+test("Dani: versteht, was gemeint ist, nicht nur Wortteile", () => {
+  const fcb = { squad: { groups: [{ group: "Torhüter", players: [{ name: "Marwin Hitz" }] }, { group: "Stürmer", players: [{ name: "Albian Ajeti" }] }] } };
+  // Zufällige Sprüche: jede Frage mehrmals stellen
+  const ask = (q, pattern, not) => {
+    for (let i = 0; i < 15; i++) {
+      const out = DaniChat.reply(q, { fcb }).join(" ");
+      if (not) assert.doesNotMatch(out, pattern, q);
+      else assert.match(out, pattern, q);
+    }
+  };
+  ask("Wer spielt im Sturm?", /Stürmer: Albian Ajeti/);
+  ask("Wer ist Goalie?", /Torhüter: Marwin Hitz/);
+  ask("Wie alt ist der FCB?", /1893/);
+  ask("Wie alt bist du?", /Alt gnueg/);
+  for (const q of ["Ich bin FCZ-Fan", "Ich bin YB Fan", "Ich bin Zürcher", "ych bi e Bärner", "Ich bin Fan von GC"]) ask(q, /Mi Byleid/);
+  for (const q of ["Ich bin kein FCZ Fan", "Ich bin gegen den FCZ"]) ask(q, /Mi Byleid/, true);
+  for (const q of ["Basel ist scheisse", "Du bist doof", "Bist du blöd?"]) ask(q, /Hösch, hösch|Jo spinnsch|Brüel du numme/);
+  ask("Schade", /Mach s guet, Kolleeg/, true);
+  ask("Das ist aufregend", /S Wätter lädt/, true);
+  ask("Ich bin Mitglied", /Sälber dichtet/, true);
+  ask("Wer übernimmt?", /Bärner|YB/, true);
+  ask("Diese Diskussion", /nätti Vereinli/, true);
+  ask("Hundert Prozent", /Dr Hund/, true);
+  ask("Super League", /grad rot/, true);
+  // Bisherige Antworten bleiben
+  ask("Sing ein Lied", /🎶|Grammy/);
+  ask("Was hältst du von Bern?", /YB|Bärn/);
+  ask("Ade", /Mach s guet|Tschau zämme/);
+});
+
+test("Dani: Meldungen über Tod, Gewalt und schwere Krankheit lässt er weg", () => {
+  const fcb = { news: [{ title: "FCB trauert um Trainer", source: "SRF", serious: true }, { title: "Shaqiri trifft", source: "SRF" }] };
+  assert.match(DaniChat.reply("Was gibts Neues?", { fcb }).join(" "), /^S Neischte: «Shaqiri trifft»/);
+  for (let i = 0; i < 12; i++) assert.doesNotMatch(DaniChat.reply("Wer ist Trainer?", { fcb }).join(" "), /trauert/);
 });
 
 test("Dani: Tippfehler und «Noch einen!»", () => {
