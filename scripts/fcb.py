@@ -130,7 +130,7 @@ FEEDS = [
 ]
 ABOUT_FCB = re.compile(r"\bFCB\b|FC Basel|\bBasel\b|Basler|Rotblau", re.I)
 # Leere Portal-Überschriften und Basler Themen ohne Fussball, die Google News mitliefert; dazu Suizid-Meldungen
-NO_NEWS = re.compile(r"aktuell im ticker|^sport-news\b|^spielinfo\b|\buni(versität)? basel|cyber|hacker|"
+NO_NEWS = re.compile(r"aktuell im ticker|^sport-news\b|^spielinfo\b|\bdatenvergleich\b|\|\s*kw\s?\d+\s*\||\buni(versität)? basel|cyber|hacker|"
                      r"\behc\b|\bkids\b|\bcamps?\b|melde dich|gewinnspiel|fanshop|"
                      r"schwimm|\w*hockey|handball|volleyball|basketball|\btennis|swiss indoors|"
                      r"suizid|selbstmord|selbsttötung|freitod", re.I)

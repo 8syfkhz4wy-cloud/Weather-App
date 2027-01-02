@@ -366,6 +366,8 @@ class FcbFeeds(unittest.TestCase):
                            ("Cyberangriff auf die Uni Basel", "Basler Zeitung"),
                            ("Nach Suizidversuch: Ex-FCB-Chef geht es besser", "Blick"),
                            ("Spielinfo | SV Elversberg - FC Basel", "Portal"),
+                           ("SV Elversberg gegen FC Basel im Datenvergleich", "Portal"),
+                           ("SV Elversberg - FC Basel | KW01 | Freundschaftsspiele 2026/27", "Portal"),
                            ("Okoroji erlief sich eine Bestmarke", "https://www.kicker.ch/")]))
         with mock.patch.object(f, "fetch", return_value=f"<rss><channel>{rows}</channel></rss>".encode()):
             items = f.feed_items("https://news.google.com/rss/test", None)
