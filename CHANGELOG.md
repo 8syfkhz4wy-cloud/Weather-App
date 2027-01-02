@@ -1,5 +1,9 @@
 # Versionen
 
+## v3.16.2
+
+- **Aufgeräumte FCB-News:** Leere Portal-Einträge wie «… im Datenvergleich | KW01 | …» erscheinen nicht mehr
+
 ## v3.16.1
 
 - **Dani versteht besser:** «Wer spielt im Sturm?», «Wie alt ist der FCB?» oder «Ich bin FCZ-Fan» bekommen die passende Antwort, und «Schade» ist kein Abschied mehr
